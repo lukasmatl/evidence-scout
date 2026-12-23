@@ -1,0 +1,40 @@
+{
+  "id": "site-ts",
+  "cli1Case": "single",
+  "repos": [
+    "."
+  ],
+  "tools": {
+    "git": {
+      "requirement": "required",
+      "cli1Status": "verified",
+      "qualifiedVersion": null
+    },
+    "node": {
+      "requirement": "required",
+      "cli1Status": "present-unverified",
+      "qualifiedVersion": null
+    },
+    "npm": {
+      "requirement": "required",
+      "cli1Status": "present-unverified",
+      "qualifiedVersion": null
+    },
+    "code-scout": {
+      "requirement": "optional",
+      "cli1Status": "unknown",
+      "qualifiedVersion": null
+    }
+  },
+  "gates": [
+    "scope-and-candidate",
+    "site-build-typecheck",
+    "site-test",
+    "independent-review"
+  ],
+  "agents": [
+    "site-worker",
+    "site-reviewer"
+  ],
+  "schemaVersion": 1
+}

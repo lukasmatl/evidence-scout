@@ -1,0 +1,1 @@
+Example: An approved assertion fails on a broken candidate and passes after the fix. Record the relevant suite result and have the owner review the check and expectation.

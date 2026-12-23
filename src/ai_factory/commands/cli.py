@@ -1,0 +1,246 @@
+"""Factory command-line entry point."""
+
+import json
+import sys
+from pathlib import Path
+
+from ..equip.equip_plan import plan_equip
+from ..equip.equip_publication import equip_publication
+from ..initialization.init_plan import plan_init
+from ..initialization.init_publication import init_publication
+from ..lifecycle.inspection import inspect_status
+from ..lifecycle.maintenance import update
+from ..planning.assessment import assess
+from ..planning.design import plan_design
+from ..skills.tool_prerequisites import prerequisite
+from ..utils.diagnostics import command_result, diagnostic
+from .options import command_help, parse_invocation
+
+
+class DuplicateKey(ValueError):
+    pass
+
+
+def unique_object(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise DuplicateKey(key)
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def design_inputs(invocation):
+    """Validate basic input syntax before the design implementation is available."""
+    for label in ("assessment", "mapping", "selection"):
+        path = Path(invocation.values[label])
+        try:
+            if path.exists() and (path.is_symlink() or not path.is_file()):
+                return diagnostic(
+                    "invalid-input",
+                    f"Use a regular local file for the {label} document.",
+                )
+            with path.open("rb") as stream:
+                data = stream.read(1024 * 1024 + 1)
+        except OSError:
+            return diagnostic(
+                "missing-design-input", f"Provide the local {label} document.", 3
+            )
+        if len(data) > 1024 * 1024:
+            return diagnostic(
+                "input-limit", f"The {label} document exceeds the input limit."
+            )
+        try:
+            value = json.loads(
+                data.decode("utf-8-sig"),
+                parse_constant=reject_constant,
+                object_pairs_hook=unique_object,
+            )
+        except DuplicateKey:
+            return diagnostic("duplicate-key", "An input JSON object repeats a key.")
+        except (ValueError, RecursionError):
+            return diagnostic(
+                "invalid-json", f"Use valid JSON in the {label} document."
+            )
+        if not isinstance(value, dict):
+            return diagnostic(
+                "invalid-input", f"The {label} document must be an object."
+            )
+    return None
+
+
+def dispatch(invocation):
+    if invocation.command in (
+        "scout require",
+        "archify require",
+        "dependency-cruiser require",
+    ):
+        return prerequisite(
+            invocation.command.split()[0], invocation.values.get("operation", "version")
+        )
+    if invocation.command == "design plan":
+        problem = design_inputs(invocation)
+        if problem:
+            return [problem]
+        if invocation.values.get("dry-run"):
+            return [
+                diagnostic(
+                    "dry-run-stub",
+                    "Input syntax checked. Design planning is unavailable.",
+                    0,
+                )
+            ]
+    return [
+        diagnostic(
+            "command-unavailable", f"{invocation.command} is not implemented yet."
+        )
+    ]
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    help_text = command_help(args)
+    if help_text is not None:
+        print(help_text)
+        return 0
+    invocation = parse_invocation(args)
+    if invocation is None:
+        diagnostics = [
+            diagnostic("invalid-invocation", "Invalid command, scope or options.", 64)
+        ]
+        result = command_result(None, "parse", diagnostics)
+        use_json = "--json" in args
+    else:
+        if invocation.command == "assess":
+            diagnostics, assessment = assess(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result["assessment"] = assessment
+        elif invocation.command == "design plan" and not invocation.values.get(
+            "dry-run"
+        ):
+            diagnostics, design = plan_design(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(design)
+        elif invocation.command in ("init plan", "equip plan"):
+            planner = plan_init if invocation.command == "init plan" else plan_equip
+            diagnostics, plan = planner(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            if plan is not None:
+                result["plan"] = plan
+        elif invocation.command in ("init apply", "init recover"):
+            diagnostics, publication = init_publication(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(publication)
+        elif invocation.command in ("equip apply", "equip recover", "equip reverse"):
+            diagnostics, publication = equip_publication(
+                invocation.values, reverse=invocation.command == "equip reverse"
+            )
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(publication)
+        elif invocation.command in ("update", "rollback", "remove"):
+            diagnostics, maintenance = update(
+                invocation.values, invocation.command, invocation.target
+            )
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(maintenance)
+        elif invocation.command in ("status", "doctor"):
+            diagnostics, inspection = inspect_status(
+                invocation.values["workspace"], doctor=invocation.command == "doctor"
+            )
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result["inspection"] = inspection
+        else:
+            diagnostics = dispatch(invocation)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+        use_json = invocation.values.get("json", False)
+    if use_json:
+        print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    else:
+        message = "\n".join([result["status"], *(d["message"] for d in diagnostics)])
+        if "assessment" in result:
+            lines = [message]
+            for repo in result["assessment"]["repositories"]:
+                if scout := repo.get("scout"):
+                    lines.append(
+                        f"{repo['id']} · Scout index {scout['index']} · "
+                        f"{scout['freshness']} · {scout['scanScope']} scan · "
+                        f"{scout['files']} indexed files"
+                    )
+                for item in repo["findings"]:
+                    lines.append(
+                        f"{repo['id']}/{item['sourcePath']} — {item['code']} "
+                        f"({item['confidence']}; {item['affectedAction']}). "
+                        f"{item['recommendedFix']} {' '.join(item['unknowns'])}"
+                    )
+            message = "\n".join(lines)
+        if "design" in result:
+            lines = [message]
+            for repo in result["design"]["repositories"]:
+                lines.append(
+                    f"{repo['id']} · Suggested preset {repo['recommendedPreset']}"
+                )
+                for item in repo["recommended"]:
+                    lines.append(
+                        f"  Suggest {item['action']} {item['id']} · {item['why']}"
+                    )
+                for choice in repo["choices"]:
+                    detail = ", ".join(choice["files"])
+                    if reference := choice.get("reference"):
+                        detail = reference["path"]
+                        if "section" in reference:
+                            detail += "#" + reference["section"]
+                    if choice.get("revisitWhen"):
+                        detail = choice["revisitWhen"]
+                    lines.append(
+                        f"  {choice['action']} {choice['id']} {detail}".rstrip()
+                    )
+                lines.extend(repo["coverageLost"])
+            for file in result["design"]["fileDiff"]:
+                lines.append(f"  {file['path']} · {file['sha256']}")
+            for group, items in result.get("catalogGroups", {}).items():
+                lines.append(group)
+                lines.extend(f"  {item['id']} · {item['why']}" for item in items)
+            lines.append("Planning only. Execution is disabled.")
+            message = "\n".join(lines)
+        if invocation and invocation.command == "init plan" and "plan" in result:
+            message += "\n" + "\n".join(
+                f"{row['action']} {row['path']} · {row.get('sha256', '')}"
+                for row in result["plan"]["writeSet"]
+            )
+        if invocation and invocation.command == "equip plan" and "plan" in result:
+            plan = result["plan"]
+            lines = [message, f"Profile {plan['profile']}"]
+            for role in plan["roles"]:
+                lines.append(f"{role['id']} · {', '.join(role['skillIds'])}")
+            for tool in plan["tools"]:
+                lines.append(
+                    f"{tool['id']} · {tool['requirement']} · {tool['reportedState']}"
+                )
+            lines.extend(
+                f"{row['action']} {row['path']} · {row['sha256']}"
+                for row in plan["proposedWrites"]
+            )
+            lines.append("Planning only. Execution is disabled.")
+            message = "\n".join(lines)
+        if inspection := result.get("inspection"):
+            message += "\n" + "\n".join(
+                f"{row['operation']} {row['runId']} · {row['state']}"
+                for row in inspection["operations"]
+            )
+        if publication := result.get("publication"):
+            message += f"\nRun {publication['runId']} · {publication['destination']}"
+            if outcome := publication.get("outcome"):
+                message += f" · {outcome}"
+        if equip := result.get("equip"):
+            message += f"\nRun {equip['runId']}"
+            if outcome := equip.get("outcome"):
+                message += f" · {outcome}"
+        if result["exitCode"] == 64:
+            print(message, "\n" + command_help([]), file=sys.stderr)
+        else:
+            print(message)
+    return result["exitCode"]

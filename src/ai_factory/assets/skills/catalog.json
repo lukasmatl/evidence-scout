@@ -1,0 +1,1866 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "accessibility-review",
+      "path": "assets/skills/specialists/accessibility-review/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "acquisition-strategy",
+      "path": "assets/skills/specialists/acquisition-strategy/SKILL.md",
+      "pack": "specialists",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "architecture-review",
+      "path": "assets/skills/engineering/architecture-review/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "bakeoff",
+      "path": "assets/skills/engineering/bakeoff/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "test"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "business-model",
+      "path": "assets/skills/product/business-model/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "ceo-review",
+      "path": "assets/skills/founder/ceo-review/SKILL.md",
+      "pack": "founder",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "ceo-summary",
+      "path": "assets/skills/founder/ceo-summary/SKILL.md",
+      "pack": "founder",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "client-summary",
+      "path": "assets/skills/communication/client-summary/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "cto-review",
+      "path": "assets/skills/engineering/cto-review/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "cto-summary",
+      "path": "assets/skills/engineering/cto-summary/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "customer-discovery",
+      "path": "assets/skills/product/customer-discovery/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "dependency-audit",
+      "path": "assets/skills/specialists/dependency-audit/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "design-review",
+      "path": "assets/skills/product/design-review/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "explain",
+      "path": "assets/skills/communication/explain/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-architect",
+      "path": "assets/skills/engineering/factory-architect/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-compliance",
+      "path": "assets/skills/verification/factory-compliance/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-compound",
+      "path": "assets/skills/engineering/factory-compound/SKILL.md",
+      "pack": "engineering",
+      "mode": "maintenance",
+      "writes": [
+        "policy",
+        "skill"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-constraints",
+      "path": "assets/skills/engineering/factory-constraints/SKILL.md",
+      "pack": "engineering",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-design",
+      "path": "assets/skills/engineering/factory-design/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-diagnose",
+      "path": "assets/skills/engineering/factory-diagnose/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-evaluate-skills",
+      "path": "assets/skills/engineering/factory-evaluate-skills/SKILL.md",
+      "pack": "engineering",
+      "mode": "maintenance",
+      "writes": [
+        "policy",
+        "skill"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-formal-verification",
+      "path": "assets/skills/specialists/factory-formal-verification/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-impact",
+      "path": "assets/skills/engineering/factory-impact/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-maintain-skills",
+      "path": "assets/skills/engineering/factory-maintain-skills/SKILL.md",
+      "pack": "engineering",
+      "mode": "maintenance",
+      "writes": [
+        "skill"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-maintain-verification",
+      "path": "assets/skills/verification/factory-maintain-verification/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-migration",
+      "path": "assets/skills/engineering/factory-migration/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-mode",
+      "path": "assets/skills/engineering/factory-mode/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-mutation-testing",
+      "path": "assets/skills/verification/factory-mutation-testing/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-observability",
+      "path": "assets/skills/specialists/factory-observability/SKILL.md",
+      "pack": "specialists",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-property-testing",
+      "path": "assets/skills/verification/factory-property-testing/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-research",
+      "path": "assets/skills/engineering/factory-research/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "code-scout",
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-retro",
+      "path": "assets/skills/engineering/factory-retro/SKILL.md",
+      "pack": "engineering",
+      "mode": "maintenance",
+      "writes": [],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-review",
+      "path": "assets/skills/engineering/factory-review/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-security",
+      "path": "assets/skills/verification/factory-security/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-spec",
+      "path": "assets/skills/engineering/factory-spec/SKILL.md",
+      "pack": "engineering",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-story",
+      "path": "assets/skills/engineering/factory-story/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "code-scout",
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [
+        "factory-tdd",
+        "factory-review",
+        "factory-verify"
+      ],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-tdd",
+      "path": "assets/skills/engineering/factory-tdd/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-tickets",
+      "path": "assets/skills/engineering/factory-tickets/SKILL.md",
+      "pack": "engineering",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "shell",
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "assets/schemas/artifact-v1.schema.json",
+        "assets/schemas/license.txt",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-verification-design",
+      "path": "assets/skills/engineering/factory-verification-design/SKILL.md",
+      "pack": "engineering",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "factory-verify",
+      "path": "assets/skills/engineering/factory-verify/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "feedback-triage",
+      "path": "assets/skills/product/feedback-triage/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "frontend-engineering",
+      "path": "assets/skills/specialists/frontend-engineering/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "grill-me",
+      "path": "assets/skills/founder/grill-me/SKILL.md",
+      "pack": "founder",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "grill-project",
+      "path": "assets/skills/engineering/grill-project/SKILL.md",
+      "pack": "engineering",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "code-scout",
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "growth-review",
+      "path": "assets/skills/specialists/growth-review/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "handoff",
+      "path": "assets/skills/communication/handoff/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "launch-plan",
+      "path": "assets/skills/product/launch-plan/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "market-research",
+      "path": "assets/skills/product/market-research/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "performance-review",
+      "path": "assets/skills/specialists/performance-review/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "pricing",
+      "path": "assets/skills/product/pricing/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "prioritize",
+      "path": "assets/skills/product/prioritize/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "product-discovery",
+      "path": "assets/skills/product/product-discovery/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "product-positioning",
+      "path": "assets/skills/product/product-positioning/SKILL.md",
+      "pack": "product",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "product-pulse",
+      "path": "assets/skills/product/product-pulse/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "product-strategy",
+      "path": "assets/skills/product/product-strategy/SKILL.md",
+      "pack": "product",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "product-vision",
+      "path": "assets/skills/product/product-vision/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "project-resume",
+      "path": "assets/skills/communication/project-resume/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "code-scout",
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "prototype",
+      "path": "assets/skills/engineering/prototype/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "test"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [
+        "assets/references/skill-helpers.md",
+        "packages/core/dist/skill-tools.js"
+      ],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "repository-audit",
+      "path": "assets/skills/verification/repository-audit/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "roadmap",
+      "path": "assets/skills/product/roadmap/SKILL.md",
+      "pack": "product",
+      "mode": "planning",
+      "writes": [
+        "draft",
+        "planning-artifact"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "runtime-qa",
+      "path": "assets/skills/verification/runtime-qa/SKILL.md",
+      "pack": "verification",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-write",
+        "shell"
+      ],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "second-opinion",
+      "path": "assets/skills/communication/second-opinion/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "seo-review",
+      "path": "assets/skills/specialists/seo-review/SKILL.md",
+      "pack": "specialists",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "sharpen",
+      "path": "assets/skills/communication/sharpen/SKILL.md",
+      "pack": "communication",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "spec-review",
+      "path": "assets/skills/engineering/spec-review/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "stakeholder-questions",
+      "path": "assets/skills/specialists/stakeholder-questions/SKILL.md",
+      "pack": "specialists",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [
+        "file-read"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "validate-idea",
+      "path": "assets/skills/product/validate-idea/SKILL.md",
+      "pack": "product",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    }
+  ]
+}

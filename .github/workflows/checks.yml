@@ -1,0 +1,19 @@
+name: Project checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --locked
+      - run: uv build --wheel --out-dir "$RUNNER_TEMP/scout-wheel"
+      - run: uv run --locked ruff check src tests scripts
+      - run: uv run --locked pytest

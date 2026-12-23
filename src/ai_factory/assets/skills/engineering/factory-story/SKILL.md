@@ -1,0 +1,17 @@
+---
+name: factory-story
+description: Implement one runner-assigned engineering story in an admitted workspace, reuse its Code Scout checkpoint and return the configured runner result after acceptance.
+license: MIT
+---
+
+For the managed branch, before reading admission, reserving evidence paths or editing, run `node packages/core/dist/skill-tools.js require-code-scout factory-story` from the Factory root. On `CODE_SCOUT_REQUIRED`, stop and report the installation guidance. Repeat the check before each dependent lifecycle step. A successful prerequisite check establishes executable availability only. Continue with the existing admission and approval checks.
+
+**Managed execution requires Code Scout** for admission, managed begin/resume, native verification and accepted task finish. Read the rendered assignment and operator handoff. Local repository tracing, behavioral checks, scoped implementation and review can be performed under a separately authorized local assignment. Such work cannot establish managed admission or native completion. If Code Scout is unavailable for this managed assignment, report the blocker and retain existing evidence. Match story ID, editable paths, writer, approved spec and criterion map digest, session, repository roles and frozen policy/profile. Check the runner's actual completion protocol. A visible ready card supplies no assignment. Report missing or contradictory authority before edits.
+
+1. Use the project's managed-session adapter to resume the recorded change for this writer. For a genuinely new assignment begin once inside the admitted session. Retain the change and task-before checkpoint IDs. On ambiguous pending intent or a missing active mapping stop for reconciliation. Never create a baseline to recover a lost ID.
+2. Trace the assigned behavior from its public caller to the implementation. Read the mapped success rules, affected tests and repository instructions. Consult factory-tdd for an approved seam. Observe the smallest failing case, implement inside the authorized paths, then rerun the same check. Preserve dirty work, the index, frozen drivers and approved requirements.
+3. Give factory-review the actual candidate, criterion IDs and applicable standards. Retain both review passes, corroborated findings and coverage limits. For a supported defect use the remaining approved repair budget and review the changed candidate again. An unresolved material decision or exhausted budget returns a blocker.
+4. Use factory-verify with the admitted change and approved packet. Retain its report for the current candidate, including each criterion and required observation. Require accepted status, completed review and matching identities before finishing the task with the accepted run via Code Scout. If finish fails or the candidate changes, withhold completion and retain the evidence.
+5. The story record in the evidence channel identifies story, scope, session/change/checkpoint, changed paths, review disposition, run, policy/candidate identities and acceptance or blocker. Return only the configured native success result on acceptance. On failure report the blocker and existing identities without a success marker.
+
+Leave changes uncommitted by default. Ralph owns tracker writes, task selection and retries. Return control after this assignment. Never launch another runner, claim a second card, rewrite completion flags or finish the overall session.

@@ -1,0 +1,12 @@
+{
+  "id": "site-reviewer",
+  "role": "independent-reviewer",
+  "read": [
+    "."
+  ],
+  "candidateWrites": [],
+  "stages": {
+    "review": "factory-review",
+    "admission": "factory-verify"
+  }
+}

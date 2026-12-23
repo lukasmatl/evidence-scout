@@ -1,0 +1,14 @@
+{
+  "id": "site-worker",
+  "role": "implementer",
+  "read": [
+    "."
+  ],
+  "candidateWrites": [
+    "."
+  ],
+  "stages": {
+    "implement": "factory-story",
+    "regression": "factory-tdd"
+  }
+}

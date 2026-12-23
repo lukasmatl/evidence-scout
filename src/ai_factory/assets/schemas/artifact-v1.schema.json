@@ -1,0 +1,1923 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "kind": {
+      "enum": [
+        "decision",
+        "hypothesis",
+        "specification",
+        "criterion",
+        "report",
+        "objective",
+        "experiment",
+        "architecture",
+        "story",
+        "gate",
+        "receipt_reference",
+        "criterion_map",
+        "acceptance",
+        "kpi_observation",
+        "lesson"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "draft",
+        "approved"
+      ]
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "actor": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "answer": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "digest",
+            "actor",
+            "date",
+            "answer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "markdown_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "content": {},
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "revision",
+    "supersedes",
+    "state",
+    "approval",
+    "provenance",
+    "markdown_digest",
+    "content",
+    "digest"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^DEC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "recommendation": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "decision_maker": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "question",
+              "options",
+              "recommendation",
+              "decision_maker",
+              "evidence",
+              "assumptions",
+              "date"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "hypothesis"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^HYP-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "objective": {
+                "type": "string",
+                "pattern": "^OBJ-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+              },
+              "assumption": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "rationale": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "uncertainty": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "falsification_test": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "decision_state": {
+                "enum": [
+                  "open",
+                  "supported",
+                  "refuted",
+                  "inconclusive"
+                ]
+              }
+            },
+            "required": [
+              "objective",
+              "assumption",
+              "rationale",
+              "uncertainty",
+              "falsification_test",
+              "decision_state"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "specification"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SPEC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                    },
+                    "actor": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "behavior": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "non_goals": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "examples": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^AC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "actor",
+                    "behavior",
+                    "outcome",
+                    "non_goals",
+                    "constraints",
+                    "examples",
+                    "criteria"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "title",
+              "requirements"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "criterion"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^AC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "observable_requirement": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "evidence_type": {
+                "enum": [
+                  "gate",
+                  "runtime",
+                  "inspection",
+                  "manual",
+                  "formal"
+                ]
+              },
+              "gate": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "scope"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "success_rule": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "review_requirement": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "observable_requirement",
+              "evidence_type",
+              "gate",
+              "success_rule",
+              "review_requirement"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "evidence_type": {
+                      "const": "gate"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "scope": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "scope"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "evidence_type": {
+                      "not": {
+                        "const": "gate"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "gate": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "report"
+          },
+          "schema_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RPT-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "summary": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "delivery": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "status": {
+                      "enum": [
+                        "accepted",
+                        "runner-only completion",
+                        "blocked",
+                        "unobserved",
+                        "not started"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "business_outcomes": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "freshness": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "reference",
+                    "freshness"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "decisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "recommendation": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "options",
+                    "recommendation"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "priorities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "maxItems": 3
+              },
+              "missing_signals": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "scope",
+              "period",
+              "summary",
+              "changes",
+              "delivery",
+              "business_outcomes",
+              "evidence",
+              "decisions",
+              "priorities",
+              "missing_signals"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "draft"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "approved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "type": "object",
+            "properties": {
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "actor": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "answer": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "digest",
+              "actor",
+              "date",
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "revision": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "supersedes": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "revision": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "supersedes": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "objective"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^OBJ-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "outcome": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "baseline": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "window": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "status": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "strategy_version": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "owner",
+              "outcome",
+              "baseline",
+              "target",
+              "window",
+              "source",
+              "status",
+              "strategy_version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "experiment"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^EXP-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "hypothesis": {
+                "type": "string",
+                "pattern": "^HYP-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+              },
+              "population": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "procedure": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "metric": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "threshold": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "confounders": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "cost": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "observed_results": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decision": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "hypothesis",
+              "population",
+              "procedure",
+              "metric",
+              "threshold",
+              "confounders",
+              "cost",
+              "observed_results",
+              "decision"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "architecture"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ADR-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "decision": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "rationale": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "alternatives": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "consequences": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "implementation_links": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "status": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "decision",
+              "rationale",
+              "alternatives",
+              "consequences",
+              "implementation_links",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "story"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^US-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "spec_id": {
+                "type": "string",
+                "pattern": "^SPEC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+              },
+              "spec_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^US-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "allowed_repositories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "allowed_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "test_seams": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^AC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "risk_tier": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "spec_id",
+              "spec_digest",
+              "requirements",
+              "dependencies",
+              "allowed_repositories",
+              "allowed_paths",
+              "test_seams",
+              "criteria",
+              "risk_tier"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "gate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^GATE-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "policy": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "profile": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "gate_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "scope": {
+                "enum": [
+                  "repository",
+                  "workspace"
+                ]
+              },
+              "repositories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "argv": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "policy",
+              "profile",
+              "gate_id",
+              "scope",
+              "repositories",
+              "argv",
+              "owner",
+              "required"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "receipt_reference"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RCPT-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "change_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "checkpoint_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "gate_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "scope": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "candidate": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "policy_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "outcome": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "applicable": {
+                "type": "boolean"
+              },
+              "observation": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "limits": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "session_id",
+              "change_id",
+              "run_id",
+              "checkpoint_id",
+              "gate_id",
+              "scope",
+              "candidate",
+              "policy_digest",
+              "outcome",
+              "applicable",
+              "observation",
+              "limits"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "criterion_map"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^MAP-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "story_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "spec_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterion_id": {
+                      "type": "string",
+                      "pattern": "^AC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                    },
+                    "criterion_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "evidence_type": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "gate": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "scope"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "success_rule": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "review_requirement": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "criterion_id",
+                    "criterion_digest",
+                    "evidence_type",
+                    "gate",
+                    "success_rule",
+                    "review_requirement"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "story_digest",
+              "spec_digest",
+              "entries"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "acceptance"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ACC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "story_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "spec_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "criterion_map_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "candidate": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "policy_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "receipt_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "criteria": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterion_id": {
+                      "type": "string",
+                      "pattern": "^AC-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+                    },
+                    "status": {
+                      "enum": [
+                        "met",
+                        "failed",
+                        "unobserved"
+                      ]
+                    },
+                    "receipt_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 0,
+                      "uniqueItems": true
+                    },
+                    "observation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "review": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "criterion_id",
+                    "status",
+                    "receipt_ids",
+                    "observation",
+                    "review"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "decision": {
+                "enum": [
+                  "accepted",
+                  "blocked",
+                  "pending"
+                ]
+              },
+              "unresolved_gaps": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "story_digest",
+              "spec_digest",
+              "criterion_map_digest",
+              "candidate",
+              "policy_digest",
+              "receipt_ids",
+              "criteria",
+              "decision",
+              "unresolved_gaps"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "kpi_observation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^KPI-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "metric": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "source": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "window": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "denominator": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sampling": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "quality": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "objective": {
+                "type": "string",
+                "pattern": "^OBJ-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+              }
+            },
+            "required": [
+              "metric",
+              "version",
+              "source",
+              "window",
+              "value",
+              "unit",
+              "denominator",
+              "sampling",
+              "quality",
+              "objective"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "lesson"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^LESSON-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "failure_fingerprint": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "supporting_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "root_cause": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "corrective_mechanism": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "test": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "scope": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "review_date": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "failure_fingerprint",
+              "supporting_evidence",
+              "root_cause",
+              "corrective_mechanism",
+              "test",
+              "scope",
+              "owner",
+              "review_date"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "report"
+          },
+          "schema_version": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RPT-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "summary": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "delivery": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "status": {
+                      "enum": [
+                        "accepted",
+                        "runner-only completion",
+                        "blocked",
+                        "unobserved",
+                        "not started"
+                      ]
+                    },
+                    "references": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "status",
+                    "references"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "business_outcomes": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "freshness": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "current",
+                        "stale",
+                        "unobserved"
+                      ]
+                    },
+                    "observation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "source_type": {
+                      "enum": [
+                        "approved plan",
+                        "decision",
+                        "tracker",
+                        "git",
+                        "receipt",
+                        "acceptance",
+                        "metric",
+                        "feedback",
+                        "planning note"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reference",
+                    "freshness",
+                    "status",
+                    "observation",
+                    "source_type"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "decisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "recommendation": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "options",
+                    "recommendation"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "priorities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "maxItems": 3
+              },
+              "missing_signals": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "scope",
+              "period",
+              "summary",
+              "changes",
+              "delivery",
+              "business_outcomes",
+              "evidence",
+              "decisions",
+              "priorities",
+              "missing_signals"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "report"
+          }
+        }
+      }
+    }
+  ]
+}

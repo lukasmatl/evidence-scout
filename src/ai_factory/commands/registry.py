@@ -1,0 +1,323 @@
+"""Command syntax and help ported from the Factory TypeScript registry."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Command:
+    description: str
+    allowed: tuple[str, ...] = ()
+    required: tuple[str, ...] = ()
+    scope: str = ""
+    phase: str = "inspect"
+    target: str = ""
+    maintenance: bool = False
+    help_required: tuple[str, ...] = ()
+    compatibility_options: tuple[str, ...] = ()
+    help_notes: tuple[str, ...] = ()
+
+
+COMMANDS = {
+    "architecture generate": Command(
+        "Generate a validated architecture model and source map",
+        allowed=("out",),
+        help_notes=(
+            "Defaults to the current directory and .factory/architecture within the "
+            "workspace.",
+            "Output must be a new directory within the workspace. Relative output "
+            "paths are workspace-relative.",
+        ),
+    ),
+    "architecture diagnose": Command(
+        "Report source-linked architecture findings",
+        help_notes=(
+            "Defaults to the current workspace. Uses Archify built-in TypeScript "
+            "rules. Use architecture check for explicit dependency-cruiser rules.",
+            "Exit 0: no error or warning findings. Exit 4: policy violations. Exit 2: "
+            "unavailable tooling or invalid results.",
+        ),
+    ),
+    "architecture render": Command(
+        "Render a standalone HTML or SVG architecture diagram",
+        allowed=("format", "input", "out"),
+        required=("format",),
+        help_notes=(
+            "Use --format html or --format svg. Default input is "
+            ".factory/architecture/architecture.json.",
+            "Default output is .factory/architecture/architecture.html or "
+            ".factory/architecture/architecture.svg (light theme).",
+            "Paths are workspace-relative or scoped absolute paths. Output must be a "
+            "new file.",
+        ),
+    ),
+    "architecture check": Command(
+        "Check scoped dependencies against named forbidden rules using "
+        "dependency-cruiser",
+        allowed=("rules",),
+        required=("rules",),
+        help_notes=(
+            "Use a workspace-relative or scoped absolute JSON policy. Defaults to the "
+            "current workspace. Requires dependency-cruiser 18.9.1. Creates no files.",
+            "Exit 0: clean or warning-only. Exit 4: error violations. Exit 2: invalid "
+            "policy, unavailable tooling or invalid evidence.",
+        ),
+    ),
+    "architecture dependencies": Command(
+        "Export scoped dependency graph source using dependency-cruiser",
+        allowed=("format", "out"),
+        help_notes=(
+            "Use --format mermaid|dot|d2|json (default mermaid). Defaults to the "
+            "current workspace. Requires dependency-cruiser 18.9.1.",
+            "Default output is .factory/architecture/dependencies.mmd, .dot, .d2 or "
+            ".json respectively.",
+            "Output must be a new workspace-relative or scoped absolute file. --json "
+            "prints command status.",
+            "Exit 0: published. Exit 2: unavailable tooling, invalid scope or output, "
+            "or publication failure.",
+        ),
+    ),
+    "architecture diff": Command(
+        "Compare two saved architecture models",
+        allowed=("base", "head", "out"),
+        required=("base", "head"),
+        help_notes=(
+            "Default output is .factory/architecture/diff.html with a companion "
+            "diff.receipt.json.",
+            "Paths are workspace-relative or scoped absolute paths. Both output files "
+            "must be new.",
+        ),
+    ),
+    "archify require": Command(
+        "Check the executable prerequisite for a requested Archify operation",
+        allowed=("operation",),
+        required=("operation",),
+        scope="standalone",
+    ),
+    "dependency-cruiser require": Command(
+        "Check the installed dependency-cruiser version",
+        scope="standalone",
+    ),
+    "scout require": Command(
+        "Check the executable prerequisite for a required Scout operation",
+        allowed=("operation",),
+        required=("operation",),
+        scope="standalone",
+    ),
+    "assess": Command(
+        "Inspect repository capabilities and gaps",
+        allowed=("repo", "exclude"),
+        phase="plan",
+    ),
+    "design plan": Command(
+        "Preview Command Center options and file changes",
+        allowed=("assessment", "mapping", "selection", "saved", "catalog"),
+        required=("assessment", "mapping", "selection"),
+    ),
+    "init plan": Command(
+        "Preview files for a new Command Center",
+        allowed=("destination", "template", "assessment", "mapping", "design"),
+        required=("destination", "mapping"),
+        help_required=("assessment", "design"),
+        compatibility_options=("template",),
+        help_notes=(
+            "Use a completed, reviewed design plan with its matching assessment and "
+            "mapping.",
+            "--template <id> is accepted in place of --assessment for compatibility "
+            "and returns reviewed-design-required (exit 3).",
+        ),
+    ),
+    "init apply": Command(
+        "Publish an approved Command Center",
+        allowed=("plan", "approval"),
+        required=("plan", "approval"),
+        scope="plan",
+    ),
+    "init recover": Command(
+        "Resume interrupted publication",
+        allowed=("run-id", "plan", "approval"),
+        required=("run-id", "plan", "approval"),
+        scope="plan",
+    ),
+    "equip plan": Command(
+        "Preview agents, skills and prerequisites",
+        allowed=("profile",),
+        required=("profile",),
+        scope="center",
+    ),
+    "equip apply": Command(
+        "Install approved skills",
+        allowed=("plan", "approval"),
+        required=("plan", "approval"),
+        scope="center",
+    ),
+    "equip recover": Command(
+        "Recover an interrupted installation",
+        allowed=("run-id", "plan", "approval"),
+        required=("run-id", "plan", "approval"),
+        scope="center",
+    ),
+    "equip reverse": Command(
+        "Reverse an approved installation",
+        allowed=("run-id", "plan", "approval"),
+        required=("run-id", "plan", "approval"),
+        scope="center",
+    ),
+    "preflight": Command(
+        "Validate synthetic entry, task readiness, provider qualifications or "
+        "protected checks",
+        allowed=(
+            "entry",
+            "graph",
+            "ledger",
+            "providers",
+            "provider-policy",
+            "provider-inventory",
+            "protect",
+            "check-policy",
+            "check-proposal",
+            "owner-review",
+        ),
+        scope="center",
+    ),
+    "freeze": Command(
+        "Freeze an approved local fixture candidate",
+        allowed=("task", "entry", "ledger", "check-policy", "approval"),
+        required=("task",),
+        scope="center",
+        phase="freeze",
+    ),
+    "verify": Command(
+        "Verify an approved frozen fixture candidate",
+        allowed=("task", "approval", "owner-review", "reconcile"),
+        required=("task",),
+        scope="center",
+        phase="verify",
+    ),
+    "batch reserve": Command(
+        "Reserve capacity for an approved local fixture attempt",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "batch assign": Command(
+        "Persist the next eligible assignment for an approved fixture worker",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "batch reconcile": Command(
+        "Reconcile a persisted local fixture attempt",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "batch control": Command(
+        "Pause, cancel or recover a local fixture batch",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "batch integrate": Command(
+        "Recheck reviewed local fixture returns as one candidate",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "batch compare": Command(
+        "Evaluate matched local fixture batch reports",
+        allowed=("comparison", "targets"),
+        scope="standalone",
+    ),
+    "batch report": Command(
+        "Summarize local fixture batch outcomes by project",
+        allowed=("batch", "evidence", "measurements", "trial-approval"),
+        scope="center",
+    ),
+    "batch status": Command(
+        "Inspect local fixture queue, attempts and budgets",
+        allowed=("batch", "evidence", "measurements", "trial-approval"),
+        scope="center",
+    ),
+    "batch dispatch": Command(
+        "Run the next eligible assignment in an isolated local fixture worker",
+        allowed=(
+            "batch",
+            "request",
+            "evidence",
+            "measurements",
+            "trial-approval",
+            "approval",
+        ),
+        scope="center",
+    ),
+    "release capacity": Command(
+        "Evaluate serial evidence for a local fixture trial",
+        allowed=("evidence", "measurements", "approval"),
+        scope="standalone",
+    ),
+    "release evidence": Command(
+        "Summarize local Phase 2 fixture evidence and release holds",
+        allowed=("evidence",),
+        scope="standalone",
+    ),
+    "status": Command(
+        "Inspect ownership, drift and incomplete operations",
+        scope="center",
+    ),
+    "doctor": Command(
+        "Validate a Command Center offline",
+        allowed=("offline",),
+        required=("offline",),
+        scope="center",
+    ),
+    "update": Command(
+        "Update a Command Center",
+        allowed=("plan", "bundle", "apply", "approval", "resume"),
+        scope="center",
+        maintenance=True,
+    ),
+    "remove": Command(
+        "Remove a managed component",
+        allowed=("plan", "apply", "approval", "resume"),
+        scope="center",
+        target="skill",
+        maintenance=True,
+    ),
+    "rollback": Command(
+        "Restore a previous revision",
+        allowed=("plan", "apply", "approval", "resume"),
+        scope="center",
+        target="run-id",
+        maintenance=True,
+    ),
+}

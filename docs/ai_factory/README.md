@@ -1,0 +1,300 @@
+# AI Factory
+
+Python package for Command Center provisioning. The independent
+`factory --help` entry point accepts the historical command syntax and
+`--json` result envelope. Commands pending migration report
+`command-unavailable` (exit 2).
+
+Use `factory design plan --assessment assessment.json --mapping mapping.json
+--selection selection.json --json` to preview a scoped Command Center.
+The preview binds input bytes, repository scope, selected policies and reused
+file bytes. Include, reuse, defer and exclude choices remain planning-only.
+Use `--saved` with a completed prior design to retain decisions and review deltas.
+Use `--catalog` to display the verified option catalog.
+
+For a read-only CLI smoke test, `factory design plan --assessment assessment.json
+--mapping mapping.json --selection selection.json --dry-run --json` checks
+that the three input files contain JSON objects. The explicit dry-run
+extension returns a `dry-run-stub` diagnostic with exit 0 and an empty write
+set. It performs no design validation or planning and emits no plan.
+
+From the Evidence Scout repository root:
+
+```sh
+uv run --locked factory --help
+uv run --locked code-scout --help
+uv run --locked pytest tests/ai_factory
+uv run --locked ruff check src/ai_factory tests/ai_factory
+```
+
+Both commands use the root project and lockfile.
+
+See [Migration manifest](MIGRATION.md) for source provenance and scope.
+
+## Module ownership
+
+All paths below are relative to `src/ai_factory/`. Command modules own
+parsing, help, dispatch and terminal output. Their dependencies implement
+the domain operations. Shared utilities depend only on the standard library.
+
+| Owner | Modules and responsibilities |
+| --- | --- |
+| Commands | `commands/cli.py` (dispatch and presentation), `commands/registry.py` (command definitions), `commands/options.py` (argument parsing and help) |
+| Shared contracts and filesystem boundaries | `utils/diagnostics.py` (result envelopes and exit precedence), `utils/serialization.py` (canonical bytes and strict JSON parsing), `utils/scope.py` (path boundaries and identity) |
+| Assessment and design | `planning/assessment.py` (repository findings), `planning/design.py` (design decisions), `planning/design_catalog.py` (option catalog) |
+| Initialization | `initialization/init_plan.py` (scaffold planning and validation), `initialization/init_publication.py` (approved publication), `initialization/scaffold_files.py` (scaffold file handling) |
+| Equip | `equip/equip_discovery.py` (installed skill discovery), `equip/equip_plan.py` (planning), `equip/equip_publication.py` (apply and recover), `equip/equip_reverse.py` (owned tree reversal) |
+| Lifecycle | `lifecycle/inspection.py` (status and doctor), `lifecycle/maintenance.py` (update, remove and rollback), `lifecycle/setup_transaction.py` (shared init and equip transaction journals and publication) |
+| Packaged assets | `resources/asset_store.py` (asset pin verification and lookup), `assets/` (resource bundle) |
+| Skill helpers | `skills/skill_tools.py` (helper CLI), `skills/skill_input.py` (validated input), `skills/skill_artifacts.py` (artifact history), `skills/skill_policy.py` (policy bindings), `skills/skill_tickets.py` (ticket export), `skills/skill_verify.py` (verification evidence), `skills/tool_prerequisites.py` (bounded executable probes shared with assessment and CLI) |
+
+The `factory` entry point resolves to `ai_factory.commands.cli:main`.
+Existing imports from `ai_factory.cli`, `ai_factory.registry`,
+`ai_factory.options`, `ai_factory.diagnostics` and
+`ai_factory.serialization` continue through compatibility exports.
+The original assessment, design, design catalog, init plan, init publication
+and scaffold file modules also re-export their domain APIs. Planning depends
+on assessment and catalog resources. Initialization consumes reviewed designs
+and uses the shared setup transaction implementation for publication.
+The original equip, inspection, maintenance, setup transaction and scope
+modules also retain compatibility exports. Lifecycle inspection reads equip
+receipts and maintenance history. Equip and initialization share the setup
+transaction implementation; descriptor-bound scope operations serve all
+three domains as well as planning.
+The seven original skill helper modules retain explicit compatibility exports.
+New callers should use the package paths above. The historical
+`python -m ai_factory.skill_tools` invocation remains supported, including
+its captured usage diagnostic. The `compat` package resolves documented legacy
+imports lazily and keeps their explicit exports. The package root contains the
+initializer and executable `skill_tools.py` and `asset_store.py` shims.
+The resource verifier resolves the pinned bundle relative to the installed
+package. Use `python -m ai_factory.resources.asset_store` to verify it.
+The historical `python -m ai_factory.asset_store` remains supported. The original packaged
+TypeScript helper references remain pinned and the Python equivalents are
+documented below.
+
+Use `factory assess --workspace . --repo checkout --json` to inspect a selected
+repository, repeating `--repo` and `--exclude` for explicit multi-repository
+scope. Findings cite bounded static signals and retain unverified check status.
+For an inferred whole-workspace repository, Factory can consume existing
+Code Scout coverage through `code-scout status --format json`. Assessment
+does not initialize or scan an index. Missing, stale, partial or unavailable
+coverage produces a degraded report.
+
+Use `factory init plan --workspace . --assessment assessment.json --mapping
+mapping.json --design reviewed.json --destination center --json` to preview a
+new Command Center from a completed design. Init rechecks assessed evidence,
+reuse references and the reviewed design, and requires a separate unoccupied
+destination. The plan includes file contents, SHA-256 hashes, directory
+creation and numeric permission modes. Its canonical digest binds the complete
+planned write set. The result envelope reports an empty actual write set.
+
+From the workspace used for the preview, use
+`factory init apply --plan plan.json --approval approval.json --json`.
+The local fixture issuer requires `FACTORY_FIXTURE_INIT_KEY`, a 64-character
+lowercase hexadecimal key. Its sealed approval binds the plan digest,
+workspace, destination, input documents, write set and expiry. Publication
+refreshes the private reviewed input documents under the workspace lock before
+creating any destination files.
+
+If publication is interrupted, use `factory init recover --plan plan.json
+--approval approval.json --run-id <reported-run-id> --json` with the same
+approved plan. Recovery validates the private journal and path receipts before
+resuming. Reapplying a completed, unchanged plan reports `already-published`
+with an empty write set. Occupied destinations, changed files, missing receipts
+and ambiguous ownership are held for inspection. Recovery reports the actual
+newly created paths, including their numeric modes.
+
+Use `factory equip plan --workspace center --profile site-ts --json` to
+preview pinned skills and tools for an existing single-repository Command
+Center. The optional local `equip.site-ts.json` reports scoped tool states,
+skill rights, occupied names and fixture discovery. Missing metadata and
+unqualified required tools produce needs-input diagnostics. Optional tools
+retain their bounded-inspection fallback. Existing skills are treated as
+collisions and preserved. The preview binds the workspace document, directory
+identity, profile and role assets, catalog closure and exact proposed file
+hashes. The actual write set is empty and activation is disabled.
+
+Equip apply accepts the reviewed preview and a fixture-owner HMAC approval
+signed with a distinct `FACTORY_FIXTURE_EQUIP_KEY`. The approval binds
+`planSha256`, the workspace identity, workspace ID, expiry and
+`writeSet` (the preview's `proposedWrites`). The plan also binds directory
+creation and numeric modes. Use `factory equip apply --workspace center
+--plan equip-plan.json --approval equip-approval.json --json`.
+For an interrupted run, use `factory equip recover` with the same arguments
+and `--run-id <reported-run-id>`. Recovery checks pinned bytes and receipt
+identities before resuming; changed paths are held for inspection. An
+unchanged repeat reports `already-equipped` with no writes. Dispatch remains
+disabled.
+
+Use `factory equip reverse --workspace center --run-id RUN_ID --plan
+equip-plan.json --approval reverse-approval.json --json` to undo a completed
+fixture installation. Seal a fresh approval for operation `equip reverse`,
+using the original plan and its proposed file rows with action `delete`.
+Reversal verifies the original intent, destination claim, absence before
+publication, and every installed path's identity, bytes and mode. Any
+unmanaged addition or drift holds the tree for inspection. The verified tree
+moves atomically into the private equip journal, retaining ownership evidence
+and restoring the original absence of the skills directory. Repeat the same
+reverse command after interruption. A completed repeat reports
+`already-reversed` with no writes. The original run cannot be applied or
+recovered after reversal starts.
+
+Use `factory status --workspace center --json` to inspect managed ownership,
+file drift, pending setup or reversal runs, and the reported tool and check
+metadata. `factory doctor --workspace center --offline --json` checks the
+local scaffold and recovery state without requiring equip or qualified checks.
+Both commands use read-only inspection with an empty write set. Unknown or
+conflicting transaction records require recovery or inspection. Check results
+are self-reported, and dispatch remains disabled.
+
+Use `factory update --workspace center --plan --bundle bundle.json --json`
+to review a reassessment. The bundle contains version 1 and local assessment,
+mapping and selection document paths. The preview lists exact before/after
+hashes and numeric modes, required coverage changes and proposed directories.
+Its outer write set is empty.
+
+Use `factory update --workspace center --apply update.json --approval
+update-approval.json --json` with the exact saved preview bytes. The local
+fixture owner uses `FACTORY_FIXTURE_UPDATE_KEY` (64 lowercase hexadecimal
+characters) to seal a canonical approval containing version, issuer, operation,
+bundle, planSha256 and expiresAt. Apply refreshes the preview under locks and
+checks the managed init and maintenance receipts before publishing changes.
+An unchanged fresh preview reports no writes. The private maintenance journal
+retains original bytes, approved preview, staged identities and receipts for
+inspection and future recovery. Pending runs block further updates.
+
+Resume a pending update with `factory update --workspace center --resume RUN_ID
+--approval update-approval.json --json`. Supply the original approval. Recovery
+checks all prepared identities and existing receipts before performing remaining
+writes. Ambiguous filesystem effects require inspection. A completed run can
+be replayed without writes if its managed images still match.
+
+Use `factory rollback RUN_ID --workspace center --plan --json` to preview
+restoration of the latest update, including its receipt-confirmed effects if interrupted. Save the preview and seal a separate
+approval with `FACTORY_FIXTURE_ROLLBACK_KEY`, operation `rollback apply`, and
+the original run ID as `target` in place of `bundle`. Apply with `--apply`
+and `--approval`, or resume an interrupted rollback with `--resume` and the
+rollback preview digest. Modified managed paths block restoration. The original
+journal remains intact and the rollback has its own sequential journal. Untouched
+prepared paths remain at their original images; ambiguous effects hold for inspection.
+
+Use `factory remove factory-story --workspace center --plan --json` to
+preview removal of a journaled installed skill. The preview binds the exact
+managed files, their hashes and numeric modes, the center identity and the
+maintenance history. A local reference to the skill or a changed managed file
+blocks removal. Apply the saved preview with `--apply` and `--approval` using
+the distinct fixture remove issuer. User files and directories are preserved.
+The maintenance journal retains the removed file images for approved rollback;
+an interrupted removal can be resumed with `--resume` and its original approval.
+
+### Skill artifact validation (US-018)
+
+For the packaged `assets/references/skill-helpers.md` instruction
+`node packages/core/dist/skill-tools.js validate-artifact`, use the installed
+Factory Python environment:
+
+```sh
+python -m ai_factory.skills.skill_tools validate-artifact REVISION_JSON [REVISION_JSON ...]
+```
+
+The packaged reference is the sole direct validation invocation. Its other
+historical helper invocations are inventoried as follows:
+
+- `export-tickets`: factory-tickets and the helper reference.
+- `assess-verification`: factory-verify and the helper reference.
+- `require-code-scout`: prototype, factory-diagnose, factory-story,
+  factory-migration, factory-tdd, bakeoff, factory-verify and the helper reference.
+
+Those commands are outside this artifact-validation port. The original
+asset bytes and pins remain intact. Supply oldest-first revisions with adjacent
+Markdown files, plus one `--related-history` group per related input history.
+Success emits the original id, revision and digest JSON; validation failures
+emit a diagnostic on stderr and exit 1. This checks recorded approvals and
+evidence consistency. Reviewer identity, authority and actual execution require
+independent evidence. Policy bindings can be read using
+`ai_factory.skills.skill_policy.pinned_policy_steps`, which verifies the raw policy
+digest and parses gate declarations without running them.
+
+### External tool prerequisites (US-019)
+
+The baseline prerequisite commands are available independently of a Command Center:
+
+```sh
+factory scout require --operation factory-story --json
+factory archify require --operation generate --json
+factory dependency-cruiser require --json
+python -m ai_factory.skills.skill_tools require-code-scout factory-story
+```
+
+Scout and Archify checks establish executable availability on PATH. The
+dependency-cruiser adapter probes the external `depcruise --version` executable
+and requires the baseline tested version 18.9.1. It runs in a disposable local
+directory with isolated configuration and bounded, separate output streams.
+Missing, unsupported, failed and malformed version probes return native
+diagnostics and exit 2. Scout assessment continues to read the public
+`code-scout status --format json` contract and degrades when coverage cannot be
+established. Setup can operate without the optional Node tools.
+
+The architecture generation, rendering, diagnosis, comparison and dependency
+publication commands remain explicitly unavailable. Their full architecture
+workflow is outside the setup prerequisite slice.
+
+### Reviewed Ralph ticket export (US-020)
+
+Use the installed Factory helper in place of the historical Node
+`export-tickets` invocation:
+
+```sh
+python -m ai_factory.skills.skill_tools export-tickets PLAN.json
+python -m ai_factory.skills.skill_tools export-tickets PLAN.json --approval APPROVAL.json --output NEW_DIRECTORY
+```
+
+Preview validates the approved specification and criterion histories relative
+to the plan, requires each specification criterion to be assigned exactly once,
+and checks the story dependency graph. Review the returned PRD and mapping,
+then supply an approval object with decision "approve", a nonempty actor and
+the preview digest. Export recomputes the preview and creates only a fresh
+output directory containing `prd.json` and `criterion-map.json`. The latter
+includes the recorded approval. An occupied output, including an interrupted
+export, requires inspection before retrying. Failed publication emits stderr
+and exits 1. Ralph execution remains external.
+
+### Skill verification prerequisites (US-021)
+
+Use the installed helper for the historical factory-verify assessment call:
+
+```sh
+python -m ai_factory.skills.skill_tools assess-verification --workspace WORK --story STORY --packet APPROVED_EXPORT_DIR --map-digest APPROVED_MAP_SHA256 --capture CAPTURE_JSON
+```
+
+The default provider queries the publicly installed `code-scout change evidence`
+and `code-scout change show` commands. Gate execution and finish remain native
+Scout operations. The helper validates the approved packet, capture identity,
+policy bindings, exact gate artifact references, live applicability and optional
+review artifact hashes. For explicitly approved local file inspection, use
+`--provider local` without capture or review arguments. The helper emits a JSON
+assessment and exits zero only when all criteria are supported.
+
+### Combined local wheel installation
+
+Follow the [root build instructions](../../README.md#build-and-install-both-clis).
+The code-scout distribution contains both Python namespaces and both
+executables. Activate the environment so Factory can discover Code Scout on
+PATH. Use that environment's Python for module helpers. The combined wheel
+is for private use while Factory asset redistribution remains unresolved.
+Earlier separate builds in MIGRATION.md are historical.
+
+Run `uv build --wheel` and then
+`uv run --locked pytest tests/ai_factory/test_coexistence.py tests/ai_factory/test_assets.py`
+to verify installed commands, assets, setup recovery and dirty-workspace checks.
+
+### Setup cutover qualification (US-023)
+
+The combined lifecycle replay and PATH restoration drill are documented in
+[MIGRATION.md](MIGRATION.md#us-023-setup-qualification-and-cutover-disposition).
+The Python runtime is held for cutover because completed rollback inspection
+and subsequent equip reversal require further qualification. Retain the
+legacy executable, and keep interrupted transactions with their original
+runtime and approval. The replay captures live approval/write comparisons
+and owner file images without touching the old installation or user projects.

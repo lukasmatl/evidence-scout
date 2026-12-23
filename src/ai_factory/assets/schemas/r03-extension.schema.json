@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "workspace", "executionProfile", "enforcement", "requiredCapabilities"],
+  "properties": {
+    "version": {"const": "0.1.0"},
+    "workspace": {"const": "workspace.json"},
+    "executionProfile": {"const": "local-existing-workspace"},
+    "enforcement": {"const": "required"},
+    "requiredCapabilities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    }
+  }
+}
