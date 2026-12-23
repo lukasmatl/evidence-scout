@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sqlite3
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -50,6 +49,7 @@ from code_scout.storage import (
     upsert_active_facts,
 )
 from code_scout.workspace.config import WorkspaceConfig, create_workspace_config
+from tests.project_fixtures import typescript_monorepo
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -3508,9 +3508,9 @@ def test_incremental_symbol_harvest_matches_full_scan_graph(
 ) -> None:
     full_workspace = tmp_path / "full"
     incremental_workspace = tmp_path / "incremental"
-    source_fixture = FIXTURES / "typescript-monorepo"
+    source_fixture = typescript_monorepo(tmp_path / "source")
     for workspace_path in (full_workspace, incremental_workspace):
-        shutil.copytree(source_fixture, workspace_path)
+        typescript_monorepo(workspace_path)
         _write_config(
             workspace_path,
             """

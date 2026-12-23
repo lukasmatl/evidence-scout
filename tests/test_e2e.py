@@ -3,18 +3,17 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import shutil
 import sqlite3
 import subprocess
 from pathlib import Path
 
 from code_scout.commands.cli import app
+from code_scout.extractors.treesitter import load_grammar
 from code_scout.pipeline.watch import WatchFileEvent, watch_workspace
 from code_scout.runtime.config import CODE_SCOUT_HOME_ENVIRONMENT_VARIABLE
 from code_scout.storage import database_path
 from code_scout.workspace.config import DEFAULT_CONFIG_PATH
-
-FIXTURE = Path(__file__).parent / "fixtures" / "typescript-monorepo"
+from tests.project_fixtures import typescript_monorepo
 
 
 def invoke_code_scout(args: list[str]) -> tuple[int, str, str]:
@@ -42,8 +41,7 @@ def _git(repository: Path, *arguments: str) -> str:
 
 def test_e2e_mvp_workflow_against_sample_workspace(tmp_path) -> None:
     workspace_path = tmp_path / "workspace"
-    shutil.copytree(FIXTURE, workspace_path)
-    shutil.rmtree(workspace_path / ".code-scout")
+    typescript_monorepo(workspace_path)
 
     exit_code, stdout, stderr = invoke_code_scout(
         ["init", "--workspace", str(workspace_path)]
@@ -62,8 +60,9 @@ def test_e2e_mvp_workflow_against_sample_workspace(tmp_path) -> None:
     assert "Scan complete." in scan_output
     assert "Extractor: all enabled extractors" in scan_output
     assert "Files analyzed: 13" in scan_output
-    assert "Services detected: 0" in scan_output
-    assert "Contracts detected: 2" in scan_output
+    typescript_available = load_grammar("TypeScript").available
+    assert f"Services detected: {1 if typescript_available else 0}" in scan_output
+    assert f"Contracts detected: {3 if typescript_available else 2}" in scan_output
     assert "ADRs detected: 1" in scan_output
     assert database_path(workspace_path).is_file()
     _assert_scan_time_evidence_and_embeddings(workspace_path)

@@ -31,6 +31,8 @@ uv tool install \
   "${project_root}"
 
 echo
-echo "Installed CLI:"
+echo "Installed CLIs:"
 code-scout --help >/dev/null
 command -v code-scout
+factory --help >/dev/null
+command -v factory

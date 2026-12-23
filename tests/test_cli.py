@@ -3,7 +3,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import shutil
 import sqlite3
 from pathlib import Path
 
@@ -20,6 +19,7 @@ from code_scout.commands import (
 from code_scout.commands import command as command_spec
 from code_scout.commands.cli import COMMANDS, POSITIONING_TEXT, RootFallbackApp, app
 from code_scout.core.errors import ConfigError, ExtractionError
+from code_scout.extractors.treesitter import load_grammar
 from code_scout.models.graph import (
     Concept,
     Contract,
@@ -47,8 +47,7 @@ from code_scout.storage import (
 )
 from code_scout.workspace.config import DEFAULT_CONFIG_PATH, load_workspace_config
 from tests.identity_boundaries import RETIRED_ENVIRONMENT_PREFIX
-
-FIXTURE = Path(__file__).parent / "fixtures" / "typescript-monorepo"
+from tests.project_fixtures import typescript_monorepo
 
 
 @pytest.mark.parametrize("fallback", [False, True])
@@ -343,7 +342,7 @@ def test_scan_runs_shell_and_parses_profile_option(tmp_path) -> None:
 
 def test_scan_cli_preserves_representative_fixture_graph_behavior(tmp_path) -> None:
     workspace_path = tmp_path / "workspace"
-    shutil.copytree(FIXTURE, workspace_path)
+    typescript_monorepo(workspace_path, configured=True)
 
     exit_code, output, stderr = invoke_app(
         ["scan", "--workspace", str(workspace_path)],
@@ -358,29 +357,37 @@ def test_scan_cli_preserves_representative_fixture_graph_behavior(tmp_path) -> N
     assert "Scan complete." in output
     assert "Files analyzed: 13" in output
     assert "Warnings: 0" in output
+    typescript_available = load_grammar("TypeScript").available
     assert counts == {
         "files": 13,
-        "symbols": 0,
-        "services": 0,
-        "contracts": 2,
+        "symbols": 6 if typescript_available else 0,
+        "services": 1 if typescript_available else 0,
+        "contracts": 3 if typescript_available else 2,
         "concepts": 5,
         "decisions": 1,
-        "edges": 22,
+        "edges": 30 if typescript_available else 22,
     }
+    expected_facts = {
+        ("adr_markdown", "decision", "docs/adr/0001-use-modular-monorepo.md"),
+        ("openapi", "contract", "contracts/openapi.yaml"),
+    }
+    expected_contracts = {
+        "contract:sample:http:get:users",
+        "contract:sample:http:get:users-id",
+    }
+    if typescript_available:
+        expected_facts.add(
+            ("tree_sitter", "contract", "apps/web/app/api/users/route.ts"),
+        )
+        expected_contracts.add("contract:sample:http:get:api-users")
     assert {
         (fact.extractor, fact.kind, fact.source_file)
         for fact in active_facts
         if fact.kind in {"contract", "decision"}
-    } == {
-        ("adr_markdown", "decision", "docs/adr/0001-use-modular-monorepo.md"),
-        ("openapi", "contract", "contracts/openapi.yaml"),
-    }
+    } == expected_facts
     assert {
         fact.identity["entity_id"] for fact in active_facts if fact.kind == "contract"
-    } == {
-        "contract:sample:http:get:users",
-        "contract:sample:http:get:users-id",
-    }
+    } == expected_contracts
 
 
 @pytest.mark.parametrize("profile", ["code-only", "docs", "agent", "full"])

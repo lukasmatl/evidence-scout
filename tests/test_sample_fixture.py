@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+from code_scout.exporters.output_graph import load_okf_graph
+from code_scout.extractors.treesitter import load_grammar
 from code_scout.pipeline.scan import scan_workspace
-from code_scout.storage import database_path
-
-FIXTURE = Path(__file__).parent / "fixtures" / "typescript-monorepo"
+from code_scout.storage import database_path, graph_summary_counts, open_storage
+from code_scout.workspace.config import create_workspace_config
+from tests.project_fixtures import materialize_project, typescript_monorepo
 
 
 def test_sample_typescript_monorepo_fixture_exercises_mvp_stack(tmp_path) -> None:
     workspace_path = tmp_path / "workspace"
-    shutil.copytree(FIXTURE, workspace_path)
+    typescript_monorepo(workspace_path, configured=True)
 
     result = scan_workspace(
         str(workspace_path),
@@ -25,10 +26,11 @@ def test_sample_typescript_monorepo_fixture_exercises_mvp_stack(tmp_path) -> Non
     assert result.counts.files == 13
     assert result.counts.package_files == 5
     assert result.counts.repositories_detected == 1
-    assert result.counts.services == 0
+    typescript_available = load_grammar("TypeScript").available
+    assert result.counts.services == (1 if typescript_available else 0)
     assert result.counts.decisions == 1
-    assert result.counts.contracts == 2
-    assert result.counts.symbols == 0
+    assert result.counts.contracts == (3 if typescript_available else 2)
+    assert result.counts.symbols == (6 if typescript_available else 0)
     assert result.counts.concepts >= 4
 
     connection = sqlite3.connect(database_path(workspace_path))
@@ -84,7 +86,18 @@ def test_sample_typescript_monorepo_fixture_exercises_mvp_stack(tmp_path) -> Non
     assert json.loads(
         contracts["contract:sample:http:get:users-id"]["response_dtos_json"]
     ) == ["User"]
-    assert symbols == set()
+    if typescript_available:
+        assert symbols == {
+            ("UsersController", "class"),
+            ("UsersModule", "class"),
+            ("UserDto", "interface"),
+            ("UsersService", "class"),
+            ("GET", "function"),
+            ("UsersPage", "function"),
+        }
+        assert contracts["contract:sample:http:get:api-users"]["path"] == "/api/users"
+    else:
+        assert symbols == set()
     assert [dict(row) for row in decisions] == [
         {
             "id": "decision:sample:docs/adr/0001-use-modular-monorepo.md",
@@ -93,3 +106,51 @@ def test_sample_typescript_monorepo_fixture_exercises_mvp_stack(tmp_path) -> Non
             "path": "docs/adr/0001-use-modular-monorepo.md",
         }
     ]
+
+
+def test_generated_okf_fixture_preserves_export_gap(tmp_path: Path) -> None:
+    workspace = materialize_project("okf-export-gaps", tmp_path / "workspace")
+    create_workspace_config(workspace)
+    result = scan_workspace(str(workspace))
+    assert result.warnings == ()
+    assert result.counts.package_files == 2
+
+    with open_storage(workspace) as connection:
+        counts = graph_summary_counts(connection)
+    typescript_available = load_grammar("TypeScript").available
+    assert counts == {
+        "files": 10,
+        "symbols": 5 if typescript_available else 2,
+        "services": 1,
+        "contracts": 2,
+        "concepts": 3,
+        "decisions": 0,
+        "edges": 17 if typescript_available else 14,
+    }
+    graph = load_okf_graph(workspace)
+    assert len(graph.files) == counts["files"]
+    assert len(graph.edges) == counts["edges"]
+    assert graph.symbols == ()
+    assert any(edge["target_type"] == "symbol" for edge in graph.edges)
+    assert {(contract["method"], contract["path"]) for contract in graph.contracts} == {
+        ("POST", "/api/flight-plans/optimize"),
+        ("GET", "/vendor/slots"),
+    }
+    assert {
+        "frontend/src/api/flightPlans.ts",
+        "backend/src/FlightPlan.Api/Controllers/FlightPlansController.cs",
+        "external/openapi/vendor-flight-plan.json",
+    } <= {file["path"] for file in graph.files}
+    assert any(
+        edge["relation_type"] == "consumes" and "flightPlans.ts" in edge["source_id"]
+        for edge in graph.edges
+    )
+    assert len(graph.warnings) == 2
+    assert {
+        path.relative_to(workspace).as_posix()
+        for path in (workspace / ".code-scout").rglob("*")
+        if path.is_file()
+    } == {
+        ".code-scout/config.yaml",
+        ".code-scout/code-scout.db",
+    }

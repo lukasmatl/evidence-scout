@@ -17,6 +17,7 @@ from code_scout.extractors.treesitter import (
     _symbol_from_node,
 )
 from code_scout.models.graph import Contract, Evidence
+from tests.project_fixtures import typescript_monorepo
 
 
 def test_treesitter_module_imports_without_optional_packages(
@@ -168,6 +169,7 @@ def test_treesitter_extracts_nextjs_route_contract(
 
 
 def test_treesitter_links_nextjs_route_to_produced_contract(
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     parser = FakeParser(FakeNode(type="program"))
@@ -182,17 +184,8 @@ def test_treesitter_links_nextjs_route_to_produced_contract(
         "tree_sitter_typescript",
         grammar_module,
     )
-    source_path = (
-        Path(__file__).parent
-        / "fixtures"
-        / "typescript-monorepo"
-        / "apps"
-        / "web"
-        / "app"
-        / "api"
-        / "users"
-        / "route.ts"
-    )
+    workspace = typescript_monorepo(tmp_path / "workspace")
+    source_path = workspace / "apps/web/app/api/users/route.ts"
 
     extraction = TreeSitterExtractor().extract(
         _discovered_file(

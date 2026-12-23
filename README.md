@@ -11,7 +11,7 @@ mental model.
 
 ## Development
 
-Contributors should follow the strict [package ownership map](docs/package-ownership.md):
+Scout contributors should follow the strict [package ownership map](docs/package-ownership.md):
 first-party imports use an owning subpackage, and root-level compatibility modules
 are not permitted.
 
@@ -24,14 +24,30 @@ uv sync
 Run tests:
 
 ```sh
-uv run pytest
+uv run --locked pytest
 ```
+
+## Build and install both CLIs
+
+One private distribution supplies `code-scout` and `factory`. Both use the
+root manifest and lock. Build and install into a fresh environment with:
+
+```sh
+uv build --wheel
+uv venv .venv-tools
+uv pip install --python .venv-tools/bin/python dist/code_scout-0.1.0-py3-none-any.whl
+.venv-tools/bin/code-scout --help
+.venv-tools/bin/factory --help
+```
+
+Use the [Factory guide](docs/ai_factory/README.md) for provisioning and
+asset redistribution restrictions. The root test suite covers both CLIs.
 
 Run lint checks:
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
+uv run ruff check src tests
+uv run ruff format --check src tests
 ```
 
 Run the CLI:
@@ -39,6 +55,27 @@ Run the CLI:
 ```sh
 uv run code-scout --help
 ```
+
+### Sample target projects
+
+The TypeScript monorepo and mixed .NET/TypeScript OKF export-gap inputs are
+materialized as disposable projects. From the Scout root, generate either
+project and initialize it before scanning:
+
+```sh
+fixture_dir=$(mktemp -d)
+uv run python -m tests.project_fixtures typescript-monorepo "$fixture_dir/monorepo"
+uv run code-scout init --workspace "$fixture_dir/monorepo"
+uv run code-scout scan --workspace "$fixture_dir/monorepo"
+
+uv run python -m tests.project_fixtures okf-export-gaps "$fixture_dir/okf"
+uv run code-scout init --workspace "$fixture_dir/okf"
+uv run code-scout scan --workspace "$fixture_dir/okf"
+```
+
+The generated projects retain their original source paths and package metadata.
+Their manifests describe the target projects for extraction. No Node installation
+or TypeScript build is required to scan them.
 
 ## Dirty-workspace change verification
 
