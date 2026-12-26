@@ -201,3 +201,34 @@ def test_multi_baseline(tmp_path):
         report["scope"]["pathBinding"] = path_binding(checkout)
         report["scope"]["directory"] = [checkout.stat().st_dev, checkout.stat().st_ino]
     assert actual == expected
+
+
+def test_unknown_and_owner_preferences(tmp_path):
+    root = repo(tmp_path.resolve(), "checkout")
+
+    def signals():
+        report = run(root, "--workspace", ".")
+        return {s["id"]: s for s in report["assessment"]["repositories"][0]["signals"]}
+
+    missing = signals()
+    assert missing["test-script-declared"]["state"] == "unknown"
+    assert missing["test-script-declared"]["evidence"] == []
+    assert "owner.preferences.allowExternalSkills" not in missing
+    (root / ".factory").mkdir()
+    (root / ".factory/intent.json").write_text(
+        '{"version":1,"preferences":{"allowExternalSkills":false,"reuseGlobalSkills":true}}'
+    )
+    current = signals()
+    assert current["owner.preferences.allowExternalSkills"]["value"] is False
+    assert current["owner.preferences.reuseGlobalSkills"]["value"] is True
+    assert current["ci-definition"] == missing["ci-definition"]
+
+
+def test_explicit_empty_script(tmp_path):
+    root = repo(tmp_path.resolve(), "checkout")
+    (root / "package.json").write_text('{"scripts":{"test":""}}')
+    report = run(root, "--workspace", ".")
+    signals = report["assessment"]["repositories"][0]["signals"]
+    test = next(s for s in signals if s["id"] == "test-script-declared")
+    assert test["state"] == "absent"
+    assert test["evidence"][0]["selector"] == "test-script-empty"

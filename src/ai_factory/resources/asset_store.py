@@ -11,7 +11,7 @@ from ..utils.scope import Boundaries, ScopeError, relative
 
 ASSET_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assets/manifest.json"
-MANIFEST_SHA256 = "56f27bfd0fe8cd04299edb7c5082d953e5b9c7053e8038338334b84e8d9bc610"
+MANIFEST_SHA256 = "725864daab4c4cc8fdfbcbe5c9ceea326069e06e7b1f5d018878d97ab1ae38bd"
 ASSET_PATH = re.compile(
     r"assets/(?:skills|agents|prompts|templates|profiles|schemas|licenses|references)"
     r"/[a-z0-9][a-z0-9_-]*(?:/[a-zA-Z0-9_-]+)*(?:\.[a-z0-9_-]+)*\.[a-z]+"

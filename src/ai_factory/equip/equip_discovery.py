@@ -1,6 +1,7 @@
 """Inspect installed skill bundles without invoking a runtime or host tools."""
 
 from ..utils.scope import Boundaries, ScopeError, digest, identity
+from .skill_metadata import validate_skill_metadata
 
 
 def discover_skills(workspace, expected_identity):
@@ -19,6 +20,11 @@ def discover_skills(workspace, expected_identity):
                     raise ScopeError("skill-collision", f"Duplicate skill {name}.")
                 bundle = stack.directory(bundles, name)
                 raw, _ = bundle.read("SKILL.md", 128 * 1024, single_link=True)
+                if "skill.json" in bundle.list_names(128):
+                    metadata, _ = bundle.read(
+                        "skill.json", 128 * 1024, single_link=True
+                    )
+                    validate_skill_metadata(metadata, pack=pack, name=name)
                 entries[name] = digest(raw)
         skills.check()
         dev, ino = identity(skills.stat)

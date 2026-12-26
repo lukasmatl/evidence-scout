@@ -4,9 +4,14 @@ import json
 import sys
 from pathlib import Path
 
+from ..equip.bundled import bundled_catalog
 from ..equip.equip_plan import plan_equip
-from ..equip.install_skills import install_skills
 from ..equip.equip_publication import equip_publication
+from ..equip.inspect_skills import inspect_skills
+from ..equip.install_skills import install_skills
+from ..equip.recommend import recommend
+from ..equip.resolve import resolve_skills
+from ..equip.selection import select_skills
 from ..initialization.init_plan import plan_init
 from ..initialization.init_publication import init_publication
 from ..lifecycle.inspection import inspect_status
@@ -116,7 +121,45 @@ def main(argv=None):
         result = command_result(None, "parse", diagnostics)
         use_json = "--json" in args
     else:
-        if invocation.command == "equip install":
+        if invocation.command in ("equip status", "equip reassess"):
+            diagnostics, report = resolve_skills(invocation.values, reassessing=True)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(report)
+        elif invocation.command == "equip resolve":
+            diagnostics, report = resolve_skills(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(report)
+        elif invocation.command == "equip select":
+            diagnostics, report = select_skills(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(report)
+        elif invocation.command in ("equip recommend", "equip explain"):
+            diagnostics, report = recommend(invocation.values)
+            if invocation.command == "equip explain" and not diagnostics:
+                rows = [
+                    row
+                    for row in report["recommendations"]
+                    if row["skillId"] == invocation.target
+                ]
+                report = dict(recommendations=rows)
+                if not rows:
+                    diagnostics.append(
+                        diagnostic(
+                            "unknown-skill", f"Unknown skill {invocation.target}", 2
+                        )
+                    )
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(report)
+        elif invocation.command == "equip inspect":
+            diagnostics, items = inspect_skills(invocation.values.get("workspace", "."))
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result["installations"] = items
+        elif invocation.command == "equip catalog":
+            diagnostics, skills = bundled_catalog()
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            if skills:
+                result["catalog"] = skills
+        elif invocation.command == "equip install":
             diagnostics, installation = install_skills(invocation.values)
             result = command_result(invocation.command, invocation.phase, diagnostics)
             if installation:
@@ -167,6 +210,19 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
     else:
         message = "\n".join([result["status"], *(d["message"] for d in diagnostics)])
+        if invocation and invocation.command == "equip select" and not diagnostics:
+            message = json.dumps(result["selection"], ensure_ascii=False, indent=2)
+        if "resolution" in result:
+            message += "\n" + json.dumps(result["resolution"], indent=2)
+        for row in result.get("recommendations", []):
+            message += "\n" + (
+                f"{row['skillId']} {row['recommendation']} ({row['relevance']})"
+            )
+            if invocation.command == "equip explain":
+                for reason in row["reasons"]:
+                    message += f"\n  {reason}"
+                for alternative in row["alternatives"]:
+                    message += f"\n  Compare factory equip explain {alternative}"
         if "assessment" in result:
             lines = [message]
             for repo in result["assessment"]["repositories"]:
@@ -232,9 +288,18 @@ def main(argv=None):
             )
             lines.append("Planning only. Execution is disabled.")
             message = "\n".join(lines)
+        if "installations" in result:
+            lines = map(json.dumps, result["installations"])
+            message = "\n".join(lines) or "No skills found"
+        if skills := result.get("catalog"):
+            message = "\n".join(
+                f"{item['id']} ({item['pack']}) {json.dumps(item['metadata'])}"
+                for item in skills
+            )
         if installation := result.get("installation"):
             action = "Would copy" if installation["dryRun"] else "Copied"
-            message = f"{action} {len(installation['skills'])} skills to {installation['destination']}"
+            count = len(installation["skills"])
+            message = f"{action} {count} skills to {installation['destination']}"
         if inspection := result.get("inspection"):
             message += "\n" + "\n".join(
                 f"{row['operation']} {row['runId']} · {row['state']}"

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "accessibility-review",
+  "version": "1.0.0",
+  "pack": "specialists",
+  "title": "Accessibility review",
+  "description": "Audit accessibility on explicit request for a user-facing journey, with criterion-level findings from automated, keyboard and screen-reader checks.",
+  "capabilities": [
+    "design.accessibility"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-a11y-script-declared"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

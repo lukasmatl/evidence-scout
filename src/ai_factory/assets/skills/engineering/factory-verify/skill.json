@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "factory-verify",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Approved story assessment",
+  "description": "Assess approved local file inspection criteria or verify an admitted engineering story against its frozen Code Scout profile and approved criterion map.",
+  "capabilities": [
+    "verification.acceptance"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-script-declared",
+      "ci-definition"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "verification.approved-packet"
+    ],
+    "optional": [
+      "tool.code-scout"
+    ]
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

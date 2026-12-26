@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "local-evidence",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Collect local script evidence",
+  "description": "Collect local script evidence.",
+  "capabilities": [
+    "evidence.collection"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "script-source"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "script-source"
+    ],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": false,
+    "writesFiles": false
+  },
+  "maintenance": "medium"
+}

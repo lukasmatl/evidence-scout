@@ -9,6 +9,7 @@ import subprocess
 from ..skills.tool_prerequisites import run_tool
 from ..utils.diagnostics import diagnostic
 from ..utils.scope import Boundaries, ScopeError, digest, identity, pruned, roots
+from .signals import REVIEW_SCRIPTS, normalize
 
 ROOT_SIGNALS = {
     "tsconfig.json": (
@@ -160,9 +161,25 @@ class Inspection:
                 priority=0,
             )
             return False
+
+        for script, signal in REVIEW_SCRIPTS.items():
+            if scripts.get(script, "").strip():
+                self.add(
+                    "package.json",
+                    f"{signal}-script-declared",
+                    f"Review scripts.{script} and its prerequisites.",
+                    "Script behavior and results are unverified.",
+                )
         checks = False
         for name in ("typecheck", "lint", "test", "start", "dev"):
-            if scripts.get(name, "").strip():
+            if name in scripts and not scripts[name].strip():
+                self.add(
+                    "package.json",
+                    f"{name}-script-empty",
+                    "Review the empty script declaration.",
+                    "No command is defined for this script.",
+                )
+            elif name in scripts:
                 checks |= name not in ("start", "dev")
                 self.add(
                     "package.json",
@@ -210,6 +227,28 @@ class Inspection:
                             line=content.count("\n", 0, match.start()) + 1,
                             sha256=digest(data),
                         )
+
+    def owner_intent(self, filename="intent.json", folder=".factory"):
+        path = f"{folder}/{filename}"
+        if pruned((folder, filename), self.exclusions):
+            return None
+        parent = self.directory((folder,))
+        if parent:
+            data = self.read(parent, filename, path)
+            if data is not None:
+                try:
+                    return json.loads(
+                        data.decode("utf-8"), parse_constant=reject_constant
+                    )
+                except (ValueError, RecursionError):
+                    self.add(
+                        path,
+                        "invalid-intent",
+                        "Review owner intent.",
+                        "Owner preferences are unknown.",
+                        confidence="unknown",
+                    )
+        return None
 
     def inspect(self):
         checks = False
@@ -378,10 +417,13 @@ def assess(values):
                 root = selection.root
                 exclusions = selection.exclusions
                 with Boundaries() as inspection_stack:
-                    findings = Inspection(inspection_stack, root, exclusions).inspect()
+                    inspection = Inspection(inspection_stack, root, exclusions)
+                    intent = inspection.owner_intent()
+                    findings = inspection.inspect()
                 repo = dict(
                     id=f"repo-{index}",
                     findings=findings,
+                    signals=normalize(f"repo-{index}", findings, intent),
                     execution="disabled",
                     verification="unverified",
                     scope=dict(

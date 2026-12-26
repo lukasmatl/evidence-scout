@@ -4,11 +4,28 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from ai_factory.equip import equip_plan
-from ai_factory.resources.asset_store import AssetError
+from ai_factory.resources.asset_store import ASSET_ROOT, AssetError
 from ai_factory.utils.scope import digest, identity, path_binding
 from ai_factory.utils.serialization import encode
 
 RAW = json.loads((Path(__file__).parent / "fixtures/baseline/raw.json").read_text())
+
+
+# The legacy site-ts image predates the two engineering manifests.
+SITE_METADATA = {
+    f"skills/assets/skills/engineering/{name}/skill.json": (
+        ASSET_ROOT / "assets/skills/engineering" / name / "skill.json"
+    ).read_bytes()
+    for name in ("factory-story", "factory-verify")
+}
+
+
+def with_metadata(writes):
+    additions = [
+        dict(path=path, action="create", sha256=digest(raw))
+        for path, raw in SITE_METADATA.items()
+    ]
+    return sorted(writes + additions, key=lambda row: row["path"])
 
 
 @pytest.fixture
@@ -62,7 +79,7 @@ def test_baseline(center, configured):
     assert diagnostics == expected["diagnostics"]
     target = expected["plan"]
     target["closure"]["catalogSha256"] = (
-        "32f166496e554282af24e5bf5b6e374648f621741ec35e8c6913c0b891c75e29"
+        "87dfd7ef2919c3b459b7744ff62394c5a5a1dbf9685c072871736a3a5f7c5997"
     )
     target["workspace"] = dict(
         pathSha256=path_binding(center), directory=list(identity(center.stat()))
@@ -70,6 +87,11 @@ def test_baseline(center, configured):
     target["workspaceSha256"] = digest(
         encode(json.loads((center / "workspace.json").read_bytes()))
     )
+    target["proposedWrites"] = with_metadata(target["proposedWrites"])
+    for skill in target["closure"]["skills"]:
+        path = f"assets/skills/{skill['pack']}/{skill['id']}/skill.json"
+        if f"skills/{path}" in SITE_METADATA:
+            skill["files"][path] = digest(SITE_METADATA[f"skills/{path}"])
     for row in target["proposedWrites"]:
         row["mode"] = 0o644
     target["directories"] = [
@@ -174,3 +196,93 @@ def test_cli_plan(center, capsys):
     assert result["writeSet"] == []
     assert result["plan"]["activation"]["enabled"] is False
     assert snapshot(center) == before
+
+
+def test_skill_metadata(center):
+    from ai_factory.equip.equip_discovery import discover_skills
+    from ai_factory.utils.scope import ScopeError
+
+    bundle = center / "skills/assets/skills/engineering/factory-verify"
+    bundle.mkdir(parents=True)
+    (bundle / "SKILL.md").write_bytes(b"example")
+    manifest = bundle / "skill.json"
+    data = json.loads("""{
+  "schemaVersion": 1,
+  "id": "factory-verify",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Independent story verification",
+  "description": "Verify implementation against approved acceptance criteria.",
+  "capabilities": [
+    "verification.acceptance",
+    "verification.evidence"
+  ],
+  "workflows": [
+    "verification",
+    "delivery"
+  ],
+  "lifecycle": [
+    "implementation",
+    "stabilization",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "backlog.acceptance-criteria",
+      "verification.test-command",
+      "verification.ci"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "verification.approved-profile"
+    ],
+    "optional": [
+      "tool.code-scout"
+    ]
+  },
+  "relationships": {
+    "requires": [],
+    "recommends": [
+      "factory-verification-design"
+    ],
+    "alternatives": [],
+    "conflicts": []
+  },
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}""")
+    data["relationships"].update(extends=["base"], supersedes=["old"])
+    manifest.write_text(json.dumps(data))
+    expected = identity(center.stat())
+    assert discover_skills(center, expected)["skills"] == {
+        "factory-verify": digest(b"example")
+    }
+    for patch, field in [
+        ({"schemaVersion": True}, "schemaVersion"),
+        ({"relationships": {"suggests": []}}, "relationships.*suggests"),
+        ({"relationships": {"requires": "base"}}, "relationships.requires"),
+        ({"risk": dict(data["risk"], network=1)}, "risk.network"),
+        ({"agents": [42]}, r"agents\[0\]"),
+        ({"id": "other"}, "id"),
+    ]:
+        manifest.write_text(json.dumps(data | patch))
+        with pytest.raises(ScopeError, match="skill.json." + field):
+            discover_skills(center, expected)
+    manifest.write_text("{")
+    with pytest.raises(ScopeError, match="skill.json"):
+        discover_skills(center, expected)

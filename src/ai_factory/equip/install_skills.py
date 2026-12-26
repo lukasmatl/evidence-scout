@@ -29,45 +29,7 @@ def install_skills(options):
             raise ValueError(
                 f"Unknown pack {pack}. Choose from {', '.join(available)}."
             )
-        bundles = {}
-        for name in closure(rows, seeds):
-            row = rows[name]
-            prefix = row["path"].removesuffix("SKILL.md")
-            bundles[name] = {
-                path.removeprefix(prefix): content
-                for path, content in assets.items()
-                if path.startswith(prefix)
-            }
-
-            files = bundles[name]
-            for notice in row["notices"]:
-                relative = (
-                    "LICENSE.txt"
-                    if notice == LICENSE
-                    else notice.removeprefix("assets/")
-                )
-                files[relative] = assets[notice]
-            for resource in row["resources"]:
-                if resource.startswith("assets/"):
-                    files[resource.removeprefix("assets/")] = assets[resource]
-            if row["resources"]:
-                files["SKILL.md"] = files["SKILL.md"].replace(
-                    b"../../../references/", b"references/"
-                )
-                helpers = "references/skill-helpers.md"
-                if helpers in files:
-                    files[helpers] = (
-                        files[helpers]
-                        .replace(
-                            b"../skills/engineering/factory-tickets/LICENSE.txt",
-                            b"../LICENSE.txt",
-                        )
-                        .replace(
-                            b"../skills/engineering/factory-verify/LICENSE.txt",
-                            b"../LICENSE.txt",
-                        )
-                    )
-
+        bundles = bundle_images(assets, rows, closure(rows, seeds))
         pending = []
         for name, files in bundles.items():
             target = destination / name
@@ -115,3 +77,46 @@ def install_skills(options):
         for path in created:
             rmtree(path)
         return [diagnostic("skill-install-failed", str(error))], None
+
+
+def bundle_images(assets, rows, names):
+    bundles = {}
+    for name in names:
+        row = rows[name]
+        prefix = row["path"].removesuffix("SKILL.md")
+        bundles[name] = {
+            path.removeprefix(prefix): content
+            for path, content in assets.items()
+            if path.startswith(prefix)
+        }
+
+        files = bundles[name]
+        for notice in row["notices"]:
+            relative = (
+                "LICENSE.txt"
+                if notice == LICENSE
+                else notice.removeprefix("assets/")
+            )
+            files[relative] = assets[notice]
+        for resource in row["resources"]:
+            if resource.startswith("assets/"):
+                files[resource.removeprefix("assets/")] = assets[resource]
+        if row["resources"]:
+            files["SKILL.md"] = files["SKILL.md"].replace(
+                b"../../../references/", b"references/"
+            )
+            helpers = "references/skill-helpers.md"
+            if helpers in files:
+                files[helpers] = (
+                    files[helpers]
+                    .replace(
+                        b"../skills/engineering/factory-tickets/LICENSE.txt",
+                        b"../LICENSE.txt",
+                    )
+                    .replace(
+                        b"../skills/engineering/factory-verify/LICENSE.txt",
+                        b"../LICENSE.txt",
+                    )
+                )
+
+    return bundles

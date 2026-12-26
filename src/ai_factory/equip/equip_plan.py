@@ -481,6 +481,12 @@ def render(root, stack, profile_id, assets, diagnostics, *, publication=False):
 def plan_equip(values):
     diagnostics = []
     try:
+        if values.get("from-selection"):
+            from .selected_plan import preview
+
+            with Boundaries() as stack:
+                root = stack.open_workspace(values["workspace"], depth_limit=True)
+                return [], preview(root, stack, verify_assets())[0]
         assets = verify_assets()
         with Boundaries() as stack:
             root = stack.open_workspace(values["workspace"], depth_limit=True)

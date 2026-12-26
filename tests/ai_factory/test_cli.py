@@ -134,7 +134,7 @@ assert not any(
     for name in sys.modules
 )
 assert {path.name for path in Path(ai_factory.__file__).parent.glob("*.py")} == {
-    "__init__.py", "asset_store.py", "skill_tools.py",
+    "__init__.py", "asset_store.py", "effectiveness.py", "skill_tools.py",
 }
 from ai_factory.diagnostics import diagnostic
 from ai_factory import diagnostics

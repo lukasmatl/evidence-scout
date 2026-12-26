@@ -184,10 +184,13 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         if recovery:
             reject("journal-conflict", "The publication intent is missing.")
         _record(ledger, "intent.json", intent)
-    pointer = ".factory-publication-" + digest(destination)
+    shared = rows[0]["action"] == "retain" and destination == ".agents"
+    pointer = ".factory-publication-" + digest(
+        plan["sha256"] if shared else destination
+    )
     claim = {"journal": ledger.path.name, "identity": _image(ledger.stat)}
     if not _matches(root, pointer, claim):
-        if root.entry(destination) is not None:
+        if not shared and root.entry(destination) is not None:
             reject(f"{operation}-destination-occupied", "Destination is occupied.", 2)
         _record(root, pointer, claim)
     for name in ledger.list_names():
@@ -198,7 +201,11 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
 
     # Preflight the entire existing tree before making additional effects.
     existing_destination = root.entry(destination) is not None
-    if existing_destination and ledger.entry("receipt-" + digest(".")) is None:
+    if (
+        existing_destination
+        and not shared
+        and ledger.entry("receipt-" + digest(".")) is None
+    ):
         reject(f"{operation}-destination-occupied", "Destination is occupied.", 2)
     handles = {}
     missing = []
@@ -216,6 +223,12 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         parent = root if path == "." else handles.get(str(PurePosixPath(path).parent))
         name = destination if path == "." else relative(path)[-1]
         info = parent.entry(name) if parent else None
+        if row["action"] == "retain":
+            directory = stack.directory(parent, name)
+            if list(identity(directory.stat)) != row["identity"]:
+                reject("equip-drift", "Shared directory changed.")
+            handles[path] = directory
+            continue
         prepared = ledger.entry(staged)
         recorded = ledger.entry(receipt)
         if info is None:
@@ -295,6 +308,9 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         path = row["path"]
         parent = root if path == "." else handles[str(PurePosixPath(path).parent)]
         name = destination if path == "." else relative(path)[-1]
+        if row["action"] == "retain":
+            handles[path].check()
+            continue
         info = _verify(parent, name, row)
         if not _matches(ledger, "receipt-" + digest(path), _receipt(row, info)):
             reject("journal-conflict", "Publication receipt is missing.")
@@ -368,7 +384,10 @@ def publish_setup(
         if not exists:
             if run_id is not None:
                 reject(f"unknown-{operation}-run", "No journal exists for this run.", 3)
-            if root.entry(plan["destination"]) is not None:
+            if (
+                not (operation == "equip" and plan["destination"] == ".agents")
+                and root.entry(plan["destination"]) is not None
+            ):
                 reject(
                     f"{operation}-destination-occupied", "Destination is occupied.", 2
                 )

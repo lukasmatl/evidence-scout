@@ -77,25 +77,6 @@
       }
     },
     {
-      "name": "command-center-design",
-      "path": "assets/skills/factory/command-center-design/SKILL.md",
-      "pack": "factory",
-      "mode": "audit",
-      "writes": [],
-      "required": [
-        "file-read"
-      ],
-      "optional": [],
-      "dependencies": [],
-      "resources": [],
-      "notices": [],
-      "provenance": {
-        "source": "AI Factory",
-        "origin": "local",
-        "review": "unresolved"
-      }
-    },
-    {
       "name": "architecture-review",
       "path": "assets/skills/engineering/architecture-review/SKILL.md",
       "pack": "engineering",
@@ -496,6 +477,25 @@
       }
     },
     {
+      "name": "command-center-design",
+      "path": "assets/skills/factory/command-center-design/SKILL.md",
+      "pack": "factory",
+      "mode": "audit",
+      "writes": [],
+      "required": [
+        "file-read"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
       "name": "cto-review",
       "path": "assets/skills/engineering/cto-review/SKILL.md",
       "pack": "engineering",
@@ -598,6 +598,25 @@
         "origin": "original",
         "license": "MIT",
         "review": "approved"
+      }
+    },
+    {
+      "name": "deployment-readiness",
+      "path": "assets/skills/engineering/deployment-readiness/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [],
+      "required": [
+        "file-read"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
       }
     },
     {
@@ -1599,6 +1618,50 @@
         "origin": "original",
         "license": "MIT",
         "review": "approved"
+      }
+    },
+    {
+      "name": "local-evidence",
+      "path": "assets/skills/engineering/local-evidence/SKILL.md",
+      "pack": "engineering",
+      "mode": "audit",
+      "writes": [],
+      "required": [
+        "file-read"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "local-implementation",
+      "path": "assets/skills/engineering/local-implementation/SKILL.md",
+      "pack": "engineering",
+      "mode": "implementation",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "file-write",
+        "shell"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
       }
     },
     {

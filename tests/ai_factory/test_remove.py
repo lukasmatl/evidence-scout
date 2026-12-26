@@ -8,6 +8,7 @@ from ai_factory.utils.serialization import encode
 
 from .test_cli import RAW, run
 from .test_design import image
+from .test_equip_plan import SITE_METADATA
 from .test_init_publication import approved  # noqa: F401
 from .test_inspection import compare, inspect
 
@@ -121,7 +122,16 @@ def test_remove_and_restore(installed):
     preview = command(root, "remove", skill, "--plan")
     compare(preview, "remove-plan")
     baseline = json.loads(RAW["remove-plan"]["stdout"])["plan"]
-    assert preview["plan"]["changes"] == baseline["changes"]
+    metadata = leaf.removesuffix("SKILL.md") + "skill.json"
+    assert preview["plan"]["changes"] == baseline["changes"] + [
+        dict(
+            path=metadata,
+            before=dict(
+                type="file", mode=0o644, sha256=digest(SITE_METADATA[metadata])
+            ),
+            after=None,
+        )
+    ]
     assert preview["plan"]["history"] == baseline["history"]
     assert image(center) == before
     paths = {row["path"] for row in preview["plan"]["changes"]}

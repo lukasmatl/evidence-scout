@@ -6,7 +6,10 @@ from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
 SWITCHES = {
+    "save",
+    "interactive",
     "json",
+    "from-selection",
     "offline",
     "catalog",
     "graph",
@@ -15,7 +18,16 @@ SWITCHES = {
     "dry-run",
     "behavior-sample",
 }
-REPEATABLE = {"repo", "exclude"}
+REPEATABLE = {
+    "repo",
+    "exclude",
+    "goal",
+    "agent",
+    "include",
+    "reuse",
+    "defer",
+    "profiles",
+}
 OPTIONS = (
     GLOBAL
     | {"dry-run"}
@@ -91,6 +103,8 @@ def accepts(command, values):
                 or get("providers")
             )
         )
+    if command == "equip plan":
+        return bool(values.get("profile")) != bool(values.get("from-selection"))
     if command == "equip install":
         return bool(get("pack")) and (
             (get("scope") == "project" and bool(get("workspace")))
@@ -174,6 +188,11 @@ def command_help(args):
                 else "[--workspace <path>]"
             )
         for name in rule.allowed:
+            if topic == "equip plan" and name == "profile":
+                options.append("--profile <profile> | --from-selection")
+                continue
+            if topic == "equip plan" and name == "from-selection":
+                continue
             if name in rule.compatibility_options:
                 continue
             flag = "--" + name + ("" if name in SWITCHES else f" <{name}>")

@@ -11,6 +11,8 @@ from ai_factory.commands.cli import main
 from ai_factory.utils.scope import digest
 from ai_factory.utils.serialization import encode
 
+from .test_equip_plan import SITE_METADATA, with_metadata
+
 KEY = "ab" * 32
 
 
@@ -117,10 +119,12 @@ def test_interrupted_recovery_repeat(approved, monkeypatch, point):
     assert result["equip"]["discovered"] == expected["equip"]["discovered"]
     assert [
         {k: v for k, v in row.items() if k != "mode"} for row in plan["proposedWrites"]
-    ] == expected["writeSet"]
+    ] == with_metadata(expected["writeSet"])
     images = json.loads(
         (Path(__file__).parent / "fixtures/baseline/images.json").read_text()
     )["equip-recovered"]
+    for name, raw in SITE_METADATA.items():
+        images[name] = dict(bytes=base64.b64encode(raw).decode(), mode=0o644)
     for row in plan["directories"] + plan["proposedWrites"]:
         path = center / row["path"]
         assert stat.S_IMODE(path.stat().st_mode) == row["mode"]
@@ -318,3 +322,65 @@ def test_repeat_equip_preserves_local_skill(approved):
     before = image(skills)
     invoke()
     assert image(skills) == before
+
+
+@pytest.mark.parametrize("layout", ["project", "embedded", "standalone"])
+def test_selected_application(tmp_path, monkeypatch, capsys, layout):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", KEY)
+    root = tmp_path / layout
+    root.mkdir()
+    folder = root if layout == "standalone" else root / ".factory"
+    folder.mkdir(exist_ok=True)
+    saved = folder / "skills.selection.json"
+    saved.write_text('{"include":["factory-review"]}')
+    unmanaged = root / ".agents/skills/local"
+    if layout == "embedded":
+        (folder / "governance").mkdir()
+    unmanaged.mkdir(parents=True)
+    (unmanaged / "notes").write_text("mine")
+    args = ["equip", "--workspace", str(root), "--json"]
+
+    def run(*extra):
+        code = main(args + list(extra))
+        result = json.loads(capsys.readouterr().out)
+        assert code == 0, result["diagnostics"]
+        return result
+
+    envelope = run("plan", "--from-selection")
+    plan = envelope["plan"]
+    file = tmp_path / "plan.json"
+    file.write_bytes(encode(envelope))
+    approval = tmp_path / "approval.json"
+    body = dict(
+        version=1,
+        issuer="fixture-owner",
+        reviewer="owner",
+        operation="equip apply",
+        planSha256=plan["sha256"],
+        workspace=plan["workspace"],
+        workspaceId=plan["workspaceId"],
+        expiresAt=int(time.time()) + 600,
+        writeSet=plan["proposedWrites"],
+    )
+    approval.write_bytes(
+        encode(
+            dict(
+                body,
+                signature=hmac.digest(bytes.fromhex(KEY), encode(body), "sha256").hex(),
+            )
+        )
+    )
+    apply = ["apply", "--plan", str(file), "--approval", str(approval)]
+    file.write_bytes(encode(dict(envelope, plan=dict(plan, proposedWrites=[]))))
+    assert main(args + apply) == 2
+    capsys.readouterr()
+    file.write_bytes(encode(envelope))
+    saved.write_text('{"include":["factory-review"],"exclude":["factory-story"]}')
+    assert main(args + apply) != 0
+    capsys.readouterr()
+    saved.write_text('{"include":["factory-review"]}')
+    run(*apply)
+    for row in plan["proposedWrites"]:
+        assert digest((root / row["path"]).read_bytes()) == row["sha256"]
+    assert (unmanaged / "notes").read_text() == "mine"

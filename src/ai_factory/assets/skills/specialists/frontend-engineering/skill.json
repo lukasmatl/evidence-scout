@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "frontend-engineering",
+  "version": "1.0.0",
+  "pack": "specialists",
+  "title": "Frontend engineering",
+  "description": "Review a responsive interface or component on explicit request. Trace public inputs and events through real callers and compare rendered states with the project's visual conventions.",
+  "capabilities": [
+    "design.ui"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-ui-script-declared"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

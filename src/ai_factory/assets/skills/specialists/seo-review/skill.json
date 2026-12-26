@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "seo-review",
+  "version": "1.0.0",
+  "pack": "specialists",
+  "title": "Seo review",
+  "description": "Audit organic search discovery, indexation and fit to a searcher's task when explicitly requested. Deliver cited findings and verification steps.",
+  "capabilities": [
+    "frontend.seo"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "check-seo-script-declared"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": true,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

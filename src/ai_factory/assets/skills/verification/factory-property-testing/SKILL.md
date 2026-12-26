@@ -11,3 +11,16 @@ Choose generators that reach the meaningful partitions, including exact boundari
 Exercise the actual candidate in isolation through its public interface. Capture expected and observed behavior, including the rejection contract. A setup exception or a discarded case supplies no observation of the property.
 
 For each distinct failure retain the original input. Reduce it with smaller domain-preserving candidates, rerunning the same assertion against the same implementation. Keep reductions only while they reproduce the same discrepancy. Record the final witness, shrink rule and stopping condition, and replay the witness directly. Report passing coverage, failures and gaps separately. Include candidate and harness identities and replay commands. Keep durable writes to the report unless the operator authorizes additional artifacts.
+
+## Numerical correctness review
+
+Replay trusted worked examples from the approved specification or an independent
+reference. Record the source, inputs, expected and actual results. Check input
+and output units and verify conversions by hand. Exercise zero, both domain
+limits and values immediately inside and outside each limit against the specified
+error behavior. Check positive and negative halfway cases and their neighbors
+for the required rounding mode, precision and rounding stage. Compare exact
+outputs exactly. For approximate results document approved absolute and relative
+tolerances and require |actual − expected| ≤ max(abs_tol, rel_tol × |expected|).
+Use the absolute bound near zero. Report discrepancies and mark missing reference
+values or tolerance rules as unresolved.

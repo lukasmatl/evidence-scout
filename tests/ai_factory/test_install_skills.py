@@ -60,7 +60,7 @@ def test_global_factory_then_all(tmp_path, monkeypatch):
     }
     assert (target / "command-center-design/references/options.md").is_file()
     assert main([*args, "all"]) == 0
-    assert len(list(target.glob("*/SKILL.md"))) == 79
+    assert len(list(target.glob("*/SKILL.md"))) == 82
     assert main([*args, "all"]) == 0
     assert not any(path.is_symlink() for path in target.rglob("*"))
 
@@ -97,7 +97,10 @@ def test_project_catalog_pack(tmp_path, pack):
     assert sorted(path.name for path in target.iterdir()) == names
     for name in names:
         bundle = target / name
-        assert (bundle / "LICENSE.txt").read_bytes() == assets[LICENSE]
+        if rows[name]["provenance"]["origin"] == "local":
+            assert not (bundle / "LICENSE.txt").exists()
+        else:
+            assert (bundle / "LICENSE.txt").read_bytes() == assets[LICENSE]
         for path in rows[name]["resources"]:
             if path.startswith("assets/"):
                 assert (bundle / path.removeprefix("assets/")).is_file()

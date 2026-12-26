@@ -24,7 +24,7 @@ VERIFIER_MODULES = (
     "ai_factory.resources.asset_store",
     "ai_factory.asset_store",
 )
-ROOT_PYTHON = {"__init__.py", "asset_store.py", "skill_tools.py"}
+ROOT_PYTHON = {"__init__.py", "asset_store.py", "effectiveness.py", "skill_tools.py"}
 AGENT = "assets/agents/site-worker/agent.json"
 
 
@@ -38,7 +38,7 @@ def test_staged_assets():
     assert {path.name for path in ASSET_ROOT.glob("*.py")} == ROOT_PYTHON
     assert not list((ASSET_ROOT / "assets").rglob("*.py"))
     assets = verify_assets()
-    assert len(assets) == 194
+    assert len(assets) == 213
     schemas = {
         path.removeprefix("assets/schemas/")
         for path in assets
@@ -53,10 +53,11 @@ def test_staged_assets():
     }
     catalog = json.loads(assets["assets/skills/catalog.json"])
     assert not any(path.endswith("/LICENSE.txt") for path in assets)
-    assert len(catalog["skills"]) == 79
+    assert len(catalog["skills"]) == 82
     for skill in catalog["skills"]:
         assert skill["path"] in assets
         if skill["pack"] == "code_scout" or skill["name"] in {
+            "local-implementation", "local-evidence", "deployment-readiness",
             "ai-factory",
             "command-center-design",
         }:
@@ -138,7 +139,7 @@ def test_source_lookup_from_unrelated_directory(tmp_path):
     cwd = tmp_path / "unrelated"
     cwd.mkdir()
     env = {**os.environ, "PYTHONPATH": str(source)}
-    check_verifier(sys.executable, cwd, 0, "Verified 194 Factory assets.\n", env=env)
+    check_verifier(sys.executable, cwd, 0, "Verified 213 Factory assets.\n", env=env)
     asset = package / AGENT
     asset.write_bytes(asset.read_bytes() + b"\n")
     check_verifier(
@@ -204,7 +205,61 @@ def test_clean_wheel_install(tmp_path):
         capture_output=True,
         text=True,
     )
-    check_verifier(python, tmp_path, 0, "Verified 194 Factory assets.\n")
+    check_verifier(python, tmp_path, 0, "Verified 213 Factory assets.\n")
+    raw = subprocess.check_output(
+        [
+            str(python),
+            "-I",
+            "-c",
+            "import json, socket; "
+            "socket.socket = None; "
+            "from ai_factory.equip.bundled import bundled_catalog; "
+            "print(json.dumps(bundled_catalog()))",
+        ],
+        cwd=tmp_path,
+    )
+    errors, skills = json.loads(raw)
+    assert not errors
+    metadata = {row["id"]: row["metadata"] for row in skills}
+    assert metadata["factory-review"] is None
+    expected = {
+        "frontend-engineering": (["design.ui"], ["test-ui-script-declared"]),
+        "accessibility-review": (
+            ["design.accessibility"],
+            ["test-a11y-script-declared"],
+        ),
+        "performance-review": (
+            ["frontend.performance"],
+            ["bench-render-script-declared"],
+        ),
+        "seo-review": (["frontend.seo"], ["check-seo-script-declared"]),
+        "factory-property-testing": (
+            ["verification.properties", "verification.numerical-correctness"],
+            ["test-numeric-properties-script-declared"],
+        ),
+        "factory-architect": (["planning.architecture"], ["instructions"]),
+        "factory-verification-design": (
+            ["verification.acceptance", "verification.integration", "verification.cli"],
+            ["test-script-declared", "ci-definition", "script-source"],
+        ),
+        "factory-story": (
+            ["delivery.implementation"],
+            ["test-script-declared", "ci-definition"],
+        ),
+        "factory-verify": (
+            ["verification.acceptance"],
+            ["test-script-declared", "ci-definition"],
+        ),
+        "local-implementation": (["delivery.implementation"], ["ci-definition"]),
+        "deployment-readiness": (
+            ["operations.deployment-readiness"], ["ci-definition"]
+        ),
+        "local-evidence": (["evidence.collection"], ["script-source"]),
+        "code-scout-cli": (["evidence.collection"], ["instructions", "script-source"]),
+    }
+    for name, (capabilities, signals) in expected.items():
+        assert metadata[name]["capabilities"] == capabilities
+        assert metadata[name]["applicability"] == {"any": signals}
     for module in VERIFIER_MODULES:
         blocked = subprocess.run(
             [str(python), "-I", "-m", module, "--release-check"],

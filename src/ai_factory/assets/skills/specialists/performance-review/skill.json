@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "performance-review",
+  "version": "1.0.0",
+  "pack": "specialists",
+  "title": "Performance review",
+  "description": "Audit a performance claim on explicit request by comparing a candidate with a named baseline under a representative workload.",
+  "capabilities": [
+    "frontend.performance"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "bench-render-script-declared"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

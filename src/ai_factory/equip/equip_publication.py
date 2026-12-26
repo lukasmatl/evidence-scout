@@ -56,6 +56,24 @@ def equip_publication(values, *, reverse=False):
         if encode(body.get("writeSet")) != encode(approved_rows):
             reject("equip-approval-write-set", "Approval write set differs.", 2)
         check_expiry(body)
+        if "selection" in plan:
+            from .selected_plan import preview
+
+            if reverse:
+                reject("invalid-equip-plan", "Selection reversal unavailable.", 2)
+            current, contents = preview(root, stack, verify_assets())
+            if encode(current) != encode(plan):
+                reject("stale-equip-plan", "Refresh the reviewed equip plan.", 3)
+            return dict(
+                plan,
+                destination=".agents",
+                writeSet=plan["directories"]
+                + [
+                    dict(row, path=row["path"].removeprefix(".agents/"))
+                    for row in approved_rows
+                ],
+                contents=contents,
+            )
         if reverse:
             return plan
         assets = verify_assets()
@@ -152,8 +170,9 @@ def equip_publication(values, *, reverse=False):
         )
         if reverse:
             return diagnostics, report
+        base = ".agents" if "selection" in envelope["plan"] else "skills"
         report["writeSet"] = [
-            dict(row, path="skills" if row["path"] == "." else "skills/" + row["path"])
+            dict(row, path=base if row["path"] == "." else base + "/" + row["path"])
             for row in report["writeSet"]
         ]
     return diagnostics, report

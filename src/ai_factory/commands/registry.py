@@ -145,6 +145,46 @@ COMMANDS = {
         required=("run-id", "plan", "approval"),
         scope="plan",
     ),
+    "equip explain": Command(
+        "Explain a recommendation", target="skill", allowed=("goal", "agent")
+    ),
+    "equip status": Command("Inspect saved skill drift"),
+    "equip reassess": Command("Review skill changes"),
+    "equip resolve": Command(
+        "Resolve dependencies and compatibility",
+        allowed=(
+            "save",
+            "include",
+            "reuse",
+            "exclude",
+            "defer",
+            "profiles",
+            "scope",
+            "agent",
+            "workspace-id",
+        ),
+    ),
+    "equip select": Command(
+        "Select skills",
+        allowed=(
+            "interactive",
+            "include",
+            "reuse",
+            "exclude",
+            "defer",
+            "profiles",
+            "scope",
+            "agent",
+            "workspace-id",
+        ),
+        help_notes=(
+            "Repeat --include ID, --reuse ID, --exclude ID or --defer ID=CONDITION. "
+            "Use --interactive for terminal review. Prints a proposal only.",
+        ),
+    ),
+    "equip recommend": Command("Recommend skills", allowed=("goal", "agent")),
+    "equip inspect": Command("Inspect project and global skills"),
+    "equip catalog": Command("List bundled skills and metadata"),
     "equip install": Command(
         "Copy a skill pack or all packs to project or user agent skills",
         allowed=("pack", "scope", "dry-run"),
@@ -158,8 +198,8 @@ COMMANDS = {
     ),
     "equip plan": Command(
         "Preview agents, skills and prerequisites",
-        allowed=("profile",),
-        required=("profile",),
+        allowed=("profile", "from-selection"),
+        help_required=("profile",),
         scope="center",
     ),
     "equip apply": Command(

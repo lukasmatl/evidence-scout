@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "code-scout-cli",
+  "version": "1.0.0",
+  "pack": "code_scout",
+  "title": "Static repository evidence collection",
+  "description": "Trace cross-file behavior or assess a proposed change before a diff exists. Use for non-trivial codebase exploration, debugging, and implementation planning, including when some identifiers are already known.",
+  "capabilities": [
+    "evidence.collection"
+  ],
+  "workflows": [
+    "evidence"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "instructions",
+      "script-source"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "tool.code-scout"
+    ],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

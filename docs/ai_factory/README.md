@@ -125,6 +125,33 @@ collisions and preserved. The preview binds the workspace document, directory
 identity, profile and role assets, catalog closure and exact proposed file
 hashes. The actual write set is empty and activation is disabled.
 
+### Offline recommendation coverage
+
+The bundled `factory-verification-design` skill designs and trials acceptance
+gates across public interactions, including CLI output. A declared test script,
+CI definition or script file suggests a place to investigate. These signals
+cannot establish that an integration suite exists or that a CLI check passed.
+`factory-architect` can draft a boundary decision from repository instructions
+and caller evidence.
+
+`factory-story` needs an authorized assignment and `factory-verify` needs an
+approved verification packet. Managed execution also requires Code Scout and
+admission. Static assessment cannot attest to those approvals. The
+`code-scout-cli` skill collects static source evidence and requires an available
+Code Scout executable. The presence of a script alone leaves that tool prerequisite
+unresolved. Deployment readiness remains a gap on DevCast. A workflow file
+alone provides no release qualification. Skills without manifests remain
+unknown until reviewed.
+
+The bundled reviews use nonempty package.json scripts as declared evidence.
+`test:ui` suggests frontend engineering, `test:a11y` accessibility review,
+`bench:render` performance review and `check:seo` SEO review.
+`test:numeric-properties` suggests property testing for numerical invariants.
+The bundle lacks a dedicated numerical correctness specialist. Owners must supply
+independent rules for units, rounding and tolerances. Generic start and test
+commands leave these review needs unknown. Each audit requires explicit
+invocation. Script declarations establish neither execution nor results.
+
 Equip apply accepts the reviewed preview and a fixture-owner HMAC approval
 signed with a distinct `FACTORY_FIXTURE_EQUIP_KEY`. The approval binds
 `planSha256`, the workspace identity, workspace ID, expiry and

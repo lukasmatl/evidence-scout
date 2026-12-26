@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "factory-story",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Assigned story implementation",
+  "description": "Implement one runner-assigned engineering story in an admitted workspace, reuse its Code Scout checkpoint and return the configured runner result after acceptance.",
+  "capabilities": [
+    "delivery.implementation"
+  ],
+  "workflows": [
+    "delivery"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-script-declared",
+      "ci-definition"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "delivery.authorized-assignment"
+    ],
+    "optional": [
+      "tool.code-scout"
+    ]
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}
