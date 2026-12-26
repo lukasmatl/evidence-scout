@@ -228,7 +228,7 @@ def _require_literal_input(root: Path, pattern: str) -> None:
 
 @contextmanager
 def _session_locks(
-    workspace: Path, members: Sequence[WorkspaceMember]
+    workspace: Path, members: Sequence[WorkspaceMember], *, read_only: bool = False
 ) -> Iterator[None]:
     lock_paths = {
         Path(member.worktree_identity) / "code-scout-verification.lock"
@@ -238,8 +238,11 @@ def _session_locks(
     descriptors: list[int] = []
     try:
         for path in sorted(lock_paths, key=lambda item: str(item)):
-            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            descriptor = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+            if read_only:
+                descriptor = os.open(path, os.O_RDONLY)
+            else:
+                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                descriptor = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
             fcntl.flock(descriptor, fcntl.LOCK_EX)
             descriptors.append(descriptor)
         yield

@@ -62,6 +62,11 @@ def policy_steps(source, profile):
                 required=required,
                 repositories=repositories,
                 argv=argv,
+                **(
+                    {"behavior_report": True}
+                    if step.get("behavior_report") is True
+                    else {}
+                ),
             )
         )
     return steps

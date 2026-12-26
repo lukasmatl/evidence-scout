@@ -8,7 +8,7 @@ Work in maintenance mode. Agree on the workflow, authorized providers, resource 
 
 Before sampling, freeze the scenario, independent scorer, accepted outputs and failure conditions. Include a plausible look-alike, a success control and a reserved case excluded from tuning. Score the selected workflow, observable actions and achieved outcome separately. Use public caller behavior or inspect the resulting artifact. Credit a blocker only when its reason matches the evidence.
 
-Within each model and host, compare the unassisted agent, each selected upstream pack independently, and Colibri with and without Code Scout. Isolate instructions between trials. Record exactly where the host delivers them, their digests, the upstream revision, enabled tools and which ones actually ran. Distinguish exposure to a tool result from voluntary tool use. Keep optional enforcement in its own arm.
+Within each model and host, compare the unassisted agent, each selected upstream pack independently, and AI Factory with and without Code Scout. Isolate instructions between trials. Record exactly where the host delivers them, their digests, the upstream revision, enabled tools and which ones actually ran. Distinguish exposure to a tool result from voluntary tool use. Keep optional enforcement in its own arm.
 
 Repeat paired cases in counterbalanced order under identical limits. Record model identifier, provider or local weight digest and quantization, host version, seed support, latency, usage, tool calls and missing measurements. Preserve raw outputs, failed attempts, abstentions and the scorer revision. Separate infrastructure failures from wrong answers.
 

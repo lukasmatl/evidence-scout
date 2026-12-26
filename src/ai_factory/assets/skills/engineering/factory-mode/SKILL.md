@@ -1,6 +1,6 @@
 ---
 name: factory-mode
-description: Route a Colibri request by its requested deliverable, write authority and Ralph assignment. Use when choosing how to approach factory work.
+description: Route an AI Factory request by its requested deliverable, write authority and Ralph assignment. Use when choosing how to approach factory work.
 license: MIT
 ---
 

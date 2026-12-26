@@ -1,0 +1,122 @@
+{
+  "name": "Scout and AI Factory skills",
+  "description": "Run from implementation/evidence-scout. Review skill ownership, rewrite overlapping guidance and expose Factory operations through a dedicated skill. Use writing-for-agents for every skill change.",
+  "branchName": "ralph/scout-factory-skills",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Map skill ownership and invocation",
+      "description": "As a maintainer, I want a decision for each Scout skill so that we can move shared workflows safely.",
+      "acceptanceCriteria": [
+        "In docs/package-ownership.md account for all ten skills/*/SKILL.md entries, bundled files, incoming links, existing installation paths and corresponding Factory catalog entries or gaps.",
+        "Record keep, rewrite, move or retire for each with evidence from current commands, tests and consumers. Distinguish standalone investigation from Factory lifecycle work. Resolve overlapping triggers and identify the canonical source and compatibility path for each move.",
+        "Include a routing example per distinct branch and flag any workflow whose CLI support has disappeared.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [],
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-002",
+      "title": "Clarify Scout investigation entry points",
+      "description": "As a developer, I want one investigation route per request so that I can start with the right evidence.",
+      "acceptanceCriteria": [
+        "Apply the ownership decisions for code-scout-cli, workspace-readiness, impact-review and text-search. Give each independent route a distinct trigger and each step an observable result. Point to branch-specific references only when needed.",
+        "Exercise exact lookup, cross-file tracing, stale index, staged impact and unavailable tgrep. Record the expected command or fallback and evidence limits for each in the routing checks.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [
+        "US-001"
+      ],
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-003",
+      "title": "Consolidate evidence guidance",
+      "description": "As a reviewer, I want a clear path from a question to evidence so that I can tell when more collection is justified.",
+      "acceptanceCriteria": [
+        "Apply the inventory decisions for evidence-question-docs, evaluate-evidence, recommend-collection, preflight and codebase-health-audit. Keep shared rules in one reachable source and check examples against current CLI help.",
+        "Trace a documentation question, insufficient evidence, a collection recommendation, a preflight and a health audit. Each ends with a checkable result or a specific missing prerequisite. Preserve the distinction between recommendation and execution.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [
+        "US-001"
+      ],
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-004",
+      "title": "Give AI Factory its own operator skill",
+      "description": "As a Factory operator, I want an ai-factory skill so that I can choose the next action from workspace state.",
+      "acceptanceCriteria": [
+        "Add src/ai_factory/assets/skills/factory/ai-factory/SKILL.md with matching name and a model-facing description for Factory setup, equipping and workflow status. Register it in catalog.json and refresh manifest.json using existing asset conventions.",
+        "Use current CLI help and docs/ai_factory to identify the workspace, inspect state and select the requested action. Specify required inputs, write boundaries, success evidence and recovery for missing setup. Route specialized verification through a resolvable pointer.",
+        "Test discovery through the Factory pack and trace setup, equip preview and status in disposable fixtures. A source tracing request selects Scout.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [
+        "US-001"
+      ],
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-005",
+      "title": "Integrate change verification with Factory",
+      "description": "As a operator, I want a single verification procedure so that I can distinguish a current receipt from a historical result.",
+      "acceptanceCriteria": [
+        "Apply the ownership decision for code-scout-change-verification. Cover frozen gates, task and session lifecycle, and receipt inspection. Preserve authorization boundaries and direct entry without index or model setup.",
+        "Check a current receipt, stale receipt and missing profile against the verification CLI in temporary fixtures. Route a model-backed claim to Scout investigation. Verify the Factory pointer in an installed layout.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [
+        "US-001",
+        "US-004"
+      ],
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-006",
+      "title": "Package selected migrations and verify discovery",
+      "description": "As a skill installer, I want working entry points after migration so that existing Ralph and Factory installations can resolve their references.",
+      "acceptanceCriteria": [
+        "For every approved move package the complete directory under the selected Factory pack, update catalog and manifest, and preserve existing Scout invocation names through the compatibility mechanism chosen in US-001. Reuse existing packaged content where present.",
+        "Update README.md installation instructions and routing links. Check every inventory row against the resulting layout and resolve sibling references in both standalone and Factory installs.",
+        "Run uv run pytest -q tests/ai_factory/test_equip_plan.py and verify a repeat equip in a disposable workspace produces no duplicate skills or overwritten local edits.",
+        "Use writing-for-agents and its SKILL-MECHANICS.md for agent-facing edits. Verify each changed trigger with a matching prompt and a neighboring prompt that takes a different route.",
+        "From implementation/evidence-scout, uv run pytest -q tests/code_scout/test_operations_docs.py tests/ai_factory/test_assets.py and git diff --check pass."
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": "",
+      "dependsOn": [
+        "US-002",
+        "US-003",
+        "US-005"
+      ],
+      "completionNotes": "Completed by agent"
+    }
+  ],
+  "metadata": {
+    "updatedAt": "2026-12-25T17:15:59.407Z"
+  }
+}

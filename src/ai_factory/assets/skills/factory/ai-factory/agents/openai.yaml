@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Factory"
+  short_description: "Set up a Command Center, preview skills or inspect workflow status"
+  default_prompt: "Use $ai-factory to inspect the workspace and identify the next Factory action."

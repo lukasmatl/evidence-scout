@@ -25,7 +25,7 @@ VERIFIER_MODULES = (
     "ai_factory.asset_store",
 )
 ROOT_PYTHON = {"__init__.py", "asset_store.py", "skill_tools.py"}
-AGENT = "assets/agents/foreman/worker.md"
+AGENT = "assets/agents/site-worker/agent.json"
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def test_staged_assets():
     assert {path.name for path in ASSET_ROOT.glob("*.py")} == ROOT_PYTHON
     assert not list((ASSET_ROOT / "assets").rglob("*.py"))
     assets = verify_assets()
-    assert len(assets) == 226
+    assert len(assets) == 194
     schemas = {
         path.removeprefix("assets/schemas/")
         for path in assets
@@ -52,13 +52,20 @@ def test_staged_assets():
         "r03-extension.schema.json",
     }
     catalog = json.loads(assets["assets/skills/catalog.json"])
-    shared = assets["assets/licenses/lstack-skill.txt"]
-    assert len(catalog["skills"]) == 67
+    assert not any(path.endswith("/LICENSE.txt") for path in assets)
+    assert len(catalog["skills"]) == 79
     for skill in catalog["skills"]:
         assert skill["path"] in assets
-        license_path = skill["path"].replace("SKILL.md", "LICENSE.txt")
-        assert assets[license_path] == shared
-    for category in ("agents", "profiles", "prompts", "templates", "schemas"):
+        if skill["pack"] == "code_scout" or skill["name"] in {
+            "ai-factory",
+            "command-center-design",
+        }:
+            assert skill["notices"] == []
+            assert skill["provenance"]["origin"] == "local"
+            assert "license" not in skill["provenance"]
+        else:
+            assert "assets/licenses/lstack-skill.txt" in skill["notices"]
+    for category in ("agents", "profiles", "templates", "schemas"):
         assert any(p.startswith(f"assets/{category}/") for p in assets)
 
 
@@ -118,7 +125,9 @@ def check_verifier(python, cwd, code, stdout="", stderr="", env=None):
             text=True,
         )
         assert (result.returncode, result.stdout, result.stderr) == (
-            code, stdout, stderr
+            code,
+            stdout,
+            stderr,
         )
 
 
@@ -129,7 +138,7 @@ def test_source_lookup_from_unrelated_directory(tmp_path):
     cwd = tmp_path / "unrelated"
     cwd.mkdir()
     env = {**os.environ, "PYTHONPATH": str(source)}
-    check_verifier(sys.executable, cwd, 0, "Verified 226 Factory assets.\n", env=env)
+    check_verifier(sys.executable, cwd, 0, "Verified 194 Factory assets.\n", env=env)
     asset = package / AGENT
     asset.write_bytes(asset.read_bytes() + b"\n")
     check_verifier(
@@ -195,7 +204,7 @@ def test_clean_wheel_install(tmp_path):
         capture_output=True,
         text=True,
     )
-    check_verifier(python, tmp_path, 0, "Verified 226 Factory assets.\n")
+    check_verifier(python, tmp_path, 0, "Verified 194 Factory assets.\n")
     for module in VERIFIER_MODULES:
         blocked = subprocess.run(
             [str(python), "-I", "-m", module, "--release-check"],
@@ -219,7 +228,9 @@ def test_clean_wheel_install(tmp_path):
     ).strip()
     legacy_imports = subprocess.run(
         [
-            str(python), "-I", "-c",
+            str(python),
+            "-I",
+            "-c",
             "import sys; import ai_factory; "
             "assert 'ai_factory.commands.cli' not in sys.modules; "
             "assert 'ai_factory.skills.skill_tools' not in sys.modules; "
@@ -313,8 +324,12 @@ def test_clean_wheel_install(tmp_path):
     assert json.loads(preview.stdout) == golden["preview"]
     legacy_preview = subprocess.run(
         [
-            str(python), "-I", "-m", "ai_factory.skill_tools",
-            "export-tickets", str(plan),
+            str(python),
+            "-I",
+            "-m",
+            "ai_factory.skill_tools",
+            "export-tickets",
+            str(plan),
         ],
         cwd=tmp_path,
         capture_output=True,
@@ -367,6 +382,10 @@ def test_clean_wheel_install(tmp_path):
     assert invalid.returncode == 1
     assert invalid.stderr == "pin\n"
     schema.write_bytes(original_schema)
+    from ai_factory.equip.equip_plan import catalog
+
+    target = catalog(assets)["factory-verify"]["path"]
+    assert b"name: factory-verify\n" in (Path(installed) / target).read_bytes()
     installed_asset = Path(installed) / AGENT
     assert (
         hashlib.sha256(installed_asset.read_bytes()).digest()
@@ -376,3 +395,14 @@ def test_clean_wheel_install(tmp_path):
     check_verifier(python, tmp_path, 2, stderr=f"asset-digest-mismatch: {AGENT}\n")
     installed_asset.unlink()
     check_verifier(python, tmp_path, 2, stderr=f"missing-asset: {AGENT}\n")
+
+
+def test_factory_operator_discovery():
+    from ai_factory.equip.equip_plan import catalog
+
+    assets = verify_assets()
+    skills = catalog(assets)
+    operator = skills["ai-factory"]
+    assert operator["pack"] == "factory"
+    assert b"name: ai-factory\n" in assets[operator["path"]]
+    assert skills["factory-verify"]["path"] in assets

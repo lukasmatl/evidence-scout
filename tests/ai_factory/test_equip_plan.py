@@ -61,6 +61,9 @@ def test_baseline(center, configured):
     expected = json.loads(RAW[fixture]["stdout"])
     assert diagnostics == expected["diagnostics"]
     target = expected["plan"]
+    target["closure"]["catalogSha256"] = (
+        "32f166496e554282af24e5bf5b6e374648f621741ec35e8c6913c0b891c75e29"
+    )
     target["workspace"] = dict(
         pathSha256=path_binding(center), directory=list(identity(center.stat()))
     )

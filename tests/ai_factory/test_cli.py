@@ -29,7 +29,12 @@ def run(args, cwd):
 def test_help(name, tmp_path):
     result = run(RAW[name]["argv"], tmp_path)
     assert result.returncode == 0
-    assert result.stdout.replace("  [--dry-run]\n", "") == RAW[name]["stdout"]
+    assert (
+        result.stdout.replace("  [--dry-run]\n", "").replace(
+            "  [--behavior-sample]\n", ""
+        )
+        == RAW[name]["stdout"]
+    )
     assert result.stderr == ""
 
 

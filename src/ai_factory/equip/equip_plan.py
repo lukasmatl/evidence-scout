@@ -128,6 +128,15 @@ def pinned_profile(assets, profile_id):
     )
 
 
+def valid_notices(row, assets):
+    provenance = row["provenance"]
+    if provenance["source"] == "Colibri LStack":
+        return {LICENSE, NOTICE}.issubset(row["notices"]) and all(
+            path in assets for path in row["notices"]
+        )
+    return provenance["origin"] == "local" and row["notices"] == []
+
+
 def catalog(assets):
     """Parse metadata from authenticated assets and check the dependency graph."""
     data = document(assets[CATALOG])
@@ -153,9 +162,7 @@ def catalog(assets):
                 path in assets or path == "packages/core/dist/skill-tools.js"
                 for path in row["resources"]
             )
-            or not {LICENSE, NOTICE}.issubset(row["notices"])
-            or any(path not in assets for path in row["notices"])
-            or assets.get(f"{bundle}/LICENSE.txt") != assets[LICENSE]
+            or not valid_notices(row, assets)
         ):
             reject("invalid-equip-catalog", f"Invalid catalog entry for {name}.")
         result[name] = row
@@ -205,7 +212,10 @@ def selected_skill(row, pins, rights):
         requires=row["dependencies"],
         capabilities={key: row[key] for key in ("required", "optional", "writes")},
         provenance=row["provenance"],
-        rights=rights.get(name, "cleared"),
+        rights=rights.get(
+            name,
+            "cleared" if row["provenance"]["review"] == "approved" else "unresolved",
+        ),
         files=files,
         notices=notices,
         runtimeResources=[

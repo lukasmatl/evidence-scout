@@ -4,7 +4,7 @@ import re
 from pathlib import PurePosixPath
 
 from ..planning.design import document, indexed, logical, reject, resolve, version
-from ..resources.asset_store import AssetError, verify_assets
+from ..resources.asset_store import MANIFEST_SHA256, AssetError, verify_assets
 from ..utils.diagnostics import command_result
 from ..utils.scope import (
     Boundaries,
@@ -286,8 +286,7 @@ def render(values, diagnostics, *, publication=False):
         assets = verify_assets()
         workspace_id = design["core"]["workspaceId"]
         identities = [dict(owner=workspace_id, name=name) for name in mapped]
-        prompt = assets["assets/prompts/foreman-inspect.md"].decode()
-        if not prompt.strip() or not identities:
+        if not identities:
             reject(
                 "invalid-rendered-ofs",
                 "The preview failed pinned OFS configuration validation.",
@@ -302,7 +301,13 @@ def render(values, diagnostics, *, publication=False):
             blueprint=dict(
                 worker="foreman",
                 start=dict(to="inspect"),
-                stages=dict(inspect=dict(worker="foreman", prompt=prompt, to="end")),
+                stages=dict(
+                    inspect=dict(
+                        worker="foreman",
+                        prompt="Review the offline handoff in FACTORY.md.",
+                        to="end",
+                    )
+                ),
             ),
         )
         worker = dict(workerRole="foreman", requiredRepos=identities)
@@ -332,7 +337,12 @@ def render(values, diagnostics, *, publication=False):
             "workers/foreman/worker.md": "---\n"
             + encode(worker).decode()
             + "---\n\n"
-            + assets["assets/agents/foreman/worker.md"].decode(),
+            + """# Foreman
+
+Review the resolved repository scope and the cited setup and check evidence.
+Report missing inputs and hand off findings to the owner. This role has no
+write, execution, dispatch or approval authority.
+""",
             "FACTORY.md": assets["assets/templates/factory-guide.md"].decode(),
             "knowledge/README.md": knowledge(findings),
             "ownership.json": encode(
@@ -340,6 +350,16 @@ def render(values, diagnostics, *, publication=False):
             ).decode(),
             "governance/gates.json": encode(design["deliveryGates"]).decode(),
         }
+        sample_inputs = {}
+        if values.get("behavior-sample"):
+            prefix = "assets/templates/behavior-sample/"
+            for path, content in assets.items():
+                if path.startswith(prefix):
+                    relative_path = path.removeprefix(prefix)
+                    if relative_path == "reviewed/observer.txt":
+                        relative_path = "reviewed/observer.py"
+                    core[f"behavior-sample/{relative_path}"] = content.decode()
+            sample_inputs = {"behaviorSample": MANIFEST_SHA256}
         files = sorted(
             [file_record(p, c) for p, c in core.items()] + design["fileDiff"],
             key=lambda f: f["path"],
@@ -366,6 +386,7 @@ def render(values, diagnostics, *, publication=False):
                 reviewedDesign=reviewed_hash,
                 catalog=design["catalog"],
                 foundationLock=FOUNDATION_LOCK,
+                **sample_inputs,
                 sources={r["id"]: r["references"] for r in design["repositories"]},
             ),
             files=files,

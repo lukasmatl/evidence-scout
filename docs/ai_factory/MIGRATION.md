@@ -57,10 +57,10 @@ Run `uv run --locked code-scout --help` independently from the repository root.
 The member's `src/ai_factory/assets/` contains the 165 authored files from the
 verified Factory archive manifest. The source manifest SHA-256 is
 `562763a852090bb3e843efaea1409d5a7e053ccd8fe3832d60da867d46df00b1`.
-Following `packages/tooling/src/build/stage.mts`, 67 catalog entries receive
-bundle-local `LICENSE.txt` copies from the shared pinned LStack notice. The
-staged manifest retains all original pins and adds only those 67 license
-pins, sorted by path. Its digest is fixed in `ai_factory.asset_store`.
+Factory stores one pinned LStack license. Equip plans bind its digest to each
+selected upstream bundle and publication writes it as `LICENSE.txt`. The ten
+Code Scout bundles and the AI Factory operator have local provenance and
+unresolved license review. The manifest digest lives in `ai_factory.resources.asset_store`.
 
 The catalog records approved MIT provenance for 67 Colibri LStack skills.
 OFS revision and license, artifact schema license, shared skill license,

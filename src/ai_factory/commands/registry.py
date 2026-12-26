@@ -115,7 +115,14 @@ COMMANDS = {
     ),
     "init plan": Command(
         "Preview files for a new Command Center",
-        allowed=("destination", "template", "assessment", "mapping", "design"),
+        allowed=(
+            "destination",
+            "template",
+            "assessment",
+            "mapping",
+            "design",
+            "behavior-sample",
+        ),
         required=("destination", "mapping"),
         help_required=("assessment", "design"),
         compatibility_options=("template",),
@@ -137,6 +144,17 @@ COMMANDS = {
         allowed=("run-id", "plan", "approval"),
         required=("run-id", "plan", "approval"),
         scope="plan",
+    ),
+    "equip install": Command(
+        "Copy a skill pack or all packs to project or user agent skills",
+        allowed=("pack", "scope", "dry-run"),
+        required=("pack", "scope"),
+        help_notes=(
+            "Packs: factory, code_scout, engineering, product, specialists, "
+            "verification, communication, founder, all.",
+            "Use --scope project --workspace PATH or --scope global. "
+            "Preview with --dry-run.",
+        ),
     ),
     "equip plan": Command(
         "Preview agents, skills and prerequisites",

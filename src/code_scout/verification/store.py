@@ -154,6 +154,10 @@ class RunArtifactWriter:
             "payload_bytes": self._payload_bytes,
             **manifest,
         }
+        for gate in manifest.get("gates", []):
+            record = gate.get("behavior_report")
+            if record is not None:
+                _validate_artifact(self._temporary, record)
         manifest_bytes = _canonical_json(final_manifest)
         self.write_bytes("manifest.json", manifest_bytes)
         manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
@@ -192,9 +196,17 @@ class RunArtifactWriter:
 class RunEvidenceStore:
     """Owner-only append-only run evidence rooted in ``.code-scout/verification``."""
 
-    def __init__(self, workspace_root: Path, limits: VerificationLimits) -> None:
+    def __init__(
+        self,
+        workspace_root: Path,
+        limits: VerificationLimits,
+        *,
+        read_only: bool = False,
+    ) -> None:
         self.root = workspace_root.resolve() / ".code-scout/verification"
         self.limits = limits
+        if read_only:
+            return
         self.runs_root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._temporary_root.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(self.root, 0o700)
@@ -212,7 +224,9 @@ class RunEvidenceStore:
     def begin(self, run_id: str, checkpoint: WorkspaceCheckpoint) -> RunArtifactWriter:
         return RunArtifactWriter(self, run_id, checkpoint)
 
-    def inspect(self, run_id: str) -> dict[str, Any]:
+    def inspect(
+        self, run_id: str, *, include_behavior_reports: bool = False
+    ) -> dict[str, Any]:
         _safe_name(run_id, "run ID")
         root = self._run_root(run_id)
         manifest_path = root / "manifest.json"
@@ -231,16 +245,42 @@ class RunEvidenceStore:
             raise RunEvidenceError(f"corrupt run manifest: {run_id}")
         self._validate_blobs(manifest.get("checkpoint_blobs"))
         for artifact in manifest.get("artifacts", []):
-            if not isinstance(artifact, dict):
-                raise RunEvidenceError("invalid run artifact record")
-            name, digest = artifact.get("name"), artifact.get("sha256")
-            if not isinstance(name, str) or not isinstance(digest, str):
-                raise RunEvidenceError("invalid run artifact record")
-            path = _artifact_path(root, name)
-            if path.is_symlink() or not path.is_file():
-                raise RunEvidenceError(f"missing artifact: {name}")
-            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-                raise RunEvidenceError(f"corrupt artifact: {name}")
+            _validate_artifact(root, artifact)
+        reports = []
+        for gate in manifest.get("gates", []):
+            record = gate.get("behavior_report")
+            if record is None:
+                continue
+            if record not in manifest["artifacts"]:
+                raise RunEvidenceError("missing behavior artifact reference")
+            try:
+                report = json.loads(_artifact_path(root, record["name"]).read_bytes())
+                if not isinstance(report, dict):
+                    raise RunEvidenceError("invalid behavior artifact")
+                bindings = {
+                    "run_id": run_id,
+                    "gate_id": gate["id"],
+                    "candidate_digest": manifest["candidate_digest"],
+                    "policy_digest": manifest["policy_digest"],
+                }
+                if any(report.get(key) != value for key, value in bindings.items()):
+                    raise RunEvidenceError("behavior artifact identity mismatch")
+                if report["passed"] is not (gate["exit_code"] == 0):
+                    raise RunEvidenceError("behavior artifact verdict mismatch")
+                for observation in report["observations"]:
+                    for key in ("expected", "actual", "fixture"):
+                        if (
+                            observation[key]["sha256"]
+                            not in manifest["checkpoint_blobs"]
+                        ):
+                            raise RunEvidenceError(
+                                "missing behavior observation reference"
+                            )
+                reports.append(report)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                raise RunEvidenceError("invalid behavior artifact") from error
+        if include_behavior_reports:
+            manifest["behavior_reports"] = reports
         return manifest
 
     def _run_root(self, run_id: str) -> Path:
@@ -257,6 +297,25 @@ class RunEvidenceStore:
                 blobs.get(digest)
             except Exception as error:
                 raise RunEvidenceError(str(error)) from error
+
+
+def _validate_artifact(root: Path, artifact: object) -> None:
+    if not isinstance(artifact, dict):
+        raise RunEvidenceError("invalid run artifact record")
+    name, digest = artifact.get("name"), artifact.get("sha256")
+    if not isinstance(name, str) or not isinstance(digest, str):
+        raise RunEvidenceError("invalid run artifact record")
+    path = _artifact_path(root, name)
+    if path.is_symlink() or not path.is_file():
+        raise RunEvidenceError(f"missing artifact: {name}")
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise RunEvidenceError(f"unreadable artifact: {name}") from error
+    if hashlib.sha256(data).hexdigest() != digest or (
+        "size_bytes" in artifact and len(data) != artifact["size_bytes"]
+    ):
+        raise RunEvidenceError(f"corrupt artifact: {name}")
 
 
 def _checkpoint_references(checkpoint: WorkspaceCheckpoint) -> list[str]:

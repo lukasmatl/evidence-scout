@@ -105,6 +105,16 @@ with an empty write set. Occupied destinations, changed files, missing receipts
 and ambiguous ownership are held for inspection. Recovery reports the actual
 newly created paths, including their numeric modes.
 
+To provision the optional synthetic behavior verification template, append
+`--behavior-sample` to the reviewed `factory init plan` command above.
+Review the added files under `behavior-sample/`, including the pinned asset
+manifest identity, before sealing the same init approval. Apply and recover
+use the usual commands and re-render the selected sample as part of the
+approved write set. The example's README documents the workspace root,
+exact gate invocation, disposable repository setup, and baseline review
+and promotion steps. Run it with both installed commands on PATH.
+Existing default init and equip profiles retain their existing layouts.
+
 Use `factory equip plan --workspace center --profile site-ts --json` to
 preview pinned skills and tools for an existing single-repository Command
 Center. The optional local `equip.site-ts.json` reports scoped tool states,
@@ -298,3 +308,23 @@ and subsequent equip reversal require further qualification. Retain the
 legacy executable, and keep interrupted transactions with their original
 runtime and approval. The replay captures live approval/write comparisons
 and owner file images without touching the old installation or user projects.
+
+### Explicit behavioral criterion review
+
+Use an approved criterion with evidence type `gate`, a workspace gate mapping
+such as `{"id":"behavior-compare","scope":"workspace"}`, and the JSON
+success rule `{"kind":"behavior-scenario","scenario_id":"price"}` encoded as
+a string. Set the review requirement to `Review observed scenario`. Export
+and approve the criterion map through the existing ticket workflow. The gate
+must be required and declare `behavior_report = true` in the admitted policy.
+
+After native verification, inspect `code-scout change evidence RUN --format json`
+in the workspace. Its validated behavioral reports and gate artifact references
+identify the observed scenarios. An independent reviewer supplies the existing
+approved review decision and artifact, with two additional observation fields,
+`scenario_id` and `behavior_artifact_sha256` (the gate's
+`behavior_report.sha256`). The existing criterion revision, map approval,
+candidate, policy and run bindings remain mandatory. Supply the decision and
+its approved digest with `--review` and `--review-digest`. Missing or
+mismatched observations hold acceptance, and the criterion assessment shows
+the scenario evidence and explicit human review requirement.

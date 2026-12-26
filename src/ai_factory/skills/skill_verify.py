@@ -1,5 +1,6 @@
 """Read-only criterion assessment using approved packets and public Scout evidence."""
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -232,6 +233,93 @@ def review_observations(review, digest, entries, receipt, map_digest):
     return observations
 
 
+def scenario_rule(entry):
+    explicit_review = entry["review_requirement"] == "Review observed scenario"
+    try:
+        rule = parse_json(entry["success_rule"])
+    except ValueError:
+        if explicit_review:
+            raise
+        return None
+    if not explicit_review and (
+        not isinstance(rule, dict) or rule.get("kind") != "behavior-scenario"
+    ):
+        return None
+    rule = object_row(rule)
+    require_input(
+        set(rule) == {"kind", "scenario_id"}
+        and rule["kind"] == "behavior-scenario"
+        and nonempty(rule["scenario_id"])
+        and entry["evidence_type"] == "gate"
+        and entry["gate"],
+        "Invalid behavior scenario mapping",
+    )
+    return rule["scenario_id"]
+
+
+def scenario_evidence(entry, scenario, observation, steps, gates, artifacts, receipt):
+    binding = entry["gate"]
+    gate_id = binding["id"]
+    step = steps.get(gate_id, {})
+    gate = gates.get(gate_id, {})
+    if not (
+        step.get("required") is True
+        and step.get("behavior_report") is True
+        and binding["scope"] == "workspace"
+        and gate.get("scope") == "workspace"
+    ):
+        return "unobserved", None
+    ref = gate.get("behavior_report")
+    name = f"gates/{gate_id}.behavior.json"
+    if not (
+        isinstance(ref, dict)
+        and ref.get("name") == name
+        and is_digest(ref.get("sha256"))
+        and artifacts.get(name) == ref
+    ):
+        return "unobserved", None
+    reports = keyed(
+        rows(receipt.get("behavior_reports", [])), lambda row: row.get("gate_id")
+    )
+    behavior = reports.get(gate_id)
+    if not behavior or any(
+        behavior.get(key) != receipt[key]
+        for key in ("run_id", "candidate_digest", "policy_digest")
+    ):
+        return "unobserved", None
+    raw = json.dumps(behavior, sort_keys=True, default=str).encode()
+    if sha256(raw) != ref["sha256"] or len(raw) != ref.get("size_bytes"):
+        return "unobserved", None
+    scenarios = keyed(
+        rows(behavior.get("observations")), lambda row: row.get("scenario_id")
+    )
+    checks = keyed(
+        rows(behavior.get("checks")),
+        lambda row: (row.get("scenario_id"), row.get("assertion_id")),
+    )
+    scenario_row = scenarios.get(scenario)
+    matching = [row for (sid, _), row in checks.items() if sid == scenario]
+    if not scenario_row or not matching:
+        return "unobserved", None
+    evidence = {
+        "scenarioId": scenario,
+        "artifact": ref,
+        "passed": scenario_row.get("passed") is True,
+    }
+    if (
+        behavior.get("passed") is not True
+        or scenario_row.get("passed") is not True
+        or any(row.get("passed") is not True for row in matching)
+    ):
+        return "failed", evidence
+    if not observation or (
+        observation.get("scenario_id") != scenario
+        or observation.get("behavior_artifact_sha256") != ref["sha256"]
+    ):
+        return "unobserved", evidence
+    return ("supported" if observation["result"] == "met" else "failed"), evidence
+
+
 def native_assess(
     workspace, story, entries, map_digest, capture, review, review_digest, report
 ):
@@ -372,6 +460,7 @@ def native_assess(
     observations = review_observations(
         review, review_digest, entries, receipt, map_digest
     )
+    by_step = {step["id"]: step for step in steps}
     for entry in entries:
         observation = observations.get(entry["criterion_id"])
         status = (
@@ -399,6 +488,22 @@ def native_assess(
                 and entry["review_requirement"] == "Inspect native gate outcome"
             ):
                 status = "supported"
+        scenario = scenario_rule(entry)
+        evidence = None
+        if scenario is not None:
+            status, evidence = scenario_evidence(
+                entry, scenario, observation, by_step, gates, artifacts, receipt
+            )
+            if not passed.get(binding["id"]):
+                status = "failed"
+            elif (
+                object_row(receipt.get("current_applicability")).get("status")
+                != "matches"
+                or object_row(live_run.get("current_applicability")).get("status")
+                != "matches"
+                or attempt.get("lifecycle") != "active"
+            ):
+                status = "unobserved"
         report["criteria"].append(
             dict(
                 id=entry["criterion_id"],
@@ -407,6 +512,15 @@ def native_assess(
                 observation=observation,
                 reviewDigest=review_digest if observation else None,
                 runId=receipt["run_id"],
+                **(
+                    {
+                        "scenarioId": scenario,
+                        "scenarioEvidence": evidence,
+                        "humanReviewRequired": True,
+                    }
+                    if scenario is not None
+                    else {}
+                ),
             )
         )
         if status != "supported":
@@ -432,6 +546,7 @@ def assess_verification(
     )
     if provider == "code-scout":
         require_scout("admission")
+    entries = []
     try:
         workspace = Path(workspace).resolve()
         entries, spec_digest = approved_criteria(packet, story, map_digest)
@@ -491,4 +606,14 @@ def assess_verification(
         raise
     except (ValueError, OSError, TypeError, KeyError) as exc:
         report["gaps"].append(str(exc))
+        covered = {row["id"] for row in report["criteria"]}
+        for entry in entries:
+            if entry["criterion_id"] not in covered:
+                report["criteria"].append(
+                    dict(
+                        id=entry["criterion_id"],
+                        status="unobserved",
+                        gate=entry["gate"] or {},
+                    )
+                )
     return report

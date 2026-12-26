@@ -27,6 +27,15 @@ Run tests:
 uv run --locked pytest
 ```
 
+From the repository root, run the package suites individually when working on
+one package. Scout fixture data lives in `tests/code_scout/fixtures`; Factory
+fixture data lives in `tests/ai_factory/fixtures`.
+
+```sh
+uv run --locked pytest tests/code_scout
+uv run --locked pytest tests/ai_factory
+```
+
 ## Build and install both CLIs
 
 One private distribution supplies `code-scout` and `factory`. Both use the
@@ -64,11 +73,11 @@ project and initialize it before scanning:
 
 ```sh
 fixture_dir=$(mktemp -d)
-uv run python -m tests.project_fixtures typescript-monorepo "$fixture_dir/monorepo"
+uv run python -m tests.code_scout.project_fixtures typescript-monorepo "$fixture_dir/monorepo"
 uv run code-scout init --workspace "$fixture_dir/monorepo"
 uv run code-scout scan --workspace "$fixture_dir/monorepo"
 
-uv run python -m tests.project_fixtures okf-export-gaps "$fixture_dir/okf"
+uv run python -m tests.code_scout.project_fixtures okf-export-gaps "$fixture_dir/okf"
 uv run code-scout init --workspace "$fixture_dir/okf"
 uv run code-scout scan --workspace "$fixture_dir/okf"
 ```
@@ -89,40 +98,68 @@ input ownership, historical applicability, and trust limits.
 
 This product workflow is distinct from `code-scout --engine verify`, which is
 model-backed evidence analysis. The dedicated
-[`code-scout-change-verification`](skills/code-scout-change-verification/SKILL.md)
+[`code-scout-change-verification`](src/ai_factory/assets/skills/code_scout/code-scout-change-verification/SKILL.md)
 skill routes deterministic gates and receipt inspection without an index or model.
 
 ## Agent skill selection
 
 The repository distributes agent workflows as self-contained directories under
-`skills/`. Choose one top-level workflow from the request; the specialized
+`src/ai_factory/assets/skills/code_scout/`. Choose one top-level workflow from the request; the specialized
 skills are alternatives to the general CLI workflow, not mandatory nested
 calls.
 
 | Skill | Purpose | Trigger examples | Prerequisites | Expected output |
 | --- | --- | --- | --- | --- |
-| [`code-scout-workspace-readiness`](skills/code-scout-workspace-readiness/SKILL.md) | Check index freshness and evidence coverage, or diagnose local setup. | “Is the index current?” “Why is verify unavailable?” | A workspace path; `status` can report missing state, so an existing index is not required. | A read-only status/doctor report with observed gaps and concrete remediation. |
-| [`code-scout-impact-review`](skills/code-scout-impact-review/SKILL.md) | Review the cited impact of staged or committed branch changes. | “Review what I staged.” “What changed from main?” | One local Git repository, an explicit staged/base selection, and Code Scout index evidence for graph-backed conclusions. | Comparison identity, changed seeds, cited affected paths, test candidates, and limitations. |
-| [`code-scout-text-search`](skills/code-scout-text-search/SKILL.md) | Use optional tgrep for repeated, broad exact-text searches while preserving direct-search checks. | “Repeatedly find this configuration key across all packages.” | tgrep plus a complete index for indexed use; otherwise the workflow falls back to bounded `rg`. | Text-occurrence candidates and explicit search/index limits, never inferred call relationships. |
-| [`code-scout-change-verification`](skills/code-scout-change-verification/SKILL.md) | Execute a frozen local gate profile or inspect its retained receipt. | “Run the required checks for this session.” “Does this green receipt still apply?” | Explicit authorized session/change/run context for lifecycle actions; receipt inspection is read-only. No scan, graph, or model is required. | Candidate- and policy-bound gate receipt, or historical outcome and current-applicability limits. |
-| [`code-scout-cli`](skills/code-scout-cli/SKILL.md) | Explore a non-trivial concept or cross-file flow with static retrieval, exact search, source inspection, and model engines when needed. | “Trace request routing across services.” “Verify this bounded behavior.” | `.code-scout/code-scout.db` for the required static pass and verify; configured endpoints only for selected model-backed engines. | Ranked starting points followed by inspected, cited findings or clearly named evidence gaps. |
+| [`code-scout-workspace-readiness`](src/ai_factory/assets/skills/code_scout/code-scout-workspace-readiness/SKILL.md) | Check index freshness and evidence coverage, or diagnose local setup. | “Is the index current?” “Why is verify unavailable?” | A workspace path; `status` can report missing state, so an existing index is not required. | A read-only status/doctor report with observed gaps and concrete remediation. |
+| [`code-scout-impact-review`](src/ai_factory/assets/skills/code_scout/code-scout-impact-review/SKILL.md) | Review the cited impact of staged or committed branch changes. | “Review what I staged.” “What changed from main?” | One local Git repository, an explicit staged/base selection, and Code Scout index evidence for graph-backed conclusions. | Comparison identity, changed seeds, cited affected paths, test candidates, and limitations. |
+| [`code-scout-text-search`](src/ai_factory/assets/skills/code_scout/code-scout-text-search/SKILL.md) | Use optional tgrep for repeated, broad exact-text searches while preserving direct-search checks. | “Repeatedly find this configuration key across all packages.” | tgrep plus a complete index for indexed use; otherwise the workflow falls back to bounded `rg`. | Text-occurrence candidates and explicit search/index limits, never inferred call relationships. |
+| [`code-scout-change-verification`](src/ai_factory/assets/skills/code_scout/code-scout-change-verification/SKILL.md) | Execute a frozen local gate profile or inspect its retained receipt. | “Run the required checks for this session.” “Does this green receipt still apply?” | Explicit authorized session/change/run context for lifecycle actions; receipt inspection is read-only. No scan, graph, or model is required. | Candidate- and policy-bound gate receipt, or historical outcome and current-applicability limits. |
+| [`code-scout-cli`](src/ai_factory/assets/skills/code_scout/code-scout-cli/SKILL.md) | Explore a non-trivial concept or cross-file flow with static retrieval, exact search, source inspection, and model engines when needed. | “Trace request routing across services.” “Verify this bounded behavior.” | `.code-scout/code-scout.db` for the required static pass and verify; configured endpoints only for selected model-backed engines. | Ranked starting points followed by inspected, cited findings or clearly named evidence gaps. |
 
 ### Make the skills visible to Ralph's agent
 
-Keep each complete `skills/<name>/` directory together: `SKILL.md` is the
+Use `factory equip install` to copy a pack and its dependencies into the selected agent discovery directory.
+Choose `factory` (ai-factory and command-center-design), `code_scout`, `engineering`, `product`,
+`specialists`, `verification`, `communication`, `founder`, or `all` for every pack.
+The installer copies skill files and bundled resources. External tools required by a workflow need separate setup.
+Add `--dry-run` to preview. Repeating the command skips identical copies and stops on conflicting files.
+
+```sh
+# Factory repository or another project
+factory equip install --pack code_scout --scope project --workspace /path/to/repo
+# Current user across repositories
+factory equip install --pack factory --scope global
+# Preview all packs
+factory equip install --pack all --scope global --dry-run
+```
+
+Project installs use `<repo>/.agents/skills/` and global installs use `~/.agents/skills/`.
+
+Install complete directories from [the Scout pack](src/ai_factory/assets/skills/code_scout/).
+Keep each bundle together: `SKILL.md` is the
 entrypoint, linked references contain detailed guidance, and `agents/openai.yaml`
 supplies OpenAI-agent presentation metadata where present. The checked-in copy
 is a shipped package; it is not evidence that the package is installed or
 discoverable by a particular host. Make the required directories available
 through the chosen agent's documented project-level skill discovery mechanism—
-for example, copy or symlink the complete packages into `.agents/skills/` for an
+for example, copy the complete packages into `.agents/skills/` for an
 agent configured to scan that repository-local root—or point the agent at the
 checked-in files when its host supports explicit skill paths. Verify the skill
 names appear in that agent's available-skill inventory.
 
+For [all ten Scout workflows and their routing pairs](docs/package-ownership.md#scout-skill-ownership-and-routing),
+install the ten sibling directories from `src/ai_factory/assets/skills/code_scout/` together. Keep their
+`code-scout-*` names so existing Ralph prompts resolve. For approved stories,
+use [factory-impact](src/ai_factory/assets/skills/engineering/factory-impact/SKILL.md)
+for impact and [factory-verify](src/ai_factory/assets/skills/engineering/factory-verify/SKILL.md)
+for acceptance. Run `factory equip plan --workspace center --profile site-ts --json`
+with your center and profile. Check the selected skills and conflicts before
+[applying the approved plan](docs/ai_factory/README.md). Check each name
+appears once in the agent inventory across both discovery roots.
+
 Ralph invokes the agent selected by `agent = ...` in `.ralph-tui/config.toml`;
 it does not itself install or register these packages. Committing a directory
-under `skills/`, installing tgrep, or installing the Code Scout CLI therefore
+under `src/ai_factory/assets/skills/code_scout/`, installing tgrep, or installing the Code Scout CLI therefore
 does not guarantee that every Ralph agent can discover the skill or will select
 it. Configure and verify discovery for the actual agent host. No repository
 setup step should silently install global skills or change user-level agent

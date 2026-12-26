@@ -39,9 +39,28 @@ class CommandSpec:
     verification_session_begin: bool = False
     verification_attempt: bool = False
     verification_run: bool = False
+    behavior_capture: bool = False
+    behavior_compare: bool = False
 
 
 COMMANDS = (
+    CommandSpec(
+        ("behavior", "diff"),
+        "Inspect historical behavioral differences and current applicability.",
+        format=True,
+    ),
+    CommandSpec(
+        ("behavior", "compare"),
+        "Compare reviewed behavioral observations.",
+        format=True,
+        behavior_compare=True,
+    ),
+    CommandSpec(
+        ("behavior", "capture"),
+        "Stage an immutable behavioral baseline proposal.",
+        format=True,
+        behavior_capture=True,
+    ),
     CommandSpec(
         ("change", "session", "finish"),
         "Record a final aggregate completion receipt for one verified session run.",
@@ -292,6 +311,17 @@ def command_help_text(command: CommandSpec) -> str:
             "  --max-hops N     Maximum dependency traversal depth. [default: 2]"
         )
         lines.append("  --max-results N  Maximum cited impact paths. [default: 100]")
+    if command.path == ("behavior", "diff"):
+        lines.append("  --run RUN_ID     Historical verification run. [required]")
+    if command.behavior_compare or command.behavior_capture:
+        lines.append(
+            "  --profile NAME   Profile in workspace behavior.toml. [required]"
+        )
+    if command.behavior_capture:
+        lines.append("  --manifest PATH  Known-good observation manifest. [required]")
+        lines.append(
+            "  --output PATH    Proposal directory outside workspace. [required]"
+        )
     if command.verification_session_begin:
         lines.append("  --repo ID=PATH   Editable repository (repeatable).")
         lines.append("  --reference-repo ID=PATH  Reference repository (repeatable).")

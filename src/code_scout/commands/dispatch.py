@@ -52,6 +52,10 @@ from code_scout.verification import (
     verify,
 )
 from code_scout.verification.attempts import _load_attempt
+from code_scout.verification.behavior.baseline import (
+    capture_baseline,
+    read_capture_manifest,
+)
 from code_scout.workspace.config import create_workspace_config
 from code_scout.workspace.status import workspace_status
 
@@ -72,6 +76,8 @@ class CommandOutput(str):
 
 
 def run_command(command: CommandSpec, args: Sequence[str]) -> str:
+    if command.path[0] == "behavior":
+        _validate_behavior_invocation(args, action=command.path[-1])
     if command.path == ("doctor",):
         _validate_doctor_invocation(args)
     if command.path == ("impact",):
@@ -86,6 +92,91 @@ def run_command(command: CommandSpec, args: Sequence[str]) -> str:
 
 
 def execute_command(command: CommandSpec, options: CommandOptions) -> str:
+    if command.path == ("behavior", "diff"):
+        from code_scout.core.errors import CommandUsageError
+
+        if not options.run_id:
+            raise CommandUsageError("behavior diff requires --run.")
+        if options.output_format not in (None, "text", "json"):
+            raise CommandUsageError("Use --format text or --format json.")
+        try:
+            inspected = inspect_run(
+                workspace_root=Path(options.workspace).expanduser(),
+                run_id=options.run_id,
+                include_behavior_reports=True,
+            )
+            reports = inspected["behavior_reports"]
+            result = {
+                "run_id": options.run_id,
+                "outcome": inspected["outcome"],
+                "current_applicability": inspected["current_applicability"],
+                "behavior_reports": reports,
+                "read_status": "available" if reports else "unavailable",
+            }
+            if not reports:
+                result["error"] = "No retained behavioral report for this run."
+        except CodeScoutError as error:
+            result = {
+                "run_id": options.run_id,
+                "read_status": "unavailable",
+                "error": str(error),
+                "current_applicability": {"status": "unknown"},
+            }
+        result["inspection_only"] = True
+        return CommandOutput(
+            _behavior_diff_output(result, options.output_format),
+            exit_code=0 if result["read_status"] == "available" else 1,
+        )
+    if command.path == ("behavior", "compare"):
+        from code_scout.core.errors import CommandUsageError
+        from code_scout.verification.behavior.gate import compare_behavior
+
+        if not options.profile:
+            raise CommandUsageError("behavior compare requires --profile.")
+        if options.output_format not in (None, "text", "json"):
+            raise CommandUsageError("Use --format text or --format json.")
+        try:
+            report = compare_behavior(
+                Path(options.workspace).expanduser(), profile=options.profile
+            )
+        except (CodeScoutError, ValueError, OSError, RecursionError) as error:
+            return CommandOutput(
+                json.dumps({"passed": False, "error": str(error)}, sort_keys=True),
+                exit_code=2,
+            )
+        return CommandOutput(
+            json.dumps(report, sort_keys=True, default=str),
+            exit_code=0 if report["passed"] else 1,
+        )
+    if command.path == ("behavior", "capture"):
+        from code_scout.core.errors import CommandUsageError
+
+        if not options.profile or not options.manifest or not options.output:
+            raise CommandUsageError(
+                "behavior capture requires --profile, --manifest and --output."
+            )
+        if options.output_format not in (None, "text", "json"):
+            raise CommandUsageError("Use --format text or --format json.")
+        try:
+            published = capture_baseline(
+                Path(options.workspace).expanduser(),
+                profile=options.profile,
+                capture=read_capture_manifest(Path(options.manifest).expanduser()),
+                output_dir=Path(options.output).expanduser(),
+            )
+        except (ValueError, OSError) as error:
+            raise CommandUsageError(f"Behavior capture failed: {error}") from error
+        if options.output_format == "json":
+            return json.dumps(
+                {
+                    "bundle_id": published.sha256,
+                    "sha256": published.sha256,
+                    "coverage": published.coverage,
+                    "path": str(published.path),
+                },
+                sort_keys=True,
+            )
+        return f"Baseline proposal: {published.path}\nSHA-256: {published.sha256}\nCoverage: {', '.join(published.coverage)}"
     if command.path == ("change", "begin"):
         if options.session_id is None or options.task_label is None:
             from code_scout.core.errors import CommandUsageError
@@ -192,10 +283,14 @@ def execute_command(command: CommandSpec, options: CommandOptions) -> str:
             from code_scout.core.errors import CommandUsageError
 
             raise CommandUsageError("change evidence requires RUN_ID.")
-        return _inspection_output(
-            inspect_run(workspace_root=Path(options.workspace), run_id=options.run_id),
-            options.output_format,
+        evidence = inspect_run(
+            workspace_root=Path(options.workspace),
+            run_id=options.run_id,
+            include_behavior_reports=True,
         )
+        if not evidence["behavior_reports"]:
+            evidence.pop("behavior_reports")
+        return _inspection_output(evidence, options.output_format)
     if command.path == ("change", "abandon"):
         if options.attempt_id is None:
             from code_scout.core.errors import CommandUsageError
@@ -440,6 +535,61 @@ def _inspection_output(value: dict[str, Any], output_format: str | None) -> str:
     if (output_format or "text") == "json":
         return json.dumps(value, sort_keys=True, default=str)
     return json.dumps(value, indent=2, sort_keys=True, default=str)
+
+
+def _behavior_diff_output(result: dict[str, Any], output_format: str | None) -> str:
+    if output_format == "json":
+        return json.dumps(result, sort_keys=True)
+    lines = [
+        f"Historical run: {result['run_id']}",
+        f"Outcome: {result.get('outcome', 'unknown')}",
+        f"Current applicability: {result['current_applicability']['status']}",
+        "Inspection only. Current acceptance requires native verification and finish.",
+    ]
+    if result.get("error"):
+        lines.append(result["error"])
+    for report in result.get("behavior_reports", []):
+        lines.append(f"Gate: {report['gate_id']}")
+        for check in report["checks"]:
+            status = "PASS" if check["passed"] else "FAIL"
+            lines.append(
+                f"  {check['scenario_id']} / {check['assertion_id']}: {status}"
+            )
+            for difference in check["differences"]:
+                expected = json.dumps(difference["expected"], sort_keys=True)
+                actual = json.dumps(difference["actual"], sort_keys=True)
+                lines.append(
+                    f"    {difference['path'] or '<root>'}: expected {expected}; actual {actual}"
+                )
+            if check["truncated"]:
+                lines.append("    Additional differences were truncated.")
+    return "\n".join(lines)
+
+
+def _validate_behavior_invocation(args: Sequence[str], *, action: str) -> None:
+    from code_scout.core.errors import CommandUsageError
+
+    allowed = {"--workspace", "--format", "--run" if action == "diff" else "--profile"}
+    if action == "capture":
+        allowed.update({"--manifest", "--output"})
+    seen = set()
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        index += 1
+        if arg in {"behavior", action}:
+            continue
+        name, separator, value = arg.partition("=")
+        if name not in allowed or name in seen:
+            raise CommandUsageError(f"Unexpected or repeated behavior option: {name}")
+        seen.add(name)
+        if not separator:
+            if index == len(args) or args[index].startswith("--"):
+                raise CommandUsageError(f"Option {name} requires a value.")
+            value = args[index]
+            index += 1
+        if not value:
+            raise CommandUsageError(f"Option {name} requires a value.")
 
 
 def _validate_doctor_invocation(args: Sequence[str]) -> None:

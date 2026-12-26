@@ -165,6 +165,7 @@ class GateResult:
     duration_seconds: float | None = None
     stdout: dict[str, object] | None = None
     stderr: dict[str, object] | None = None
+    behavior_report: dict[str, object] | None = None
 
 
 @dataclass(frozen=True)

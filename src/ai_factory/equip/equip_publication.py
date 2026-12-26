@@ -9,7 +9,7 @@ from ..planning.design import document
 from ..resources.asset_store import AssetError, verify_assets
 from ..utils.scope import ScopeError, digest
 from ..utils.serialization import encode
-from .equip_plan import render
+from .equip_plan import LICENSE, render
 from .equip_reverse import reverse_setup
 
 
@@ -74,7 +74,11 @@ def equip_publication(values, *, reverse=False):
             )
             rows.append(dict(row, path=path))
             if row["action"] == "create":
-                contents[path] = assets[path]
+                # Upstream bundles share one authenticated license in the wheel.
+                if path.startswith("assets/skills/") and path.endswith("/LICENSE.txt"):
+                    contents[path] = assets[LICENSE]
+                else:
+                    contents[path] = assets[path]
         return dict(plan, destination="skills", writeSet=rows, contents=contents)
 
     def checkpoint(point):
@@ -110,9 +114,9 @@ def equip_publication(values, *, reverse=False):
             discovered=sorted(
                 skill["id"] for skill in envelope["plan"]["closure"]["skills"]
             ),
-            outcome=outcome if reverse else (
-                "equipped" if outcome == "published" else "already-equipped"
-            ),
+            outcome=outcome
+            if reverse
+            else ("equipped" if outcome == "published" else "already-equipped"),
         )
         if reverse:
             report["equip"].pop("discovered")

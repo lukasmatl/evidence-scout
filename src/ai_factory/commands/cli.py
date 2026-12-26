@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from ..equip.equip_plan import plan_equip
+from ..equip.install_skills import install_skills
 from ..equip.equip_publication import equip_publication
 from ..initialization.init_plan import plan_init
 from ..initialization.init_publication import init_publication
@@ -115,7 +116,12 @@ def main(argv=None):
         result = command_result(None, "parse", diagnostics)
         use_json = "--json" in args
     else:
-        if invocation.command == "assess":
+        if invocation.command == "equip install":
+            diagnostics, installation = install_skills(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            if installation:
+                result["installation"] = installation
+        elif invocation.command == "assess":
             diagnostics, assessment = assess(invocation.values)
             result = command_result(invocation.command, invocation.phase, diagnostics)
             result["assessment"] = assessment
@@ -226,6 +232,9 @@ def main(argv=None):
             )
             lines.append("Planning only. Execution is disabled.")
             message = "\n".join(lines)
+        if installation := result.get("installation"):
+            action = "Would copy" if installation["dryRun"] else "Copied"
+            message = f"{action} {len(installation['skills'])} skills to {installation['destination']}"
         if inspection := result.get("inspection"):
             message += "\n" + "\n".join(
                 f"{row['operation']} {row['runId']} · {row['state']}"

@@ -40,7 +40,7 @@ from code_scout.verification.sessions import (
     _recheck_members,
     _session_locks,
 )
-from code_scout.verification.store import RunEvidenceError, RunEvidenceStore
+from code_scout.verification.store import RunEvidenceError, RunEvidenceStore, _safe_name
 
 
 class VerificationServiceError(ConfigError):
@@ -102,6 +102,7 @@ def verify(
                 workspace_root=workspace,
                 candidate=candidate,
                 artifact_writer=writer,
+                policy_digest=session.frozen_policy_digest,
                 integrity_check=lambda: check_session_integrity(
                     workspace_root=workspace,
                     session_id=session_id,
@@ -125,7 +126,7 @@ def verify(
                 ),
             ]
             for gate in execution.gates:
-                for record in (gate.stdout, gate.stderr):
+                for record in (gate.stdout, gate.stderr, gate.behavior_report):
                     if record and "name" in record and "sha256" in record:
                         artifacts.append(dict(record))
             reduced = reduce_result(
@@ -194,9 +195,13 @@ def verify(
     return manifest
 
 
-def inspect_run(*, workspace_root: Path, run_id: str) -> dict[str, Any]:
+def inspect_run(
+    *, workspace_root: Path, run_id: str, include_behavior_reports: bool = False
+) -> dict[str, Any]:
     workspace = workspace_root.resolve()
-    manifest = _inspect_run_evidence(workspace, run_id)
+    manifest = _inspect_run_evidence(
+        workspace, run_id, include_behavior_reports=include_behavior_reports
+    )
     session_id = str(manifest["session_id"])
     candidate = _candidate_from_run(workspace, run_id)
     return {
@@ -205,10 +210,24 @@ def inspect_run(*, workspace_root: Path, run_id: str) -> dict[str, Any]:
     }
 
 
-def _inspect_run_evidence(workspace: Path, run_id: str) -> dict[str, Any]:
+def _inspect_run_evidence(
+    workspace: Path, run_id: str, *, include_behavior_reports: bool = False
+) -> dict[str, Any]:
     session_id = _run_session_id(workspace, run_id)
     _session, _initial, profile = _load_session(workspace, session_id)
-    return RunEvidenceStore(workspace, profile.limits).inspect(run_id)
+    manifest = RunEvidenceStore(workspace, profile.limits, read_only=True).inspect(
+        run_id, include_behavior_reports=include_behavior_reports
+    )
+    if manifest.get("outcome") == "VERIFIED":
+        gates = {gate["id"]: gate for gate in manifest.get("gates", [])}
+        for definition in profile.gates:
+            if definition.behavior_report and not gates.get(definition.id, {}).get(
+                "behavior_report"
+            ):
+                raise RunEvidenceError(
+                    "verified run is missing mandatory behavior evidence"
+                )
+    return manifest
 
 
 def finish_attempt(
@@ -552,6 +571,7 @@ def _runs_for(
 
 
 def _run_session_id(workspace: Path, run_id: str) -> str:
+    _safe_name(run_id, "run ID")
     path = workspace / ".code-scout/verification/runs" / run_id / "manifest.json"
     try:
         session_id = json.loads(path.read_text())["session_id"]
@@ -582,7 +602,7 @@ def _applicability(
     session, initial, profile = _load_session(workspace, session_id)
     try:
         with tempfile.TemporaryDirectory(prefix="code-scout-inspect-") as temporary:
-            with _session_locks(workspace, session.members):
+            with _session_locks(workspace, session.members, read_only=True):
                 _recheck_members(session.members)
                 current = _capture_stably(
                     workspace,

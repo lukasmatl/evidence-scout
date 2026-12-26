@@ -5,7 +5,16 @@ from dataclasses import dataclass
 from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
-SWITCHES = {"json", "offline", "catalog", "graph", "providers", "protect", "dry-run"}
+SWITCHES = {
+    "json",
+    "offline",
+    "catalog",
+    "graph",
+    "providers",
+    "protect",
+    "dry-run",
+    "behavior-sample",
+}
 REPEATABLE = {"repo", "exclude"}
 OPTIONS = (
     GLOBAL
@@ -81,6 +90,11 @@ def accepts(command, values):
                 not (get("provider-policy") or get("provider-inventory"))
                 or get("providers")
             )
+        )
+    if command == "equip install":
+        return bool(get("pack")) and (
+            (get("scope") == "project" and bool(get("workspace")))
+            or (get("scope") == "global" and "workspace" not in values)
         )
     if COMMANDS[command].maintenance:
         return (

@@ -56,6 +56,46 @@
       }
     },
     {
+      "name": "ai-factory",
+      "path": "assets/skills/factory/ai-factory/SKILL.md",
+      "pack": "factory",
+      "mode": "managed-execution",
+      "writes": [],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "command-center-design",
+      "path": "assets/skills/factory/command-center-design/SKILL.md",
+      "pack": "factory",
+      "mode": "audit",
+      "writes": [],
+      "required": [
+        "file-read"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "AI Factory",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
       "name": "architecture-review",
       "path": "assets/skills/engineering/architecture-review/SKILL.md",
       "pack": "engineering",
@@ -215,6 +255,244 @@
         "origin": "original",
         "license": "MIT",
         "review": "approved"
+      }
+    },
+    {
+      "name": "code-scout-change-verification",
+      "path": "assets/skills/code_scout/code-scout-change-verification/SKILL.md",
+      "pack": "code_scout",
+      "mode": "managed-execution",
+      "writes": [],
+      "required": [
+        "file-read",
+        "file-write",
+        "shell",
+        "code-scout"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-cli",
+      "path": "assets/skills/code_scout/code-scout-cli/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-codebase-health-audit",
+      "path": "assets/skills/code_scout/code-scout-codebase-health-audit/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-evaluate-evidence",
+      "path": "assets/skills/code_scout/code-scout-evaluate-evidence/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-evidence-question-docs",
+      "path": "assets/skills/code_scout/code-scout-evidence-question-docs/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-impact-review",
+      "path": "assets/skills/code_scout/code-scout-impact-review/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-preflight",
+      "path": "assets/skills/code_scout/code-scout-preflight/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-recommend-collection",
+      "path": "assets/skills/code_scout/code-scout-recommend-collection/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-text-search",
+      "path": "assets/skills/code_scout/code-scout-text-search/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-workspace-readiness",
+      "path": "assets/skills/code_scout/code-scout-workspace-readiness/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
       }
     },
     {

@@ -43,6 +43,7 @@ class CommandOptions:
     task_label: str | None = None
     attempt_id: str | None = None
     run_id: str | None = None
+    output: str | None = None
 
 
 def command_path_from_invocation(args: Sequence[str]) -> tuple[str, ...]:
@@ -90,6 +91,7 @@ def command_path_from_invocation(args: Sequence[str]) -> tuple[str, ...]:
             "--policy",
             "--session",
             "--run",
+            "--output",
         }:
             skip_next = True
             continue
@@ -116,6 +118,7 @@ def command_path_from_invocation(args: Sequence[str]) -> tuple[str, ...]:
                 "--policy=",
                 "--session=",
                 "--run=",
+                "--output=",
             )
         ):
             continue
@@ -147,6 +150,7 @@ def options_from_invocation(args: Sequence[str]) -> CommandOptions:
         log=_option_from_invocation(args, "--log"),
         output_format=_option_from_invocation(args, "--format"),
         manifest=_option_from_invocation(args, "--manifest"),
+        output=_option_from_invocation(args, "--output"),
         recording=_option_from_invocation(args, "--recording"),
         live=_has_flag(args, "--live"),
         providers=_options_from_invocation(args, "--provider"),

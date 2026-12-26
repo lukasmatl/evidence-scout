@@ -123,7 +123,7 @@ def verification(root, env):
     run(
         [
             "sh",
-            str(SCOUT / "tests/fixtures/change-verification/bootstrap.sh"),
+            str(SCOUT / "tests/code_scout/fixtures/change-verification/bootstrap.sh"),
             str(workspace),
         ],
         root,
@@ -246,6 +246,7 @@ def setup_recovery(root, python, env):
             str(folder),
             "--destination",
             "center",
+            "--behavior-sample",
             "--assessment",
             values["assessment"],
             "--mapping",
@@ -302,6 +303,58 @@ def setup_recovery(root, python, env):
     assert invoke("apply", 0)["publication"]["outcome"] == "already-published"
     assert_tree(folder / "center", plan)
     assert image(folder / "checkout") == before
+    sample = folder / "center/behavior-sample"
+    run(["git", "init", "repo"], sample, env)
+    run(["git", "-C", "repo", "add", "README.md"], sample, env)
+    run(
+        [
+            "git",
+            "-C",
+            "repo",
+            "-c",
+            "user.name=Sample",
+            "-c",
+            "user.email=sample@example.invalid",
+            "commit",
+            "-m",
+            "sample",
+        ],
+        sample,
+        env,
+    )
+
+    def scout(*args, expected=0):
+        argv = ["code-scout", *args, "--workspace", ".", "--format", "json"]
+        result = run(argv, sample, env, check=False)
+        print(argv, "exit", result.returncode)
+        assert result.returncode == expected, (result.stdout, result.stderr)
+        return json.loads(result.stdout)
+
+    scout("behavior", "compare", "--profile", "demo")
+    session = scout(
+        "change",
+        "session",
+        "begin",
+        "--repo",
+        "sample=repo",
+        "--policy",
+        "verification.toml",
+        "--profile",
+        "demo",
+    )["session_id"]
+    change = scout("change", "begin", "SAMPLE", "--session", session)["change_id"]
+    passed = scout("change", "verify", change)
+    assert passed["outcome"] == "VERIFIED"
+    assert passed["gates"][0]["exit_code"] == 0
+    candidate = sample / "outputs/price.json"
+    original = candidate.read_bytes()
+    candidate.write_text('{"price":101}\n')
+    scout("behavior", "compare", "--profile", "demo", expected=1)
+    failed = scout("change", "verify", change, expected=1)
+    assert failed["outcome"] == "FAILED"
+    assert failed["gates"][0]["exit_code"] == 1
+    candidate.write_bytes(original)
+    assert scout("change", "verify", change)["outcome"] == "VERIFIED"
 
     for module in ("ai_factory.skill_tools", "ai_factory.skills.skill_tools"):
         helper = run(

@@ -12,10 +12,19 @@ from .test_init_plan import reviewed_setup
 from .test_setup_transaction import KEY, sign
 
 
-@pytest.fixture
-def approved(tmp_path, monkeypatch):
+@pytest.fixture(params=[False, True], ids=["default", "behavior-sample"])
+def approved(tmp_path, monkeypatch, request):
     root, values, _ = reviewed_setup(tmp_path)
+    if request.param:
+        values["behavior-sample"] = True
+    before = image(root)
     diagnostics, plan = plan_init(values)
+    assert image(root) == before
+    assert ("behaviorSample" in plan["inputs"]) == request.param
+    assert (
+        any(f["path"].startswith("behavior-sample/") for f in plan["files"])
+        == request.param
+    )
     assert not diagnostics
     envelope = dict(schemaVersion=1, command="init plan", exitCode=0, plan=plan)
     approval = {
@@ -48,6 +57,7 @@ def approved(tmp_path, monkeypatch):
         if phase == "recover":
             args += ["--run-id", run_id or plan["sha256"]]
         result = run(args, root)
+        print(args, "exit", result.returncode)
         assert result.returncode == code, result.stdout + result.stderr
         return json.loads(result.stdout)
 
@@ -173,3 +183,31 @@ def test_occupied_and_stale(approved):
     (root / "checkout" / "README.md").write_text("changed")
     assert invoke(code=3)["diagnostics"][0]["code"] == "assessment-evidence-changed"
     assert image(center) == before
+
+
+def test_stale_write_set(approved):
+    root, _, invoke = approved
+    approval = json.loads((root / "approval.json").read_bytes())
+    approval["writeSet"].pop()
+    sign(approval)
+    (root / "approval.json").write_bytes(encode(approval))
+    assert invoke(code=2)["diagnostics"][0]["code"] == "init-approval-write-set"
+    assert not (root / "center").exists()
+
+
+def test_customized_sample(approved):
+    root, plan, invoke = approved
+    invoke()
+    path = (
+        root
+        / "center"
+        / (
+            "behavior-sample/behavior.toml"
+            if "behaviorSample" in plan["inputs"]
+            else "FACTORY.md"
+        )
+    )
+    path.write_text("owner customization")
+    before = image(root / "center")
+    assert invoke(code=5)["diagnostics"][0]["code"] == "init-drift"
+    assert image(root / "center") == before

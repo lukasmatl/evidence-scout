@@ -813,6 +813,70 @@ if typer is not None:
         no_args_is_help=True,
     )
 
+    behavior_app = typer.Typer(
+        add_completion=False,
+        context_settings={"help_option_names": ["-h", "--help"]},
+        help="Prepare reviewed behavioral references.",
+        no_args_is_help=True,
+    )
+
+    @behavior_app.command("diff", help=_commands.command(("behavior", "diff")).help)
+    def behavior_diff(
+        run_id: str = typer.Option(..., "--run", help="Historical verification run."),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option("text", "--format"),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "diff")),
+            CommandOptions(
+                workspace=workspace, run_id=run_id, output_format=output_format
+            ),
+        )
+
+    @behavior_app.command(
+        "compare", help=_commands.command(("behavior", "compare")).help
+    )
+    def behavior_compare(
+        profile: str = typer.Option(..., "--profile", help="Profile in behavior.toml."),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option(
+            "json", "--format", help="Output format: text or json."
+        ),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "compare")),
+            CommandOptions(
+                workspace=workspace, profile=profile, output_format=output_format
+            ),
+        )
+
+    @behavior_app.command(
+        "capture", help=_commands.command(("behavior", "capture")).help
+    )
+    def behavior_capture(
+        profile: str = typer.Option(..., "--profile", help="Profile in behavior.toml."),
+        manifest: str = typer.Option(
+            ..., "--manifest", help="Known-good observation manifest."
+        ),
+        output: str = typer.Option(
+            ..., "--output", help="Proposal directory outside workspace."
+        ),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option(
+            "text", "--format", help="Output format: text or json."
+        ),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "capture")),
+            CommandOptions(
+                workspace=workspace,
+                profile=profile,
+                manifest=manifest,
+                output=output,
+                output_format=output_format,
+            ),
+        )
+
     @change_app.command("begin", help=_commands.command(("change", "begin")).help)
     def change_begin(
         task_label: str = typer.Argument(..., metavar="TASK_LABEL"),
@@ -1194,6 +1258,7 @@ if typer is not None:
     app.add_typer(evidence_app, name="evidence")
     change_app.add_typer(change_session_app, name="session")
     app.add_typer(change_app, name="change")
+    app.add_typer(behavior_app, name="behavior")
 
 else:
     app = RootFallbackApp()

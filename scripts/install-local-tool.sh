@@ -11,7 +11,6 @@ command -v uv >/dev/null 2>&1 || {
   exit 127
 }
 
-echo "Installing code-scout from ${project_root}"
 echo "Installing Graphify CLI from ${graphify_package}"
 uv tool install \
   --force \
@@ -31,8 +30,19 @@ uv tool install \
   "${project_root}"
 
 echo
+tool_bin="$(uv tool dir --bin)"
 echo "Installed CLIs:"
-code-scout --help >/dev/null
-command -v code-scout
-factory --help >/dev/null
-command -v factory
+for cli in code-scout factory; do
+  installed="$tool_bin/$cli"
+  "$installed" --help >/dev/null
+  echo "$installed"
+  active="$(command -v "$cli" || true)"
+  if [[ -z "$active" ]]; then
+    echo "warning: $cli is missing from PATH." >&2
+  elif [[ ! "$active" -ef "$installed" ]]; then
+    echo "warning: $cli resolves to $active on PATH." >&2
+  else
+    continue
+  fi
+  printf 'To use the installed CLI in this shell, run: export PATH=%q:"$PATH"\n' "$tool_bin" >&2
+done

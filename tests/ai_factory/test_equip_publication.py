@@ -302,3 +302,19 @@ def test_reverse_interrupted_then_drifted(approved, monkeypatch):
     before = image(center)
     assert invoke("reverse")["exitCode"] == 5
     assert image(center) == before
+
+
+def test_repeat_equip_preserves_local_skill(approved):
+    center, plan, _, _, invoke = approved
+    assert invoke()["exitCode"] == 0
+    skills = center / "skills"
+    names = sorted(row["id"] for row in plan["closure"]["skills"])
+    assert sorted(path.parent.name for path in skills.rglob("SKILL.md")) == names
+    license_bytes = Path("src/ai_factory/assets/licenses/lstack-skill.txt").read_bytes()
+    for entry in skills.rglob("SKILL.md"):
+        assert entry.with_name("LICENSE.txt").read_bytes() == license_bytes
+    entry = next(skills.rglob("SKILL.md"))
+    entry.write_text("Owner customization")
+    before = image(skills)
+    invoke()
+    assert image(skills) == before

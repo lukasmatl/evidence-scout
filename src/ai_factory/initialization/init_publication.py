@@ -16,7 +16,12 @@ def init_publication(values):
 
     def refresh(plan, sources):
         problems, current = plan_init(
-            dict(sources, destination=plan["destination"]), publication=True
+            {
+                **sources,
+                "destination": plan["destination"],
+                "behavior-sample": "behaviorSample" in plan["inputs"],
+            },
+            publication=True,
         )
         diagnostics.extend(problems)
         if current is None or any(problem["exitCode"] for problem in problems):
