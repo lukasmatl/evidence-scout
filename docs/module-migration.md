@@ -35,7 +35,7 @@ re-export feature modules.
 
 ## Enforcement
 
-`tests/code_scout/test_root_package.py` permanently requires `src/code_scout/__init__.py`
+`tests/code_scout/packaging/test_root_package.py` permanently requires `src/code_scout/__init__.py`
 to be the only Python file directly inside the root package. Migration tests
 also verify that removed paths cannot be imported. Add new implementation code
 to the appropriate owning subpackage instead of relaxing either guard.

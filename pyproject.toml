@@ -55,8 +55,8 @@ build-backend = "hatchling.build"
 dev-mode-dirs = ["src"]
  
 [tool.hatch.build.targets.wheel]
-only-include = ["src/code_scout", "src/ai_factory", "src/review_scout", "packages/scout-core/src"]
-sources = {"src" = "", "packages/scout-core/src" = "scout_core"}
+only-include = ["src/code_scout", "src/ai_factory", "src/review_scout", "src/scout_core"]
+sources = ["src"]
 exclude = ["src/ai_factory/assets/**/*.py", "src/ai_factory/assets/**/__pycache__"]
 
 [tool.ruff]

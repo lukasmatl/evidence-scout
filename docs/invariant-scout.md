@@ -203,5 +203,5 @@ From the wheel project root run the measurement or the small planted
 
 ```sh
 .venv/bin/python scripts/measure_invariant.py
-.venv/bin/python -m pytest -q tests/test_invariant_evaluation.py
+.venv/bin/python -m pytest -q tests/code_scout/invariants/test_invariant_evaluation.py
 ```

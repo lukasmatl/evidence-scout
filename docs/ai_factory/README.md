@@ -323,7 +323,7 @@ is for private use while Factory asset redistribution remains unresolved.
 Earlier separate builds in MIGRATION.md are historical.
 
 Run `uv build --wheel` and then
-`uv run --locked pytest tests/ai_factory/test_coexistence.py tests/ai_factory/test_assets.py`
+`uv run --locked pytest tests/ai_factory/packaging/test_coexistence.py tests/ai_factory/packaging/test_assets.py`
 to verify installed commands, assets, setup recovery and dirty-workspace checks.
 
 ### Setup cutover qualification (US-023)

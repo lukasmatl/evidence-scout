@@ -31,9 +31,9 @@ from `code_scout.config`.
 Do not add Python modules directly under `src/code_scout`, including
 root-level compatibility or forwarding modules. Compatibility modules are not
 permitted: callers must migrate to the owning subpackage. The root-package
-guard in `tests/code_scout/test_root_package.py` protects this rule.
+guard in `tests/code_scout/packaging/test_root_package.py` protects this rule.
 
-The root-package guard in `tests/code_scout/test_root_package.py` is a permanent
+The root-package guard in `tests/code_scout/packaging/test_root_package.py` is a permanent
 regression check: it must pass with `__init__.py` as the sole Python file in
 the root package.
 
@@ -88,7 +88,7 @@ The operations docs test checks workflow wording and command examples.
 Cross-check setup against test_doctor.py, impact against test_impact_report.py
 and test_verification_impact.py, and gates against test_verification_sessions.py
 and test_verification_execution.py under tests/code_scout. Factory's
-tests/ai_factory/test_assets.py checks packaged assets.
+tests/ai_factory/packaging/test_assets.py checks packaged assets.
 
 Manual routing checks for the proposed rewrites use the prompt pairs above.
 “Would removing this API break callers?” selects cli while “Who calls my staged
@@ -137,9 +137,9 @@ It reads Code Scout impact and verification services. Factory owns reviewer orch
 
 ## Experimental Review Scout profiles
 
-Shared modules live directly in `packages/scout-core/src/` with `index.py` as the public entry point. The relative link `src/scout_core` exposes the same files during development. Hatch maps the directory directly to `scout_core` in the wheel.
+Shared modules live directly in `src/scout_core/` with `index.py` as the public entry point.
 
-The private wheel includes packages/scout-core for shared configuration and
+The private wheel includes `scout_core` for shared configuration and
 chat transport. Legacy engine tables support fast.model, verify.root_model
 and verify.sub_model. Add `[profiles.audit]` with `target="verify.root_model"`
 to config.toml. Review defaults to offline evidence inspection. Explicit

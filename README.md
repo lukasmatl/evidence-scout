@@ -38,13 +38,23 @@ Run tests:
 uv run --locked pytest
 ```
 
-From the repository root, run the package suites individually when working on
-one package. Scout fixture data lives in `tests/code_scout/fixtures`; Factory
-fixture data lives in `tests/ai_factory/fixtures`.
+Run a whole CLI suite or narrow it to one feature by appending its folder name.
+Keep shared fixtures at the CLI level and put new tests in the feature folder
+for the behavior they exercise.
+
+| CLI suite | Example feature folders |
+| --- | --- |
+| `tests/code_scout` | `git`, `indexing`, `invariants`, `verification` |
+| `tests/ai_factory` | `planning`, `setup`, `lifecycle`, `skills` |
+| `tests/review_scout` | `evidence`, `analysis`, `model`, `profiles` |
+
+Each suite also has `cli/` for command behavior and `packaging/` for distribution checks.
 
 ```sh
 uv run --locked pytest tests/code_scout
 uv run --locked pytest tests/ai_factory
+uv run --locked pytest tests/review_scout
+uv run --locked pytest tests/code_scout/invariants
 ```
 
 ## Build and install both CLIs
@@ -527,7 +537,7 @@ The wheel also provides read-only `review-scout plan`, `review-scout context` an
 
 ## Experimental Review Scout profiles
 
-The private wheel includes packages/scout-core for shared configuration and
+The private wheel includes `scout_core` for shared configuration and
 chat transport. Legacy engine tables support fast.model, verify.root_model
 and verify.sub_model. Add `[profiles.audit]` with `target="verify.root_model"`
 to config.toml. Review defaults to offline evidence inspection. Explicit
@@ -556,8 +566,8 @@ From this directory with a populated uv cache and development environment, run i
 ```sh
 export HOME="$(mktemp -d)" CODE_SCOUT_HOME="$(mktemp -d)"
 export UV_CACHE_DIR=/private/tmp/sk020uv UV_OFFLINE=1 GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
-.venv/bin/python -m pytest -q tests/ai_factory/test_assets.py tests/ai_factory/test_install_skills.py
-.venv/bin/python -m pytest -q tests/test_factory_scout_wheel.py tests/review_scout/test_shared_wheel.py
+.venv/bin/python -m pytest -q tests/ai_factory/packaging/test_assets.py tests/ai_factory/skills/test_install_skills.py
+.venv/bin/python -m pytest -q tests/ai_factory/packaging/test_factory_scout_wheel.py tests/review_scout/packaging/test_shared_wheel.py
 ```
 
 Allow several minutes for local wheel builds. The shared wheel tests exercise Code Scout and Review Scout and repeat `factory equip install --scope project --workspace PATH --pack code_scout` in a temporary project. A local skill edit makes installation exit 2 and preserves the edit. These checks cover packaged workflows offline. Live model quality and remote Git operations remain outside their scope.

@@ -56,7 +56,7 @@ Replay supplies no independent certification. A citation establishes location.
 Use Code Scout session verification under its frozen policy for a new check.
 Review runs no gates, models or scans and grants no merge approval.
 
-From the package root run `.venv/bin/python -m pytest -q tests/review_scout/test_examples.py`
+From the package root run `.venv/bin/python -m pytest -q tests/review_scout/cli/test_examples.py`
 to generate disposable IDs and exercise these examples. The deliberately
 failing fixture checks process execution only.
 
@@ -64,21 +64,21 @@ failing fixture checks process execution only.
 
 Run these pytest references relative to `tests/review_scout/`.
 
-- T1 `test_excerpts.py::test_t1_and_delete`
-- T2 `test_join.py::test_join[T2]`
-- T3 `test_join.py::test_join[T3]`
-- T4 `test_selection.py::test_staged`
-- T5 `test_observations.py::test_t5`
-- T6 `test_observations.py::test_t6`
-- T7 `test_observations.py::test_t7`
-- T8 `test_claims.py::test_t8`
-- T9 `test_findings.py::test_t9`
-- T10 `test_observations.py::test_t10`
+- T1 `evidence/test_excerpts.py::test_t1_and_delete`
+- T2 `evidence/test_join.py::test_join[T2]`
+- T3 `evidence/test_join.py::test_join[T3]`
+- T4 `evidence/test_selection.py::test_staged`
+- T5 `analysis/test_observations.py::test_t5`
+- T6 `analysis/test_observations.py::test_t6`
+- T7 `analysis/test_observations.py::test_t7`
+- T8 `analysis/test_claims.py::test_t8`
+- T9 `analysis/test_findings.py::test_t9`
+- T10 `analysis/test_observations.py::test_t10`
 
 ## Experimental profile review
 
 The deterministic examples above describe the offline default. The private wheel
-shares configuration and chat transport through packages/scout-core. Existing
+shares configuration and chat transport through `scout_core`. Existing
 engine tables in $CODE_SCOUT_HOME/config.toml work without aliases. Built-ins
 fast, reasoning and sub select fast.model, verify.root_model and verify.sub_model
 respectively. An alias names one of those paths directly. For a disposable

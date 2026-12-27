@@ -423,7 +423,7 @@ pre-existing dirty state and receipt identities in the automated qualification.
 Run the qualification from the project root:
 
 ```sh
-UV_OFFLINE=1 uv run --locked pytest -s tests/code_scout/test_behavior_milestone.py
+UV_OFFLINE=1 uv run --locked pytest -s tests/code_scout/behavior/test_behavior_milestone.py
 ```
 
 It exercises the same public JSON command sequence in a shell and
@@ -487,7 +487,7 @@ manual promotion steps above. The default sample policy requires no HTTP server.
 Offline synthetic server controls (including the installed Scout CLI):
 
 ```sh
-UV_OFFLINE=1 uv run pytest tests/code_scout/test_behavior_http.py -q -s
+UV_OFFLINE=1 uv run pytest tests/code_scout/behavior/test_behavior_http.py -q -s
 ```
 
 ### Opt-in disposable SQLite observations
@@ -538,7 +538,7 @@ default installation need no database service.
 Run the offline synthetic mutation and installed CLI controls with:
 
 ```sh
-UV_OFFLINE=1 uv run pytest tests/code_scout/test_behavior_sqlite.py -q -s
+UV_OFFLINE=1 uv run pytest tests/code_scout/behavior/test_behavior_sqlite.py -q -s
 ```
 
 ### Opt-in browser workflow checkpoints
@@ -592,7 +592,7 @@ Playwright, Chromium or complete collection returns exit 2. Native verification
 retains the behavior report and the original checkpoint document by digest.
 
 Run the real Chromium controls after provisioning with
-`UV_OFFLINE=1 SCOUT_BROWSER_PYTHON=/tmp/scout-browser/bin/python uv run pytest tests/code_scout/test_behavior_browser.py -q -s`.
+`UV_OFFLINE=1 SCOUT_BROWSER_PYTHON=/tmp/scout-browser/bin/python uv run pytest tests/code_scout/behavior/test_behavior_browser.py -q -s`.
 
 ### Optional screenshot and layout evidence
 
@@ -650,12 +650,12 @@ export UV_OFFLINE=1
 uv sync --locked
 uv run --locked code-scout --help
 uv run --locked factory --help
-uv run --locked pytest tests/ai_factory/test_coexistence.py
-uv run pytest tests/code_scout/test_optional_workflow.py::test_base_only -qs
+uv run --locked pytest tests/ai_factory/packaging/test_coexistence.py
+uv run pytest tests/code_scout/behavior/test_optional_workflow.py::test_base_only -qs
 
 export SCOUT_BROWSER_PYTHON=/tmp/scout-browser/bin/python
-uv run pytest tests/code_scout/test_optional_workflow.py::test_optional_center \
-  tests/code_scout/test_behavior_visual.py -qs
+uv run pytest tests/code_scout/behavior/test_optional_workflow.py::test_optional_center \
+  tests/code_scout/behavior/test_behavior_visual.py -qs
 uv run pytest
 uv run ruff check src tests
 ```

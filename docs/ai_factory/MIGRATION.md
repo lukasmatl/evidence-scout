@@ -1,5 +1,11 @@
 # Migration manifest
 
+The inventories and retention decisions below describe the migration at the time.
+Commit `5ab4e1d` preserves the replay scripts, runtime metadata, US-024 inventory
+and qualification captures. Only the five JSON files used by regression tests
+remain in `tests/ai_factory/fixtures/baseline/`. Removing the migration files
+does not change the recorded cutover decision.
+
 ## Source identity and destination
 
 - Scout archive: `Evidence-Scout-Research/repos/evidence-scout`, verified
@@ -122,15 +128,7 @@ No production approval authority or provider dispatch was established.
 
 ### Lifecycle replay
 
-From the repository root, with the retained Node distribution and an
-independently installed Python Factory available, use absolute paths:
-
-```sh
-python3 tests/ai_factory/fixtures/baseline/replay.py OLD_DIST NODE /tmp/ts-qualification --qualify
-python3 tests/ai_factory/fixtures/baseline/replay.py OLD_DIST NODE /tmp/py-qualification \
-  --python-factory PYTHON_ENV/bin/factory --qualify
-python3 tests/ai_factory/fixtures/baseline/compare_lifecycle.py /tmp/ts-qualification /tmp/py-qualification
-```
+The replay commands and their inputs are archived in commit `5ab4e1d`.
 
 The December 23 replay used Node 24.17.0, `@factory/cli` 0.1.0 and the
 disposable Python 3.12.13 wheel environment (`ai-factory` 0.1.0).
@@ -142,7 +140,7 @@ The installed wheel verified all 232 Factory asset pins. The release-check
 returned exit 2 for unresolved Factory-authored redistribution rights.
 The member development environment replay produced the same contract gaps.
 Raw command streams, normalized contracts, file byte/mode images and the
-comparison report are retained under `tests/ai_factory/fixtures/qualification/`.
+comparison report were archived in commit `5ab4e1d`.
 The runtime.json in each capture identifies the retained Node reference;
 the Python run used its own executable and module helpers. The prior
 TypeScript distribution was copied and checked for external links. Its
@@ -205,7 +203,7 @@ TypeScript executable by restoring the Node-only PATH. Both help invocations
 succeeded. The legacy status probe returned 5 with missing ownership,
 conflicted equip and skill-collision diagnostics. After reselecting Python,
 its status probe returned 5 with `update-recovery-required`. Both exact
-status streams and selected executable paths are in `python/cutover.json`
+status streams and selected executable paths were recorded in `python/cutover.json`
 under the qualification fixtures. A snapshot
 of the entire workspace, including private receipts, remained byte- and
 mode-identical across the switch. Recovery subsequently used the original
@@ -406,7 +404,7 @@ legacy distribution is a cleanup target in this story.
 
 ### Comparison baseline
 
-The tab-separated `tests/ai_factory/fixtures/baseline/us024-inventory.tsv` records
+The archived `us024-inventory.tsv` records
 source, test and distribution inventory with each path, byte length and
 SHA-256. The source rows include all 274 tracked files and new Factory
 files present at the start of this story, excluding caches, the inventory
@@ -953,7 +951,7 @@ canonical module for new imports and patch targets.
   asset verifier remains `python -m ai_factory.asset_store` (including
   `--release-check`). `python -m ai_factory.skills.skill_tools` is the
   canonical helper invocation for README examples and subprocess tests.
-- `tests/ai_factory/fixtures/baseline/replay.py` now generates invocations of
+- The archived `replay.py` generated invocations of
   `ai_factory.skills.skill_tools` for the Python runtime; the TypeScript
   reference branch retains its original entry point. The legacy
   `python -m ai_factory.skill_tools` entry point is exercised alongside the

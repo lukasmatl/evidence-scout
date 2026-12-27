@@ -1,6 +1,6 @@
 import pytest
 
-from tests.ai_factory.test_coexistence import combined_wheel
+from tests.ai_factory.packaging.test_coexistence import combined_wheel
 
 
 @pytest.fixture(scope="session")
