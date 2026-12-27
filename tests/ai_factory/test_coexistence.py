@@ -389,7 +389,7 @@ def test_combined_wheel(tmp_path):
     with zipfile.ZipFile(wheel) as archive:
         sources = {
             file.relative_to(checkout / "src").as_posix(): file
-            for package in ("ai_factory", "code_scout")
+            for package in ("ai_factory", "code_scout", "review_scout")
             for file in (checkout / "src" / package).rglob("*")
             if file.is_file()
             and "assets" not in file.relative_to(checkout / "src").parts
@@ -418,6 +418,7 @@ def test_combined_wheel(tmp_path):
     assert packages["code-scout"]["entry_points"] == {
         "code-scout": "code_scout.commands.cli:app",
         "factory": "ai_factory.commands.cli:main",
+        "review-scout": "review_scout.commands.cli:main",
     }
     locked = {
         row["name"]: row["version"]

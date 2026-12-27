@@ -498,3 +498,18 @@ or remove that directory, run `code-scout init --workspace .`, review the new
 fresh `.code-scout/code-scout.db`. Do not copy the retired database into the new
 state directory; rescanning also prevents legacy-branded metadata from carrying
 forward into newly persisted artifacts.
+
+### Review Scout rules
+
+Supply a workspace-local regular UTF-8 JSON file (maximum 64 KiB, .json suffix, no symlinks).
+
+```json
+{"schema":"review-rules/1","rules":[{"id":"api","revision":"1","axis":"spec","globs":["src/**/*.ts"],"language":"typescript","criteria":["C1"],"skills":["factory-review"]}]}
+```
+
+Use unique rule IDs and one axis per rule (spec or standards). Skills are caller-selected inert strings and may form an empty array. Omit language for any path. TypeScript covers .ts, .tsx, .mts and .cts. Each rename side matches independently against the entire case-sensitive repository path. A star matches within one component and ** spans zero or more components. Other allowed characters are letters, digits, underscore, space, @, plus, hyphen and dot with slash separators. All matches are guidance because this resolver has no trusted policy binding. Pass the returned digest as rules in scope inputs. Rule order and JSON formatting are immaterial. Array order within a rule is significant.
+
+## Review Scout
+
+The wheel also provides read-only `review-scout plan`, `review-scout context` and
+`review-scout review`. Follow the [local agent walkthrough](docs/review-scout.md).

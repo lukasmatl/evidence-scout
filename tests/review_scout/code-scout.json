@@ -1,0 +1,91 @@
+{
+  "help": "code-scout keeps local-first architecture memory close to your workspace.\n\nUsage: code-scout -q QUERY [--engine NAME] [--workspace PATH] [--timeout-seconds SECONDS] [--max-turns COUNT] [--format text|json]\n       code-scout [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  -q, --query TEXT   Workspace question. [required]\n  --engine NAME      Registered exploration engine. [default: fast]\n  --workspace PATH   Workspace to query. [default: .]\n  --timeout-seconds SECONDS\n                     Maximum request duration. Overrides the\n                     configured model target timeout. [default: 300, configurable]\n  --max-turns COUNT  Override configured turn budget for this request.\n  --format text|json\n  -h, --help         Show this message and exit.\n  --version          Show the code-scout version and exit.\n\nCommands:\n  behavior diff           Inspect historical behavioral differences and current applicability.\n  behavior compare        Compare reviewed behavioral observations.\n  behavior capture        Stage an immutable behavioral baseline proposal.\n  change session finish   Record a final aggregate completion receipt for one verified session run.\n  change finish           Record a historical completion receipt for one verified task run.\n  change verify           Run frozen gates for one active task attempt.\n  change show             Show historical task evidence and current applicability.\n  change evidence         Validate and show immutable verification run evidence.\n  change begin            Capture the actual current workspace as a task attempt baseline.\n  change abandon          Close an active task attempt without rolling back workspace files.\n  change session begin    Freeze explicitly selected repositories into a verification session.\n  change session verify   Run frozen gates for the final workspace.\n  change session show     Show session lifecycle and historical run applicability.\n  config init             Create the global code-scout model configuration.\n  config path             Print the global code-scout configuration path.\n  config show             Show global model routing with secrets redacted.\n  config validate         Validate global model routing and referenced secrets.\n  init                    Initialize code-scout memory scaffolding for this workspace.\n  scan                    Scan workspace signals into local architecture memory.\n  status                  Report whether indexed evidence matches the workspace.\n  doctor                  Diagnose local configuration and dependency readiness.\n  impact                  Report cited impact for staged or branch changes.\n  changes                 List recent change events or compare retained snapshots.\n  snapshot create         Checkpoint the current committed index state.\n  snapshot list           List retained historical snapshots.\n  snapshot show           Show retained metadata and bounded snapshot detail.\n  evidence show           Print retained source text for a source revision.\n  graph inspect           Print graph counts and quality finding totals.\n  watch                   Watch workspace changes and plan incremental extraction.\n",
+  "response": {
+    "changes": {
+      "added": [],
+      "counts": {
+        "added": 0,
+        "deleted": 0,
+        "modified": 0,
+        "unreadable": 0
+      },
+      "deleted": [],
+      "modified": [],
+      "unreadable": []
+    },
+    "coverage": {
+      "extractors": {
+        "disabled": [
+          "tree_sitter",
+          "lsp",
+          "graphify",
+          "adr",
+          "docs",
+          "infra",
+          "openapi",
+          "asyncapi",
+          "package_metadata",
+          "symbol_extraction"
+        ],
+        "enabled": [],
+        "observed_evidence": {
+          "by_extractor": {},
+          "total_facts": 0
+        },
+        "states": []
+      },
+      "file_discovery": {
+        "file_count": 0,
+        "languages": [],
+        "meaning": "No indexed discovery evidence is available.",
+        "state": "unknown",
+        "unknown_language_file_count": 0
+      },
+      "gaps": [],
+      "grammar_support": [],
+      "relationship_extraction": {
+        "meaning": "No indexed relationship evidence is available.",
+        "relationship_count": 0,
+        "state": "unknown"
+      },
+      "scan_scope": {
+        "metadata": "unavailable",
+        "selected_extractors": [],
+        "selection": null,
+        "selection_type": null,
+        "state": "unknown"
+      },
+      "symbol_extraction": {
+        "meaning": "No indexed symbol evidence is available.",
+        "state": "unknown",
+        "symbol_count": 0
+      }
+    },
+    "freshness": {
+      "coverage": "unknown",
+      "coverage_reasons": [
+        {
+          "code": "index_missing",
+          "message": "Workspace index state is missing."
+        }
+      ],
+      "state": "unknown"
+    },
+    "index": {
+      "database_path": "<tmp>/workspace/.code-scout/code-scout.db",
+      "latest_scan_at": null,
+      "schema_version": null,
+      "state": "missing"
+    },
+    "recommendations": [
+      "code-scout init --workspace <tmp>/workspace"
+    ],
+    "schema_version": "1",
+    "workspace": {
+      "id": null,
+      "name": null,
+      "repositories": [],
+      "root_path": "<tmp>/workspace"
+    }
+  }
+}

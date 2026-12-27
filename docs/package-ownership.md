@@ -128,3 +128,9 @@ the evidence available to the stated request.
 | Which check would locate checkout callers next? | recommend-collection → after static discovery propose `rg -nF checkout app.py` and stop. A call expression would identify a caller, an import alone would leave the question open. | Find checkout in app.py now → direct rg |
 | Can we change the checkout return value to 2? | preflight → Not ready until the owner specifies whether callers require the old value. app.py:2 discards it. | Is the checkout index current? → workspace-readiness |
 | Rank checkout test debt across this fixture | codebase-health-audit → record zero test files in the two-file inventory and no declared validation command. Rank the coverage gap first and leave runtime behavior unobserved. | Can we start the checkout patch? → preflight |
+
+## Review Scout
+
+[review_scout](review-scout.md) owns commands (CLI and envelopes), planning
+(selection, grouping, rules and excerpts) and findings (observations and citations).
+It reads Code Scout impact and verification services. Factory owns reviewer orchestration.
