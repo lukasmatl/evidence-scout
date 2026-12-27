@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Scout Recommend Collection"
+  short_description: "Code Scout Recommend Collection for standalone repositories"
+  default_prompt: "Use $code-scout-recommend-collection to assess the supplied repository evidence."

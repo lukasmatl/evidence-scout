@@ -1,0 +1,797 @@
+{
+  "help": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Usage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n",
+    "stderr": ""
+  },
+  "version": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--version"
+    ],
+    "exit": 64,
+    "stdout": "",
+    "stderr": "invalid-invocation\nInvalid command, scope or options. \nUsage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n"
+  },
+  "help-assess": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "assess",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Inspect repository capabilities and gaps\n\nUsage: factory assess\n  [--json]\n  [--workspace <path>]\n  [--repo <repo>]...\n  [--exclude <exclude>]...\n",
+    "stderr": ""
+  },
+  "help-design-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "design",
+      "plan",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Preview Command Center options and file changes\n\nUsage: factory design plan\n  [--json]\n  [--workspace <path>]\n  --assessment <assessment>\n  --mapping <mapping>\n  --selection <selection>\n  [--saved <saved>]\n  [--catalog]\n",
+    "stderr": ""
+  },
+  "help-init-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "init",
+      "plan",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Preview files for a new Command Center\n\nUsage: factory init plan\n  [--json]\n  [--workspace <path>]\n  --destination <destination>\n  --assessment <assessment>\n  --mapping <mapping>\n  --design <design>\n\nUse a completed, reviewed design plan with its matching assessment and mapping.\n--template <id> is accepted in place of --assessment for compatibility and returns reviewed-design-required (exit 3).\n",
+    "stderr": ""
+  },
+  "help-init-apply": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "init",
+      "apply",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Publish an approved Command Center\n\nUsage: factory init apply\n  [--json]\n  --plan <plan>\n  --approval <approval>\n",
+    "stderr": ""
+  },
+  "help-init-recover": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "init",
+      "recover",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Resume interrupted publication\n\nUsage: factory init recover\n  [--json]\n  --run-id <run-id>\n  --plan <plan>\n  --approval <approval>\n",
+    "stderr": ""
+  },
+  "help-equip-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "equip",
+      "plan",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Preview agents, skills and prerequisites\n\nUsage: factory equip plan\n  [--json]\n  --workspace <path>\n  --profile <profile> | --from-selection\n",
+    "stderr": ""
+  },
+  "help-equip-apply": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "equip",
+      "apply",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Install approved skills\n\nUsage: factory equip apply\n  [--json]\n  --workspace <path>\n  --plan <plan>\n  --approval <approval>\n",
+    "stderr": ""
+  },
+  "help-equip-recover": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "equip",
+      "recover",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Recover an interrupted installation\n\nUsage: factory equip recover\n  [--json]\n  --workspace <path>\n  --run-id <run-id>\n  --plan <plan>\n  --approval <approval>\n",
+    "stderr": ""
+  },
+  "help-equip-reverse": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "equip",
+      "reverse",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Reverse an approved installation\n\nUsage: factory equip reverse\n  [--json]\n  --workspace <path>\n  --run-id <run-id>\n  --plan <plan>\n  --approval <approval>\n",
+    "stderr": ""
+  },
+  "help-status": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "status",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Inspect ownership, drift and incomplete operations\n\nUsage: factory status\n  [--json]\n  --workspace <path>\n",
+    "stderr": ""
+  },
+  "help-doctor": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "doctor",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Validate a Command Center offline\n\nUsage: factory doctor\n  [--json]\n  --workspace <path>\n  --offline\n",
+    "stderr": ""
+  },
+  "help-update": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "update",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Usage: factory update --workspace <path> [--json] (--plan --bundle <file> | (--apply <plan> | --resume <run-id>) --approval <approval>)\n",
+    "stderr": ""
+  },
+  "help-remove": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "remove",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Usage: factory remove <skill> --workspace <path> [--json] (--plan | (--apply <plan> | --resume <run-id>) --approval <approval>)\n",
+    "stderr": ""
+  },
+  "help-rollback": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "rollback",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Usage: factory rollback <run-id> --workspace <path> [--json] (--plan | (--apply <plan> | --resume <run-id>) --approval <approval>)\n",
+    "stderr": ""
+  },
+  "help-scout-require": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "scout",
+      "require",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Check the executable prerequisite for a required Scout operation\n\nUsage: factory scout require\n  [--json]\n  --operation <operation>\n",
+    "stderr": ""
+  },
+  "help-archify-require": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "archify",
+      "require",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Check the executable prerequisite for a requested Archify operation\n\nUsage: factory archify require\n  [--json]\n  --operation <operation>\n",
+    "stderr": ""
+  },
+  "help-dependency-cruiser-require": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "dependency-cruiser",
+      "require",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Check the installed dependency-cruiser version\n\nUsage: factory dependency-cruiser require\n  [--json]\n",
+    "stderr": ""
+  },
+  "help-architecture-generate": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "generate",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Generate a validated architecture model and source map\n\nUsage: factory architecture generate\n  [--json]\n  [--workspace <path>]\n  [--out <out>]\n\nDefaults to the current directory and .factory/architecture within the workspace.\nOutput must be a new directory within the workspace. Relative output paths are workspace-relative.\n",
+    "stderr": ""
+  },
+  "help-architecture-diagnose": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "diagnose",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Report source-linked architecture findings\n\nUsage: factory architecture diagnose\n  [--json]\n  [--workspace <path>]\n\nDefaults to the current workspace. Uses Archify built-in TypeScript rules. Use architecture check for explicit dependency-cruiser rules.\nExit 0: no error or warning findings. Exit 4: policy violations. Exit 2: unavailable tooling or invalid results.\n",
+    "stderr": ""
+  },
+  "help-architecture-render": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "render",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Render a standalone HTML or SVG architecture diagram\n\nUsage: factory architecture render\n  [--json]\n  [--workspace <path>]\n  --format <format>\n  [--input <input>]\n  [--out <out>]\n\nUse --format html or --format svg. Default input is .factory/architecture/architecture.json.\nDefault output is .factory/architecture/architecture.html or .factory/architecture/architecture.svg (light theme).\nPaths are workspace-relative or scoped absolute paths. Output must be a new file.\n",
+    "stderr": ""
+  },
+  "help-architecture-check": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "check",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Check scoped dependencies against named forbidden rules using dependency-cruiser\n\nUsage: factory architecture check\n  [--json]\n  [--workspace <path>]\n  --rules <rules>\n\nUse a workspace-relative or scoped absolute JSON policy. Defaults to the current workspace. Requires dependency-cruiser 18.9.1. Creates no files.\nExit 0: clean or warning-only. Exit 4: error violations. Exit 2: invalid policy, unavailable tooling or invalid evidence.\n",
+    "stderr": ""
+  },
+  "help-architecture-dependencies": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "dependencies",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Export scoped dependency graph source using dependency-cruiser\n\nUsage: factory architecture dependencies\n  [--json]\n  [--workspace <path>]\n  [--format <format>]\n  [--out <out>]\n\nUse --format mermaid|dot|d2|json (default mermaid). Defaults to the current workspace. Requires dependency-cruiser 18.9.1.\nDefault output is .factory/architecture/dependencies.mmd, .dot, .d2 or .json respectively.\nOutput must be a new workspace-relative or scoped absolute file. --json prints command status.\nExit 0: published. Exit 2: unavailable tooling, invalid scope or output, or publication failure.\n",
+    "stderr": ""
+  },
+  "help-architecture-diff": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "architecture",
+      "diff",
+      "--help"
+    ],
+    "exit": 0,
+    "stdout": "Compare two saved architecture models\n\nUsage: factory architecture diff\n  [--json]\n  [--workspace <path>]\n  --base <base>\n  --head <head>\n  [--out <out>]\n\nDefault output is .factory/architecture/diff.html with a companion diff.receipt.json.\nPaths are workspace-relative or scoped absolute paths. Both output files must be new.\n",
+    "stderr": ""
+  },
+  "unknown-command": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "unknown"
+    ],
+    "exit": 64,
+    "stdout": "{\"schemaVersion\":1,\"command\":null,\"phase\":\"parse\",\"status\":\"invalid-invocation\",\"exitCode\":64,\"diagnostics\":[{\"exitCode\":64,\"code\":\"invalid-invocation\",\"message\":\"Invalid command, scope or options.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "unknown-option": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "assess",
+      "--bogus"
+    ],
+    "exit": 64,
+    "stdout": "{\"schemaVersion\":1,\"command\":null,\"phase\":\"parse\",\"status\":\"invalid-invocation\",\"exitCode\":64,\"diagnostics\":[{\"exitCode\":64,\"code\":\"invalid-invocation\",\"message\":\"Invalid command, scope or options.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "terminal-invalid": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "unknown"
+    ],
+    "exit": 64,
+    "stdout": "",
+    "stderr": "invalid-invocation\nInvalid command, scope or options. \nUsage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n"
+  },
+  "missing-flag": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "apply"
+    ],
+    "exit": 64,
+    "stdout": "{\"schemaVersion\":1,\"command\":null,\"phase\":\"parse\",\"status\":\"invalid-invocation\",\"exitCode\":64,\"diagnostics\":[{\"exitCode\":64,\"code\":\"invalid-invocation\",\"message\":\"Invalid command, scope or options.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "missing-scout": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "scout",
+      "require",
+      "--operation",
+      "factory-story"
+    ],
+    "exit": 2,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"scout require\",\"phase\":\"require\",\"status\":\"rejected\",\"exitCode\":2,\"diagnostics\":[{\"exitCode\":2,\"code\":\"CODE_SCOUT_REQUIRED\",\"message\":\"Code Scout is required for factory-story. Install code-scout and make it executable on PATH.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "missing-archify": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "archify",
+      "require",
+      "--operation",
+      "generate"
+    ],
+    "exit": 2,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"archify require\",\"phase\":\"require\",\"status\":\"rejected\",\"exitCode\":2,\"diagnostics\":[{\"exitCode\":2,\"code\":\"ARCHIFY_REQUIRED\",\"message\":\"Archify is required for generate. Install Archify 3.3.5 using docs/guides/archify.md and make archify executable on PATH.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "missing-dependency-cruiser": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "dependency-cruiser",
+      "require"
+    ],
+    "exit": 2,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"dependency-cruiser require\",\"phase\":\"require\",\"status\":\"rejected\",\"exitCode\":2,\"diagnostics\":[{\"exitCode\":2,\"code\":\"DEPENDENCY_CRUISER_REQUIRED\",\"message\":\"dependency-cruiser is required for version. Install dependency-cruiser 18.9.1 using docs/guides/dependency-cruiser.md and make depcruise executable on PATH.\"}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "helper-usage": {
+    "entry": "packages/core/dist/skill-tools.js",
+    "argv": [
+      "usage"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Usage: node packages/core/dist/skill-tools.js <validate-artifact|export-tickets|assess-verification|require-code-scout>\n"
+  },
+  "helper-require-code-scout": {
+    "entry": "packages/core/dist/skill-tools.js",
+    "argv": [
+      "require-code-scout",
+      "factory-story"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "CODE_SCOUT_REQUIRED: Code Scout is required for factory-story. Install code-scout and make it executable on PATH.\n"
+  },
+  "helper-validate-artifact": {
+    "entry": "packages/core/dist/skill-tools.js",
+    "argv": [
+      "validate-artifact",
+      "missing.json"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "ENOENT: no such file or directory, lstat '/private/var/folders/mm/nyzd_xzn4kl3x553dszsy8pr0000gn/T/factory-baseline-mepi48kw/workspace/missing.json'\n"
+  },
+  "helper-export-tickets": {
+    "entry": "packages/core/dist/skill-tools.js",
+    "argv": [
+      "export-tickets",
+      "missing.json"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "ENOENT: no such file or directory, lstat '/private/var/folders/mm/nyzd_xzn4kl3x553dszsy8pr0000gn/T/factory-baseline-mepi48kw/workspace/missing.json'\n"
+  },
+  "helper-assess-verification": {
+    "entry": "packages/core/dist/skill-tools.js",
+    "argv": [
+      "assess-verification"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Expected workspace, story, packet, map-digest and capture\n"
+  },
+  "assess": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "assess",
+      "--workspace",
+      ".",
+      "--repo",
+      "checkout"
+    ],
+    "exit": 1,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"assess\",\"phase\":\"plan\",\"status\":\"degraded\",\"exitCode\":1,\"diagnostics\":[{\"exitCode\":1,\"code\":\"scout-coverage-unavailable\",\"message\":\"No qualified Scout evidence is available. Coverage is limited to bounded file inspection.\"}],\"writeSet\":[],\"assessment\":{\"repositories\":[{\"id\":\"repo-1\",\"findings\":[{\"sourcePath\":\"package.json\",\"code\":\"test-script-declared\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the declared script, lifecycle hooks and prerequisites.\",\"unknowns\":[\"Script behavior and check outcome are unverified.\"],\"priority\":1},{\"sourcePath\":\"package.json\",\"code\":\"dev-script-declared\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the declared script, lifecycle hooks and prerequisites.\",\"unknowns\":[\"Script behavior and check outcome are unverified.\"],\"priority\":1},{\"sourcePath\":\"package.json\",\"code\":\"package-manifest\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review dependency and package manager declarations.\",\"unknowns\":[\"Dependency installation and test outcomes are unknown.\"],\"priority\":2,\"sha256\":\"8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986\"},{\"sourcePath\":\"tsconfig.json\",\"code\":\"typescript-config\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the compiler settings for the first check.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"},{\"sourcePath\":\"package-lock.json\",\"code\":\"dependency-lock\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the lockfile and approve dependency setup.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"2086223f909ecaf4b063cfc7e8187ab73e8e8a24ec7029d54e0403dee55a3265\"},{\"sourcePath\":\"README.md\",\"code\":\"instructions\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review documented setup and check prerequisites.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"e29f8d3121668af7d05c0beb76c6b1aecde29c610065e24243b4a7dbca19929a\"},{\"sourcePath\":\".git\",\"code\":\"git-state-unknown\",\"confidence\":\"unknown\",\"affectedAction\":\"onboard\",\"recommendedFix\":\"Review checkout state before planning changes.\",\"unknowns\":[\"Dirty state was not probed.\"],\"priority\":2}],\"execution\":\"disabled\",\"verification\":\"unverified\",\"scope\":{\"pathBinding\":\"10e2105400dbafa3724ce09ebf79bf78db155482f80d2dd81f0e7ebdaa699cd4\",\"directory\":[16777233,437845495],\"exclusions\":[]},\"signals\":[{\"id\":\"api-assertion\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"browser-assertion\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"ci-definition\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dependency-lock\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package-lock.json\",\"selector\":\"dependency-lock\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"2086223f909ecaf4b063cfc7e8187ab73e8e8a24ec7029d54e0403dee55a3265\"}],\"verification\":\"static\",\"basis\":\"configured\"},{\"id\":\"dev-script-declared\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"dev-script-declared\",\"observation\":\"Script behavior and check outcome are unverified.\"}],\"verification\":\"static\",\"basis\":\"declared\"},{\"id\":\"dotnet-project\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dotnet-sdk-config\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"instructions\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"README.md\",\"selector\":\"instructions\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"e29f8d3121668af7d05c0beb76c6b1aecde29c610065e24243b4a7dbca19929a\"}],\"verification\":\"static\",\"basis\":\"observed\"},{\"id\":\"lint-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"package-manifest\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"package-manifest\",\"observation\":\"Dependency installation and test outcomes are unknown.\",\"sha256\":\"8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986\"}],\"verification\":\"static\",\"basis\":\"observed\"},{\"id\":\"runtime-config\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"script-source\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"start-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"test-script-declared\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"test-script-declared\",\"observation\":\"Script behavior and check outcome are unverified.\"}],\"verification\":\"static\",\"basis\":\"declared\"},{\"id\":\"typecheck-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"typescript-config\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"tsconfig.json\",\"selector\":\"typescript-config\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"}],\"verification\":\"static\",\"basis\":\"configured\"}]}],\"scoutCoverage\":\"unavailable\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  },
+  "missing-evidence": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "design",
+      "plan",
+      "--assessment",
+      "missing.json",
+      "--mapping",
+      "mapping.json",
+      "--selection",
+      "selection.json"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"design plan\",\"phase\":\"plan\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"code\":\"missing-design-input\",\"message\":\"Provide the local assessment document.\",\"exitCode\":3}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "malformed-evidence": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "design",
+      "plan",
+      "--assessment",
+      "malformed.json",
+      "--mapping",
+      "mapping.json",
+      "--selection",
+      "selection.json"
+    ],
+    "exit": 2,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"design plan\",\"phase\":\"plan\",\"status\":\"rejected\",\"exitCode\":2,\"diagnostics\":[{\"code\":\"invalid-json\",\"message\":\"Use valid JSON in the assessment document.\",\"exitCode\":2}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "design": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "design",
+      "plan",
+      "--assessment",
+      "assessment.json",
+      "--mapping",
+      "mapping.json",
+      "--selection",
+      "selection.json"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"design plan\",\"phase\":\"plan\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"design\":{\"version\":1,\"catalog\":{\"version\":1,\"sha256\":\"992ee0d61c1fe4e5f84048e8791f8bc07642bca277d85167f91108ea8d99ef12\",\"path\":\"assets/skills/factory/command-center-design/references/options.md\"},\"inputs\":{\"assessment\":\"b3698714a6107530b84714ad49a55854829d1784daea9b708823d0acc5f35f5e\",\"mapping\":\"98a9e55af39a46897696c10476956db6d327deeea3b4d570eb9e8d1008eb08c6\",\"selection\":\"2cbfbca06318931420a4459b37d7fed9cc4b9aac3f70f71efb19af9d85b291a9\",\"scope\":{\"web\":\"058e6d3e0c25aa818794847960aea819651190c64faf5557f3aff3dd543adf6c\"},\"saved\":null},\"core\":{\"workspaceId\":\"fixture\",\"repositoryIds\":[\"web\"],\"execution\":\"disabled\",\"ofsSchemaVersion\":\"0.1\",\"requiredFiles\":[\"design.json\",\"workspace.json\",\"ownership.json\",\"factory.yaml\",\"governance/gates.json\"],\"requiredStructure\":[\"OFS blueprint\",\"Worker and stage references\"]},\"deliveryGates\":{\"version\":1,\"execution\":\"disabled\",\"approval\":\"owner-required\",\"checks\":[{\"id\":\"web/api\",\"repository\":\"web\",\"approval\":\"owner-required\",\"status\":\"blocked\",\"reference\":{\"repository\":\"web\",\"path\":\"GUIDE.md\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"}},{\"id\":\"web/unit\",\"repository\":\"web\",\"approval\":\"owner-required\",\"status\":\"draft\",\"runbook\":\"repositories/web/verification/unit.md\"}],\"requiredCoverage\":[{\"repository\":\"web\",\"criterion\":\"behavior\",\"taskId\":\"web/first-change\",\"checkIds\":[\"web/api\",\"web/unit\"],\"status\":\"unqualified\"}]},\"planningOnly\":true,\"writeAccess\":\"none\",\"toolQualification\":\"unqualified\",\"phase2Gates\":\"protected\",\"phase3Dispatch\":\"disabled\",\"repositories\":[{\"id\":\"web\",\"preset\":\"custom\",\"settings\":{},\"recommendedPreset\":\"lean\",\"recommended\":[{\"id\":\"quickstart\",\"why\":\"Setup spans several commands or services\",\"prerequisites\":\"Confirmed setup and cleanup steps\",\"maintenance\":\"Refresh when setup changes\",\"files\":[],\"requires\":[],\"action\":\"reuse\",\"ownerChoice\":false,\"evidence\":{\"sourcePath\":\"README.md\",\"confidence\":\"high\"}},{\"id\":\"agent-guide\",\"why\":\"Agent needs project-specific navigation\",\"prerequisites\":\"Known project entry points\",\"maintenance\":\"Update when entry points move\",\"files\":[],\"requires\":[],\"action\":\"reuse\",\"ownerChoice\":false,\"evidence\":{\"sourcePath\":\"README.md\",\"confidence\":\"high\"}}],\"choices\":[{\"id\":\"api\",\"action\":\"reuse\",\"files\":[],\"requires\":[],\"reference\":{\"repository\":\"web\",\"path\":\"GUIDE.md\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"},\"unmetPrerequisites\":[\"Endpoint contracts and representative assertions\"]},{\"id\":\"architecture\",\"action\":\"include\",\"files\":[\"repositories/web/knowledge/architecture.md\"],\"requires\":[],\"unmetPrerequisites\":[\"Evidence of component boundaries\"]},{\"id\":\"browser\",\"action\":\"exclude\",\"files\":[],\"requires\":[]},{\"id\":\"tasks\",\"action\":\"include\",\"files\":[\"repositories/web/backlog/tasks.json\"],\"requires\":[],\"unmetPrerequisites\":[\"Owner-defined scope and outcomes\"]},{\"id\":\"unit\",\"action\":\"include\",\"files\":[\"repositories/web/verification/unit.md\"],\"requires\":[],\"unmetPrerequisites\":[\"Supported runner and representative unit cases\"]}],\"references\":[{\"option\":\"api\",\"repository\":\"web\",\"path\":\"GUIDE.md\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"}],\"coverageLost\":[\"browser coverage is omitted. Work requiring that method is ineligible. Required verification gates still apply.\"],\"verification\":\"unqualified\",\"browserReadiness\":\"unqualified\",\"presetComparison\":{\"starting\":[],\"added\":[\"api\",\"architecture\",\"tasks\",\"unit\"],\"omitted\":[]}}],\"selection\":{\"version\":1,\"repositories\":[{\"id\":\"web\",\"preset\":\"custom\",\"settings\":{},\"include\":[\"architecture\",\"tasks\",\"unit\"],\"reuse\":{\"api\":\"GUIDE.md#setup\"},\"exclude\":[\"browser\"],\"defer\":{}}]},\"unchangedReferences\":[],\"sharedFileDisagreements\":[],\"fileDiff\":[{\"action\":\"create\",\"path\":\"repositories/web/backlog/tasks.json\",\"content\":\"{\\\"tasks\\\":[{\\\"acceptanceCriteria\\\":[{\\\"expected\\\":\\\"The approved assertion fails on the broken candidate and passes after the fix. Record the relevant suite outcome.\\\",\\\"id\\\":\\\"behavior\\\"}],\\\"checkIds\\\":[\\\"web/api\\\",\\\"web/unit\\\"],\\\"dependsOn\\\":[],\\\"id\\\":\\\"web/first-change\\\",\\\"requirement\\\":\\\"Demonstrate an owner-approved behavior on a scoped change.\\\",\\\"scope\\\":[\\\"web\\\"],\\\"status\\\":\\\"draft\\\"}],\\\"version\\\":1}\\n\",\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},{\"action\":\"create\",\"path\":\"repositories/web/knowledge/architecture.md\",\"content\":\"## architecture\\n\\nSeveral packages or unclear boundaries.\\nPrerequisites: Evidence of component boundaries.\\nStatus: planning only. Execution is disabled.\\n\",\"sha256\":\"dfd222de2adbc22a231eda885b46df98bd3cdf91146a4c3097b52e059a0d472b\"},{\"action\":\"create\",\"path\":\"repositories/web/verification/unit.md\",\"content\":\"## unit\\n\\nPure logic or existing unit suite.\\nPrerequisites: Supported runner and representative unit cases.\\n\\nCheck ID: `web/unit`\\nWorking directory: logical checkout `web` in a disposable copy\\nInvocation: `npm run test`\\nPrerequisites: Owner approval of the command, lifecycle hooks and target assertion. Use the\\nrepository's supported Node and npm versions and provision dependencies from package-lock.json.\\nTimeout: 300 seconds (draft budget for owner review)\\nExpected observations: Identify the approved failing assertion on the broken candidate and its\\npassing result after the fix. Record the relevant suite result and exact candidate revisions.\\nCleanup: Stop processes started by the check and discard the disposable copy after recording\\nthe reviewed summary.\\n\\nStatus: planning only. Execution is disabled.\\n\",\"sha256\":\"1aa49ae5ca3f61e46061d5561a61dc5e3493144bdef6d5256cca1009b4b92117\"}]},\"selectionMethods\":{\"investigationSkill\":\"assets/skills/factory/command-center-design/SKILL.md\",\"manualCatalog\":\"assets/skills/factory/command-center-design/references/options.md\"}}\n",
+    "stderr": ""
+  },
+  "init-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "plan",
+      "--workspace",
+      ".",
+      "--destination",
+      "center",
+      "--assessment",
+      "assessment.json",
+      "--mapping",
+      "mapping.json",
+      "--design",
+      "design.json"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"init plan\",\"phase\":\"plan\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"plan\":{\"version\":1,\"workspaceId\":\"fixture\",\"destination\":\"center\",\"execution\":\"disabled\",\"workspace\":{\"pathSha256\":\"4cc8e3db6521c16450ec05beecfca9d7282beb705535074ace4ec8af50fd47f5\",\"directory\":[16777233,437845486]},\"git\":{\"directories\":[\".git/objects\",\".git/refs\"],\"files\":[{\"path\":\".git/HEAD\",\"action\":\"create\",\"content\":\"ref: refs/heads/main\\n\",\"sha256\":\"28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80\"},{\"path\":\".git/config\",\"action\":\"create\",\"content\":\"[core]\\n\\trepositoryformatversion = 0\\n\\tbare = false\\n\",\"sha256\":\"850b95ebbbb9dc7827cb07d1099222cebf6e0d98f7294879fbdbb49c1fc6de64\"}]},\"inputs\":{\"assessment\":\"b3698714a6107530b84714ad49a55854829d1784daea9b708823d0acc5f35f5e\",\"mapping\":\"98a9e55af39a46897696c10476956db6d327deeea3b4d570eb9e8d1008eb08c6\",\"selection\":\"2cbfbca06318931420a4459b37d7fed9cc4b9aac3f70f71efb19af9d85b291a9\",\"scope\":{\"web\":\"058e6d3e0c25aa818794847960aea819651190c64faf5557f3aff3dd543adf6c\"},\"saved\":null,\"reviewedDesign\":\"2049eefee3e4e1f7259b1790fc66999776758ddd14e0f9f888bd59ff1f71c9e3\",\"catalog\":{\"version\":1,\"sha256\":\"992ee0d61c1fe4e5f84048e8791f8bc07642bca277d85167f91108ea8d99ef12\",\"path\":\"assets/skills/factory/command-center-design/references/options.md\"},\"foundationLock\":\"562763a852090bb3e843efaea1409d5a7e053ccd8fe3832d60da867d46df00b1\",\"sources\":{\"web\":[{\"option\":\"api\",\"repository\":\"web\",\"path\":\"GUIDE.md\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"}]}},\"files\":[{\"path\":\"FACTORY.md\",\"action\":\"create\",\"content\":\"# Factory guide\\n\\n## Setup\\n\\nResolve each logical repository through workspace.json from the workspace parent.\\nRead the cited repository instructions in knowledge/README.md. Confirm the runtime,\\nlockfile and dependency setup with the owner before installing anything.\\n\\n## Start\\n\\nUse the repository's documented launch procedure after the owner confirms the\\ncommand, prerequisites, ports and service dependencies. See the declared launch\\nsignals in the knowledge guide.\\n\\n## Test\\n\\nChoose the owner-approved check and expected observation. Review the cited scripts\\nand their lifecycle hooks before running them. Record the exact invocation and\\ncandidate revision, the observed result and any coverage gaps.\\n\\n## Cleanup\\n\\nStop services started for the check. Remove only disposable artifacts created\\nfor that run. Preserve existing files and owner changes.\\n\\n## Escalation\\n\\nStop and tell the owner when scope changes, prerequisites are missing or a check\\ncannot be interpreted. Include the affected repository, evidence and blocker.\\n\\n## Handoff\\n\\nShare the criterion ID, base and candidate revisions, check command, failing and\\npassing observations, suite result, artifact references, repair count and gaps.\\nKeep credentials, absolute bindings and raw logs private. Execution is disabled\\nin this preview.\\n\",\"sha256\":\"5f677f9d402901ec4a9519e58673dd37e88fd3608fe21507f1cdd32262590746\"},{\"path\":\"design.json\",\"action\":\"create\",\"content\":\"{\\\"command\\\":\\\"design plan\\\",\\\"design\\\":{\\\"catalog\\\":{\\\"path\\\":\\\"assets/skills/factory/command-center-design/references/options.md\\\",\\\"sha256\\\":\\\"992ee0d61c1fe4e5f84048e8791f8bc07642bca277d85167f91108ea8d99ef12\\\",\\\"version\\\":1},\\\"core\\\":{\\\"execution\\\":\\\"disabled\\\",\\\"ofsSchemaVersion\\\":\\\"0.1\\\",\\\"repositoryIds\\\":[\\\"web\\\"],\\\"requiredFiles\\\":[\\\"design.json\\\",\\\"workspace.json\\\",\\\"ownership.json\\\",\\\"factory.yaml\\\",\\\"governance/gates.json\\\"],\\\"requiredStructure\\\":[\\\"OFS blueprint\\\",\\\"Worker and stage references\\\"],\\\"workspaceId\\\":\\\"fixture\\\"},\\\"deliveryGates\\\":{\\\"approval\\\":\\\"owner-required\\\",\\\"checks\\\":[{\\\"approval\\\":\\\"owner-required\\\",\\\"id\\\":\\\"web/api\\\",\\\"reference\\\":{\\\"path\\\":\\\"GUIDE.md\\\",\\\"repository\\\":\\\"web\\\",\\\"section\\\":\\\"setup\\\",\\\"sha256\\\":\\\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\\\"},\\\"repository\\\":\\\"web\\\",\\\"status\\\":\\\"blocked\\\"},{\\\"approval\\\":\\\"owner-required\\\",\\\"id\\\":\\\"web/unit\\\",\\\"repository\\\":\\\"web\\\",\\\"runbook\\\":\\\"repositories/web/verification/unit.md\\\",\\\"status\\\":\\\"draft\\\"}],\\\"execution\\\":\\\"disabled\\\",\\\"requiredCoverage\\\":[{\\\"checkIds\\\":[\\\"web/api\\\",\\\"web/unit\\\"],\\\"criterion\\\":\\\"behavior\\\",\\\"repository\\\":\\\"web\\\",\\\"status\\\":\\\"unqualified\\\",\\\"taskId\\\":\\\"web/first-change\\\"}],\\\"version\\\":1},\\\"fileDiff\\\":[{\\\"action\\\":\\\"create\\\",\\\"content\\\":\\\"{\\\\\\\"tasks\\\\\\\":[{\\\\\\\"acceptanceCriteria\\\\\\\":[{\\\\\\\"expected\\\\\\\":\\\\\\\"The approved assertion fails on the broken candidate and passes after the fix. Record the relevant suite outcome.\\\\\\\",\\\\\\\"id\\\\\\\":\\\\\\\"behavior\\\\\\\"}],\\\\\\\"checkIds\\\\\\\":[\\\\\\\"web/api\\\\\\\",\\\\\\\"web/unit\\\\\\\"],\\\\\\\"dependsOn\\\\\\\":[],\\\\\\\"id\\\\\\\":\\\\\\\"web/first-change\\\\\\\",\\\\\\\"requirement\\\\\\\":\\\\\\\"Demonstrate an owner-approved behavior on a scoped change.\\\\\\\",\\\\\\\"scope\\\\\\\":[\\\\\\\"web\\\\\\\"],\\\\\\\"status\\\\\\\":\\\\\\\"draft\\\\\\\"}],\\\\\\\"version\\\\\\\":1}\\\\n\\\",\\\"path\\\":\\\"repositories/web/backlog/tasks.json\\\",\\\"sha256\\\":\\\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\\\"},{\\\"action\\\":\\\"create\\\",\\\"content\\\":\\\"## architecture\\\\n\\\\nSeveral packages or unclear boundaries.\\\\nPrerequisites: Evidence of component boundaries.\\\\nStatus: planning only. Execution is disabled.\\\\n\\\",\\\"path\\\":\\\"repositories/web/knowledge/architecture.md\\\",\\\"sha256\\\":\\\"dfd222de2adbc22a231eda885b46df98bd3cdf91146a4c3097b52e059a0d472b\\\"},{\\\"action\\\":\\\"create\\\",\\\"content\\\":\\\"## unit\\\\n\\\\nPure logic or existing unit suite.\\\\nPrerequisites: Supported runner and representative unit cases.\\\\n\\\\nCheck ID: `web/unit`\\\\nWorking directory: logical checkout `web` in a disposable copy\\\\nInvocation: `npm run test`\\\\nPrerequisites: Owner approval of the command, lifecycle hooks and target assertion. Use the\\\\nrepository's supported Node and npm versions and provision dependencies from package-lock.json.\\\\nTimeout: 300 seconds (draft budget for owner review)\\\\nExpected observations: Identify the approved failing assertion on the broken candidate and its\\\\npassing result after the fix. Record the relevant suite result and exact candidate revisions.\\\\nCleanup: Stop processes started by the check and discard the disposable copy after recording\\\\nthe reviewed summary.\\\\n\\\\nStatus: planning only. Execution is disabled.\\\\n\\\",\\\"path\\\":\\\"repositories/web/verification/unit.md\\\",\\\"sha256\\\":\\\"1aa49ae5ca3f61e46061d5561a61dc5e3493144bdef6d5256cca1009b4b92117\\\"}],\\\"inputs\\\":{\\\"assessment\\\":\\\"b3698714a6107530b84714ad49a55854829d1784daea9b708823d0acc5f35f5e\\\",\\\"mapping\\\":\\\"98a9e55af39a46897696c10476956db6d327deeea3b4d570eb9e8d1008eb08c6\\\",\\\"saved\\\":null,\\\"scope\\\":{\\\"web\\\":\\\"058e6d3e0c25aa818794847960aea819651190c64faf5557f3aff3dd543adf6c\\\"},\\\"selection\\\":\\\"2cbfbca06318931420a4459b37d7fed9cc4b9aac3f70f71efb19af9d85b291a9\\\"},\\\"phase2Gates\\\":\\\"protected\\\",\\\"phase3Dispatch\\\":\\\"disabled\\\",\\\"planningOnly\\\":true,\\\"repositories\\\":[{\\\"browserReadiness\\\":\\\"unqualified\\\",\\\"choices\\\":[{\\\"action\\\":\\\"reuse\\\",\\\"files\\\":[],\\\"id\\\":\\\"api\\\",\\\"reference\\\":{\\\"path\\\":\\\"GUIDE.md\\\",\\\"repository\\\":\\\"web\\\",\\\"section\\\":\\\"setup\\\",\\\"sha256\\\":\\\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\\\"},\\\"requires\\\":[],\\\"unmetPrerequisites\\\":[\\\"Endpoint contracts and representative assertions\\\"]},{\\\"action\\\":\\\"include\\\",\\\"files\\\":[\\\"repositories/web/knowledge/architecture.md\\\"],\\\"id\\\":\\\"architecture\\\",\\\"requires\\\":[],\\\"unmetPrerequisites\\\":[\\\"Evidence of component boundaries\\\"]},{\\\"action\\\":\\\"exclude\\\",\\\"files\\\":[],\\\"id\\\":\\\"browser\\\",\\\"requires\\\":[]},{\\\"action\\\":\\\"include\\\",\\\"files\\\":[\\\"repositories/web/backlog/tasks.json\\\"],\\\"id\\\":\\\"tasks\\\",\\\"requires\\\":[],\\\"unmetPrerequisites\\\":[\\\"Owner-defined scope and outcomes\\\"]},{\\\"action\\\":\\\"include\\\",\\\"files\\\":[\\\"repositories/web/verification/unit.md\\\"],\\\"id\\\":\\\"unit\\\",\\\"requires\\\":[],\\\"unmetPrerequisites\\\":[\\\"Supported runner and representative unit cases\\\"]}],\\\"coverageLost\\\":[\\\"browser coverage is omitted. Work requiring that method is ineligible. Required verification gates still apply.\\\"],\\\"id\\\":\\\"web\\\",\\\"preset\\\":\\\"custom\\\",\\\"presetComparison\\\":{\\\"added\\\":[\\\"api\\\",\\\"architecture\\\",\\\"tasks\\\",\\\"unit\\\"],\\\"omitted\\\":[],\\\"starting\\\":[]},\\\"recommended\\\":[{\\\"action\\\":\\\"reuse\\\",\\\"evidence\\\":{\\\"confidence\\\":\\\"high\\\",\\\"sourcePath\\\":\\\"README.md\\\"},\\\"files\\\":[],\\\"id\\\":\\\"quickstart\\\",\\\"maintenance\\\":\\\"Refresh when setup changes\\\",\\\"ownerChoice\\\":false,\\\"prerequisites\\\":\\\"Confirmed setup and cleanup steps\\\",\\\"requires\\\":[],\\\"why\\\":\\\"Setup spans several commands or services\\\"},{\\\"action\\\":\\\"reuse\\\",\\\"evidence\\\":{\\\"confidence\\\":\\\"high\\\",\\\"sourcePath\\\":\\\"README.md\\\"},\\\"files\\\":[],\\\"id\\\":\\\"agent-guide\\\",\\\"maintenance\\\":\\\"Update when entry points move\\\",\\\"ownerChoice\\\":false,\\\"prerequisites\\\":\\\"Known project entry points\\\",\\\"requires\\\":[],\\\"why\\\":\\\"Agent needs project-specific navigation\\\"}],\\\"recommendedPreset\\\":\\\"lean\\\",\\\"references\\\":[{\\\"option\\\":\\\"api\\\",\\\"path\\\":\\\"GUIDE.md\\\",\\\"repository\\\":\\\"web\\\",\\\"section\\\":\\\"setup\\\",\\\"sha256\\\":\\\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\\\"}],\\\"settings\\\":{},\\\"verification\\\":\\\"unqualified\\\"}],\\\"selection\\\":{\\\"repositories\\\":[{\\\"defer\\\":{},\\\"exclude\\\":[\\\"browser\\\"],\\\"id\\\":\\\"web\\\",\\\"include\\\":[\\\"architecture\\\",\\\"tasks\\\",\\\"unit\\\"],\\\"preset\\\":\\\"custom\\\",\\\"reuse\\\":{\\\"api\\\":\\\"GUIDE.md#setup\\\"},\\\"settings\\\":{}}],\\\"version\\\":1},\\\"sharedFileDisagreements\\\":[],\\\"toolQualification\\\":\\\"unqualified\\\",\\\"unchangedReferences\\\":[],\\\"version\\\":1,\\\"writeAccess\\\":\\\"none\\\"},\\\"diagnostics\\\":[],\\\"exitCode\\\":0,\\\"phase\\\":\\\"plan\\\",\\\"schemaVersion\\\":1,\\\"status\\\":\\\"completed\\\",\\\"writeSet\\\":[]}\\n\",\"sha256\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},{\"path\":\"factory.yaml\",\"action\":\"create\",\"content\":\"{\\\"blueprint\\\":{\\\"stages\\\":{\\\"inspect\\\":{\\\"prompt\\\":\\\"Review the offline handoff in FACTORY.md.\\\",\\\"to\\\":\\\"end\\\",\\\"worker\\\":\\\"foreman\\\"}},\\\"start\\\":{\\\"to\\\":\\\"inspect\\\"},\\\"worker\\\":\\\"foreman\\\"},\\\"codeForges\\\":[\\\"github\\\"],\\\"name\\\":\\\"fixture\\\",\\\"repositories\\\":[{\\\"deferred\\\":true,\\\"name\\\":\\\"web\\\",\\\"owner\\\":\\\"fixture\\\"}],\\\"schemaVersion\\\":\\\"0.1\\\",\\\"workerDefaults\\\":{\\\"model\\\":\\\"unconfigured\\\"}}\\n\",\"sha256\":\"1c52226464895d8320cbdca6a2101f5342192b82ce4663e6ff0f941e7ada9a36\"},{\"path\":\"governance/gates.json\",\"action\":\"create\",\"content\":\"{\\\"approval\\\":\\\"owner-required\\\",\\\"checks\\\":[{\\\"approval\\\":\\\"owner-required\\\",\\\"id\\\":\\\"web/api\\\",\\\"reference\\\":{\\\"path\\\":\\\"GUIDE.md\\\",\\\"repository\\\":\\\"web\\\",\\\"section\\\":\\\"setup\\\",\\\"sha256\\\":\\\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\\\"},\\\"repository\\\":\\\"web\\\",\\\"status\\\":\\\"blocked\\\"},{\\\"approval\\\":\\\"owner-required\\\",\\\"id\\\":\\\"web/unit\\\",\\\"repository\\\":\\\"web\\\",\\\"runbook\\\":\\\"repositories/web/verification/unit.md\\\",\\\"status\\\":\\\"draft\\\"}],\\\"execution\\\":\\\"disabled\\\",\\\"requiredCoverage\\\":[{\\\"checkIds\\\":[\\\"web/api\\\",\\\"web/unit\\\"],\\\"criterion\\\":\\\"behavior\\\",\\\"repository\\\":\\\"web\\\",\\\"status\\\":\\\"unqualified\\\",\\\"taskId\\\":\\\"web/first-change\\\"}],\\\"version\\\":1}\\n\",\"sha256\":\"42805ea1406e7cf5a428f70f8d657a0689e0f94309816c17486207595298c8d7\"},{\"path\":\"knowledge/README.md\",\"action\":\"create\",\"content\":\"# Repository knowledge\\n\\nRevisions below identify assessed evidence, including available source hashes.\\nRuntime behavior and repository architecture beyond these signals need owner confirmation.\\n\\n## web\\n\\nEvidence revision `sha256:f2633f58153d49533a4675305c5058fb9fa744ff601e374c0a6d5c2226974651`.\\n\\n### Entry points\\n\\n- `README.md` \u2014 instructions \u00b7 `sha256:e29f8d3121668af7d05c0beb76c6b1aecde29c610065e24243b4a7dbca19929a`.\\n- `package.json` \u2014 dev script declared \u00b7 `sha256:8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986`.\\n- `package.json` \u2014 package manifest \u00b7 `sha256:8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986`.\\n\\n### Conventions\\n\\n- `README.md` \u2014 instructions \u00b7 `sha256:e29f8d3121668af7d05c0beb76c6b1aecde29c610065e24243b4a7dbca19929a`.\\n- `package-lock.json` \u2014 dependency lock \u00b7 `sha256:2086223f909ecaf4b063cfc7e8187ab73e8e8a24ec7029d54e0403dee55a3265`.\\n- `package.json` \u2014 test script declared \u00b7 `sha256:8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986`.\\n- `tsconfig.json` \u2014 typescript config \u00b7 `sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a`.\\n\\n### Architecture\\n\\n- `package.json` \u2014 package manifest \u00b7 `sha256:8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986`.\\n- `tsconfig.json` \u2014 typescript config \u00b7 `sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a`.\\n\",\"sha256\":\"4fabfd49d8297ef386a79314e5feb92a23bafaf5daa2db24f72c028a97535122\"},{\"path\":\"ownership.json\",\"action\":\"create\",\"content\":\"{\\\"files\\\":\\\"create-only\\\",\\\"version\\\":1,\\\"workspaceId\\\":\\\"fixture\\\"}\\n\",\"sha256\":\"916a9c37cde59456491b5d07ee40cfb498ae5d0904e901f4cf34cac80a69273f\"},{\"action\":\"create\",\"path\":\"repositories/web/backlog/tasks.json\",\"content\":\"{\\\"tasks\\\":[{\\\"acceptanceCriteria\\\":[{\\\"expected\\\":\\\"The approved assertion fails on the broken candidate and passes after the fix. Record the relevant suite outcome.\\\",\\\"id\\\":\\\"behavior\\\"}],\\\"checkIds\\\":[\\\"web/api\\\",\\\"web/unit\\\"],\\\"dependsOn\\\":[],\\\"id\\\":\\\"web/first-change\\\",\\\"requirement\\\":\\\"Demonstrate an owner-approved behavior on a scoped change.\\\",\\\"scope\\\":[\\\"web\\\"],\\\"status\\\":\\\"draft\\\"}],\\\"version\\\":1}\\n\",\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},{\"action\":\"create\",\"path\":\"repositories/web/knowledge/architecture.md\",\"content\":\"## architecture\\n\\nSeveral packages or unclear boundaries.\\nPrerequisites: Evidence of component boundaries.\\nStatus: planning only. Execution is disabled.\\n\",\"sha256\":\"dfd222de2adbc22a231eda885b46df98bd3cdf91146a4c3097b52e059a0d472b\"},{\"action\":\"create\",\"path\":\"repositories/web/verification/unit.md\",\"content\":\"## unit\\n\\nPure logic or existing unit suite.\\nPrerequisites: Supported runner and representative unit cases.\\n\\nCheck ID: `web/unit`\\nWorking directory: logical checkout `web` in a disposable copy\\nInvocation: `npm run test`\\nPrerequisites: Owner approval of the command, lifecycle hooks and target assertion. Use the\\nrepository's supported Node and npm versions and provision dependencies from package-lock.json.\\nTimeout: 300 seconds (draft budget for owner review)\\nExpected observations: Identify the approved failing assertion on the broken candidate and its\\npassing result after the fix. Record the relevant suite result and exact candidate revisions.\\nCleanup: Stop processes started by the check and discard the disposable copy after recording\\nthe reviewed summary.\\n\\nStatus: planning only. Execution is disabled.\\n\",\"sha256\":\"1aa49ae5ca3f61e46061d5561a61dc5e3493144bdef6d5256cca1009b4b92117\"},{\"path\":\"workers/foreman/worker.md\",\"action\":\"create\",\"content\":\"---\\n{\\\"requiredRepos\\\":[{\\\"name\\\":\\\"web\\\",\\\"owner\\\":\\\"fixture\\\"}],\\\"workerRole\\\":\\\"foreman\\\"}\\n---\\n\\n# Foreman\\n\\nReview the resolved repository scope and the cited setup and check evidence.\\nReport missing inputs and hand off findings to the owner. This role has no\\nwrite, execution, dispatch or approval authority.\\n\",\"sha256\":\"c5a691317566b6c7e2da74befddced38fa7f90e88c8a8caa03db828eaba3de18\"},{\"path\":\"workspace.json\",\"action\":\"create\",\"content\":\"{\\\"pathBase\\\":\\\"command-center-parent\\\",\\\"profile\\\":\\\"local-existing-workspace\\\",\\\"repositories\\\":[{\\\"id\\\":\\\"web\\\",\\\"path\\\":\\\"checkout\\\"}],\\\"version\\\":1,\\\"workspaceId\\\":\\\"fixture\\\"}\\n\",\"sha256\":\"ba3d9825869dd6d745763f2df2ac3d1572383318832afa66b1f119715b8f6839\"}],\"writeSet\":[{\"path\":\".\",\"action\":\"mkdir\"},{\"path\":\".git\",\"action\":\"mkdir\"},{\"path\":\".git/HEAD\",\"action\":\"create\",\"sha256\":\"28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80\"},{\"path\":\".git/config\",\"action\":\"create\",\"sha256\":\"850b95ebbbb9dc7827cb07d1099222cebf6e0d98f7294879fbdbb49c1fc6de64\"},{\"path\":\".git/objects\",\"action\":\"mkdir\"},{\"path\":\".git/refs\",\"action\":\"mkdir\"},{\"path\":\"FACTORY.md\",\"action\":\"create\",\"sha256\":\"5f677f9d402901ec4a9519e58673dd37e88fd3608fe21507f1cdd32262590746\"},{\"path\":\"design.json\",\"action\":\"create\",\"sha256\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},{\"path\":\"factory.yaml\",\"action\":\"create\",\"sha256\":\"1c52226464895d8320cbdca6a2101f5342192b82ce4663e6ff0f941e7ada9a36\"},{\"path\":\"governance\",\"action\":\"mkdir\"},{\"path\":\"governance/gates.json\",\"action\":\"create\",\"sha256\":\"42805ea1406e7cf5a428f70f8d657a0689e0f94309816c17486207595298c8d7\"},{\"path\":\"knowledge\",\"action\":\"mkdir\"},{\"path\":\"knowledge/README.md\",\"action\":\"create\",\"sha256\":\"4fabfd49d8297ef386a79314e5feb92a23bafaf5daa2db24f72c028a97535122\"},{\"path\":\"ownership.json\",\"action\":\"create\",\"sha256\":\"916a9c37cde59456491b5d07ee40cfb498ae5d0904e901f4cf34cac80a69273f\"},{\"path\":\"repositories\",\"action\":\"mkdir\"},{\"path\":\"repositories/web\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/backlog\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/backlog/tasks.json\",\"action\":\"create\",\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},{\"path\":\"repositories/web/knowledge\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/knowledge/architecture.md\",\"action\":\"create\",\"sha256\":\"dfd222de2adbc22a231eda885b46df98bd3cdf91146a4c3097b52e059a0d472b\"},{\"path\":\"repositories/web/verification\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/verification/unit.md\",\"action\":\"create\",\"sha256\":\"1aa49ae5ca3f61e46061d5561a61dc5e3493144bdef6d5256cca1009b4b92117\"},{\"path\":\"workers\",\"action\":\"mkdir\"},{\"path\":\"workers/foreman\",\"action\":\"mkdir\"},{\"path\":\"workers/foreman/worker.md\",\"action\":\"create\",\"sha256\":\"c5a691317566b6c7e2da74befddced38fa7f90e88c8a8caa03db828eaba3de18\"},{\"path\":\"workspace.json\",\"action\":\"create\",\"sha256\":\"ba3d9825869dd6d745763f2df2ac3d1572383318832afa66b1f119715b8f6839\"}],\"sha256\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\"}}\n",
+    "stderr": ""
+  },
+  "stale-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "apply",
+      "--plan",
+      "plan.json",
+      "--approval",
+      "approval.json"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"init apply\",\"phase\":\"apply\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"code\":\"stale-design-input\",\"message\":\"Review a fresh design for the supplied assessment and mapping.\",\"exitCode\":3}],\"writeSet\":[]}\n",
+    "stderr": ""
+  },
+  "init-interrupted": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "apply",
+      "--plan",
+      "plan.json",
+      "--approval",
+      "approval.json"
+    ],
+    "exit": 5,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"init apply\",\"phase\":\"apply\",\"status\":\"recovery-required\",\"exitCode\":5,\"diagnostics\":[{\"code\":\"init-interrupted\",\"message\":\"Fixture transaction interrupted. Recover using the reported run ID.\",\"exitCode\":5}],\"writeSet\":[{\"path\":\".\",\"action\":\"mkdir\"},{\"path\":\".git\",\"action\":\"mkdir\"},{\"path\":\".git/HEAD\",\"action\":\"create\",\"sha256\":\"28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80\"},{\"path\":\".git/config\",\"action\":\"create\",\"sha256\":\"850b95ebbbb9dc7827cb07d1099222cebf6e0d98f7294879fbdbb49c1fc6de64\"},{\"path\":\".git/objects\",\"action\":\"mkdir\"},{\"path\":\".git/refs\",\"action\":\"mkdir\"},{\"path\":\"FACTORY.md\",\"action\":\"create\",\"sha256\":\"5f677f9d402901ec4a9519e58673dd37e88fd3608fe21507f1cdd32262590746\"},{\"path\":\"design.json\",\"action\":\"create\",\"sha256\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},{\"path\":\"factory.yaml\",\"action\":\"create\",\"sha256\":\"1c52226464895d8320cbdca6a2101f5342192b82ce4663e6ff0f941e7ada9a36\"},{\"path\":\"governance\",\"action\":\"mkdir\"},{\"path\":\"governance/gates.json\",\"action\":\"create\",\"sha256\":\"42805ea1406e7cf5a428f70f8d657a0689e0f94309816c17486207595298c8d7\"},{\"path\":\"knowledge\",\"action\":\"mkdir\"},{\"path\":\"knowledge/README.md\",\"action\":\"create\",\"sha256\":\"4fabfd49d8297ef386a79314e5feb92a23bafaf5daa2db24f72c028a97535122\"},{\"path\":\"ownership.json\",\"action\":\"create\",\"sha256\":\"916a9c37cde59456491b5d07ee40cfb498ae5d0904e901f4cf34cac80a69273f\"},{\"path\":\"repositories\",\"action\":\"mkdir\"},{\"path\":\"repositories/web\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/backlog\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/backlog/tasks.json\",\"action\":\"create\",\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},{\"path\":\"repositories/web/knowledge\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/knowledge/architecture.md\",\"action\":\"create\",\"sha256\":\"dfd222de2adbc22a231eda885b46df98bd3cdf91146a4c3097b52e059a0d472b\"},{\"path\":\"repositories/web/verification\",\"action\":\"mkdir\"},{\"path\":\"repositories/web/verification/unit.md\",\"action\":\"create\",\"sha256\":\"1aa49ae5ca3f61e46061d5561a61dc5e3493144bdef6d5256cca1009b4b92117\"},{\"path\":\"workers\",\"action\":\"mkdir\"},{\"path\":\"workers/foreman\",\"action\":\"mkdir\"},{\"path\":\"workers/foreman/worker.md\",\"action\":\"create\",\"sha256\":\"c5a691317566b6c7e2da74befddced38fa7f90e88c8a8caa03db828eaba3de18\"},{\"path\":\"workspace.json\",\"action\":\"create\",\"sha256\":\"ba3d9825869dd6d745763f2df2ac3d1572383318832afa66b1f119715b8f6839\"}],\"publication\":{\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"destination\":\"center\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  },
+  "init-pending-status": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "status"
+    ],
+    "exit": 5,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"status\",\"phase\":\"inspect\",\"status\":\"recovery-required\",\"exitCode\":5,\"diagnostics\":[{\"exitCode\":5,\"code\":\"init-publication-pending\",\"message\":\"Init run 107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61 requires publication recovery.\"}],\"writeSet\":[],\"inspection\":{\"machineAdmission\":\"disabled\",\"dispatch\":false,\"ownership\":{\"center\":\"journaled\",\"skills\":\"absent\"},\"operations\":[{\"operation\":\"init\",\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"state\":\"publication-pending\"}],\"drift\":[],\"checks\":[]}}\n",
+    "stderr": ""
+  },
+  "init-recover": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "recover",
+      "--plan",
+      "plan.json",
+      "--approval",
+      "approval.json",
+      "--run-id",
+      "107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"init recover\",\"phase\":\"recover\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"publication\":{\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"destination\":\"center\",\"execution\":\"disabled\",\"outcome\":\"already-published\"}}\n",
+    "stderr": ""
+  },
+  "init-repeat": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "init",
+      "apply",
+      "--plan",
+      "plan.json",
+      "--approval",
+      "approval.json"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"init apply\",\"phase\":\"apply\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"publication\":{\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"destination\":\"center\",\"execution\":\"disabled\",\"outcome\":\"already-published\"}}\n",
+    "stderr": ""
+  },
+  "doctor-clean": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "doctor",
+      "--offline"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"doctor\",\"phase\":\"inspect\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"inspection\":{\"machineAdmission\":\"disabled\",\"dispatch\":false,\"ownership\":{\"center\":\"journaled\",\"skills\":\"absent\"},\"operations\":[{\"operation\":\"init\",\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"state\":\"published\"}],\"drift\":[],\"checks\":[]}}\n",
+    "stderr": ""
+  },
+  "equip-missing-inventory": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "plan",
+      "--profile",
+      "site-ts"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip plan\",\"phase\":\"plan\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"exitCode\":3,\"code\":\"missing-equip-metadata\",\"message\":\"Missing equip.site-ts.json. The packaged selection remains available for review.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"git is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"node is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"npm is unknown in the supplied metadata.\"},{\"exitCode\":1,\"code\":\"equip-tool-unqualified\",\"message\":\"code-scout is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-discovery-unresolved\",\"message\":\"Skill discovery is unresolved.\"}],\"writeSet\":[],\"plan\":{\"workspace\":{\"pathSha256\":\"aba429ffd496f52e9376041f930b10f0969f175b6d7b86fc81fba1e48e3f5649\",\"directory\":[16777233,437845548]},\"workspaceSha256\":\"ba3d9825869dd6d745763f2df2ac3d1572383318832afa66b1f119715b8f6839\",\"proposedWrites\":[{\"path\":\"skills/assets/references/lstack-third-party-notices.md\",\"action\":\"create\",\"sha256\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},{\"path\":\"skills/assets/references/skill-helpers.md\",\"action\":\"create\",\"sha256\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},{\"path\":\"skills/assets/skills/engineering/factory-review/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-review/SKILL.md\",\"action\":\"create\",\"sha256\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\"},{\"path\":\"skills/assets/skills/engineering/factory-review/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-story/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-story/SKILL.md\",\"action\":\"create\",\"sha256\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\"},{\"path\":\"skills/assets/skills/engineering/factory-story/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/SKILL.md\",\"action\":\"create\",\"sha256\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/SKILL.md\",\"action\":\"create\",\"sha256\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"}],\"version\":1,\"profile\":\"site-ts\",\"profileSha256\":\"a3c1bfba8e1392c439f5c77ba3832625e0c6f0d6a0961f2fd5abf45ccf393062\",\"workspaceId\":\"fixture\",\"repositories\":[\"web\"],\"roles\":[{\"id\":\"site-worker\",\"role\":\"implementer\",\"skillIds\":[\"factory-review\",\"factory-story\",\"factory-tdd\",\"factory-verify\"],\"selectedSkills\":[\"factory-story\",\"factory-tdd\"],\"conflicts\":[],\"permissions\":{\"read\":[\"web\"],\"candidateWrites\":[\"web\"],\"publish\":false,\"secrets\":false,\"globalChanges\":false}},{\"id\":\"site-reviewer\",\"role\":\"independent-reviewer\",\"skillIds\":[\"factory-review\",\"factory-verify\"],\"selectedSkills\":[\"factory-review\",\"factory-verify\"],\"conflicts\":[],\"permissions\":{\"read\":[\"web\"],\"candidateWrites\":[],\"publish\":false,\"secrets\":false,\"globalChanges\":false}}],\"stages\":[{\"id\":\"implement\",\"role\":\"site-worker\",\"skill\":\"factory-story\"},{\"id\":\"regression\",\"role\":\"site-worker\",\"skill\":\"factory-tdd\"},{\"id\":\"review\",\"role\":\"site-reviewer\",\"skill\":\"factory-review\"},{\"id\":\"admission\",\"role\":\"site-reviewer\",\"skill\":\"factory-verify\"}],\"tools\":[{\"id\":\"git\",\"requirement\":\"required\",\"reportedState\":\"unknown\",\"version\":null},{\"id\":\"node\",\"requirement\":\"required\",\"reportedState\":\"unknown\",\"version\":null},{\"id\":\"npm\",\"requirement\":\"required\",\"reportedState\":\"unknown\",\"version\":null},{\"id\":\"code-scout\",\"requirement\":\"optional\",\"reportedState\":\"unknown\",\"version\":null,\"fallback\":\"bounded repository inspection\"}],\"gates\":[\"scope-and-candidate\",\"site-build-typecheck\",\"site-test\",\"independent-review\"],\"closure\":{\"catalogSha256\":\"d86dfbe75acd66096f58475dd35f15412cd8624f9df2233c0e424916c0403538\",\"skills\":[{\"id\":\"factory-review\",\"pack\":\"engineering\",\"mode\":\"audit\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\"],\"optional\":[\"shell\"],\"writes\":[\"report\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-review/SKILL.md\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\",\"assets/skills/engineering/factory-review/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},\"notices\":{\"assets/skills/engineering/factory-review/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[]},{\"id\":\"factory-story\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[\"factory-tdd\",\"factory-review\",\"factory-verify\"],\"capabilities\":{\"required\":[\"code-scout\",\"file-read\",\"file-write\",\"shell\"],\"optional\":[],\"writes\":[\"product\",\"test\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-story/SKILL.md\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\",\"assets/skills/engineering/factory-story/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-story/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]},{\"id\":\"factory-tdd\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\",\"file-write\",\"shell\"],\"optional\":[\"code-scout\"],\"writes\":[\"product\",\"test\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-tdd/SKILL.md\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\",\"assets/skills/engineering/factory-tdd/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-tdd/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]},{\"id\":\"factory-verify\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\",\"file-write\",\"shell\"],\"optional\":[\"code-scout\"],\"writes\":[]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-verify/SKILL.md\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\",\"assets/skills/engineering/factory-verify/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-verify/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]}],\"missing\":[]},\"conflicts\":[],\"activation\":{\"reportedDiscovery\":\"unresolved\",\"enabled\":false,\"dispatch\":false,\"mode\":\"preview-only\"},\"blockers\":[{\"exitCode\":3,\"code\":\"missing-equip-metadata\",\"message\":\"Missing equip.site-ts.json. The packaged selection remains available for review.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"git is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"node is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-tool-unqualified\",\"message\":\"npm is unknown in the supplied metadata.\"},{\"exitCode\":3,\"code\":\"equip-discovery-unresolved\",\"message\":\"Skill discovery is unresolved.\"}],\"sha256\":\"2eae75b3bc62fbe7880bf47a82bcfb9928dfb0fa9ae8fa442f106b3ffa6b834d\"}}\n",
+    "stderr": ""
+  },
+  "equip-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "plan",
+      "--profile",
+      "site-ts"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip plan\",\"phase\":\"plan\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"plan\":{\"workspace\":{\"pathSha256\":\"aba429ffd496f52e9376041f930b10f0969f175b6d7b86fc81fba1e48e3f5649\",\"directory\":[16777233,437845548]},\"workspaceSha256\":\"ba3d9825869dd6d745763f2df2ac3d1572383318832afa66b1f119715b8f6839\",\"proposedWrites\":[{\"path\":\"skills/assets/references/lstack-third-party-notices.md\",\"action\":\"create\",\"sha256\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},{\"path\":\"skills/assets/references/skill-helpers.md\",\"action\":\"create\",\"sha256\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},{\"path\":\"skills/assets/skills/engineering/factory-review/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-review/SKILL.md\",\"action\":\"create\",\"sha256\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\"},{\"path\":\"skills/assets/skills/engineering/factory-review/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-story/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-story/SKILL.md\",\"action\":\"create\",\"sha256\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\"},{\"path\":\"skills/assets/skills/engineering/factory-story/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/SKILL.md\",\"action\":\"create\",\"sha256\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\"},{\"path\":\"skills/assets/skills/engineering/factory-tdd/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/LICENSE.txt\",\"action\":\"create\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/SKILL.md\",\"action\":\"create\",\"sha256\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\"},{\"path\":\"skills/assets/skills/engineering/factory-verify/agents/openai.yaml\",\"action\":\"create\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"}],\"version\":1,\"profile\":\"site-ts\",\"profileSha256\":\"a3c1bfba8e1392c439f5c77ba3832625e0c6f0d6a0961f2fd5abf45ccf393062\",\"workspaceId\":\"fixture\",\"repositories\":[\"web\"],\"roles\":[{\"id\":\"site-worker\",\"role\":\"implementer\",\"skillIds\":[\"factory-review\",\"factory-story\",\"factory-tdd\",\"factory-verify\"],\"selectedSkills\":[\"factory-story\",\"factory-tdd\"],\"conflicts\":[],\"permissions\":{\"read\":[\"web\"],\"candidateWrites\":[\"web\"],\"publish\":false,\"secrets\":false,\"globalChanges\":false}},{\"id\":\"site-reviewer\",\"role\":\"independent-reviewer\",\"skillIds\":[\"factory-review\",\"factory-verify\"],\"selectedSkills\":[\"factory-review\",\"factory-verify\"],\"conflicts\":[],\"permissions\":{\"read\":[\"web\"],\"candidateWrites\":[],\"publish\":false,\"secrets\":false,\"globalChanges\":false}}],\"stages\":[{\"id\":\"implement\",\"role\":\"site-worker\",\"skill\":\"factory-story\"},{\"id\":\"regression\",\"role\":\"site-worker\",\"skill\":\"factory-tdd\"},{\"id\":\"review\",\"role\":\"site-reviewer\",\"skill\":\"factory-review\"},{\"id\":\"admission\",\"role\":\"site-reviewer\",\"skill\":\"factory-verify\"}],\"tools\":[{\"id\":\"git\",\"requirement\":\"required\",\"reportedState\":\"qualified\",\"version\":\"1.2.3\"},{\"id\":\"node\",\"requirement\":\"required\",\"reportedState\":\"qualified\",\"version\":\"1.2.3\"},{\"id\":\"npm\",\"requirement\":\"required\",\"reportedState\":\"qualified\",\"version\":\"1.2.3\"},{\"id\":\"code-scout\",\"requirement\":\"optional\",\"reportedState\":\"qualified\",\"version\":\"1.2.3\"}],\"gates\":[\"scope-and-candidate\",\"site-build-typecheck\",\"site-test\",\"independent-review\"],\"closure\":{\"catalogSha256\":\"d86dfbe75acd66096f58475dd35f15412cd8624f9df2233c0e424916c0403538\",\"skills\":[{\"id\":\"factory-review\",\"pack\":\"engineering\",\"mode\":\"audit\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\"],\"optional\":[\"shell\"],\"writes\":[\"report\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-review/SKILL.md\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\",\"assets/skills/engineering/factory-review/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},\"notices\":{\"assets/skills/engineering/factory-review/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[]},{\"id\":\"factory-story\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[\"factory-tdd\",\"factory-review\",\"factory-verify\"],\"capabilities\":{\"required\":[\"code-scout\",\"file-read\",\"file-write\",\"shell\"],\"optional\":[],\"writes\":[\"product\",\"test\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-story/SKILL.md\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\",\"assets/skills/engineering/factory-story/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-story/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]},{\"id\":\"factory-tdd\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\",\"file-write\",\"shell\"],\"optional\":[\"code-scout\"],\"writes\":[\"product\",\"test\"]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-tdd/SKILL.md\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\",\"assets/skills/engineering/factory-tdd/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-tdd/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]},{\"id\":\"factory-verify\",\"pack\":\"engineering\",\"mode\":\"managed-execution\",\"requires\":[],\"capabilities\":{\"required\":[\"file-read\",\"file-write\",\"shell\"],\"optional\":[\"code-scout\"],\"writes\":[]},\"provenance\":{\"source\":\"Colibri LStack\",\"version\":\"0.1.0\",\"origin\":\"original\",\"license\":\"MIT\",\"review\":\"approved\"},\"rights\":\"cleared\",\"files\":{\"assets/skills/engineering/factory-verify/SKILL.md\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\",\"assets/skills/engineering/factory-verify/agents/openai.yaml\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\",\"assets/references/skill-helpers.md\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},\"notices\":{\"assets/skills/engineering/factory-verify/LICENSE.txt\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\",\"assets/references/lstack-third-party-notices.md\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},\"runtimeResources\":[\"packages/core/dist/skill-tools.js\"]}],\"missing\":[]},\"conflicts\":[],\"activation\":{\"reportedDiscovery\":\"fixture-confirmed\",\"enabled\":false,\"dispatch\":false,\"mode\":\"preview-only\"},\"blockers\":[],\"sha256\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\"}}\n",
+    "stderr": ""
+  },
+  "equip-interrupted": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "apply",
+      "--plan",
+      "equip-plan.json",
+      "--approval",
+      "equip-approval.json"
+    ],
+    "exit": 5,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip apply\",\"phase\":\"apply\",\"status\":\"recovery-required\",\"exitCode\":5,\"diagnostics\":[{\"code\":\"equip-interrupted\",\"message\":\"Fixture transaction interrupted. Recover using the reported run ID.\",\"exitCode\":5}],\"writeSet\":[],\"equip\":{\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"dispatch\":false,\"mode\":\"fixture-only\"}}\n",
+    "stderr": ""
+  },
+  "equip-pending-status": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "status"
+    ],
+    "exit": 5,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"status\",\"phase\":\"inspect\",\"status\":\"recovery-required\",\"exitCode\":5,\"diagnostics\":[{\"exitCode\":3,\"code\":\"status-checks-unqualified\",\"message\":\"Review the draft checks and unresolved required coverage.\"},{\"exitCode\":5,\"code\":\"status-incomplete-operation\",\"message\":\"equip run 8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00 requires attention (staged).\"},{\"exitCode\":3,\"code\":\"missing-status-equip\",\"message\":\"No fixture equip publication matches the skills directory.\"}],\"writeSet\":[],\"inspection\":{\"machineAdmission\":\"disabled\",\"dispatch\":false,\"ownership\":{\"center\":\"journaled\",\"skills\":\"absent\"},\"operations\":[{\"operation\":\"init\",\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"state\":\"published\"},{\"operation\":\"equip\",\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"state\":\"staged\"}],\"drift\":[],\"checks\":[{\"id\":\"web/api\",\"definition\":\"blocked\",\"result\":null,\"provenance\":\"self-reported\"},{\"id\":\"web/unit\",\"definition\":\"draft\",\"result\":null,\"provenance\":\"self-reported\"}],\"workspaceId\":\"fixture\"}}\n",
+    "stderr": ""
+  },
+  "equip-recover": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "recover",
+      "--plan",
+      "equip-plan.json",
+      "--approval",
+      "equip-approval.json",
+      "--run-id",
+      "8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip recover\",\"phase\":\"recover\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[{\"action\":\"create\",\"path\":\"skills/assets/references/lstack-third-party-notices.md\",\"sha256\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},{\"action\":\"create\",\"path\":\"skills/assets/references/skill-helpers.md\",\"sha256\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-review/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-review/SKILL.md\",\"sha256\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-review/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-story/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-story/SKILL.md\",\"sha256\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-story/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-tdd/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-tdd/SKILL.md\",\"sha256\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-tdd/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-verify/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-verify/SKILL.md\",\"sha256\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\"},{\"action\":\"create\",\"path\":\"skills/assets/skills/engineering/factory-verify/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"}],\"equip\":{\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"dispatch\":false,\"mode\":\"fixture-only\",\"discovered\":[\"factory-review\",\"factory-story\",\"factory-tdd\",\"factory-verify\"],\"outcome\":\"equipped\"}}\n",
+    "stderr": ""
+  },
+  "equip-repeat": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "apply",
+      "--plan",
+      "equip-plan.json",
+      "--approval",
+      "equip-approval.json"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip apply\",\"phase\":\"apply\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"equip\":{\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"dispatch\":false,\"mode\":\"fixture-only\",\"discovered\":[\"factory-review\",\"factory-story\",\"factory-tdd\",\"factory-verify\"],\"outcome\":\"already-equipped\"}}\n",
+    "stderr": ""
+  },
+  "status-clean": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "status"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"status\",\"phase\":\"inspect\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"exitCode\":3,\"code\":\"status-checks-unqualified\",\"message\":\"Review the draft checks and unresolved required coverage.\"}],\"writeSet\":[],\"inspection\":{\"machineAdmission\":\"disabled\",\"dispatch\":false,\"ownership\":{\"center\":\"journaled\",\"skills\":\"journaled\"},\"operations\":[{\"operation\":\"init\",\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"state\":\"published\"},{\"operation\":\"equip\",\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"state\":\"published\"}],\"drift\":[],\"checks\":[{\"id\":\"web/api\",\"definition\":\"blocked\",\"result\":null,\"provenance\":\"self-reported\"},{\"id\":\"web/unit\",\"definition\":\"draft\",\"result\":null,\"provenance\":\"self-reported\"}],\"workspaceId\":\"fixture\"}}\n",
+    "stderr": ""
+  },
+  "update-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "update",
+      "--plan",
+      "--bundle",
+      "bundle.json"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"update\",\"phase\":\"plan\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"plan\":{\"version\":1,\"workspace\":{\"pathSha256\":\"aba429ffd496f52e9376041f930b10f0969f175b6d7b86fc81fba1e48e3f5649\",\"directory\":[16777233,437845548]},\"sequence\":1,\"bundleSha256\":\"7a4330e3618ff654ee934757469a0239512b2dad03f7a3978b61542001346d61\",\"selectionSha256\":\"294eee63f7e3eaa8ec802f724be402c8e7c2b6bd49664f8fec5b71de44e996bb\",\"inputs\":{\"assessment\":\"b3698714a6107530b84714ad49a55854829d1784daea9b708823d0acc5f35f5e\",\"mapping\":\"98a9e55af39a46897696c10476956db6d327deeea3b4d570eb9e8d1008eb08c6\",\"selection\":\"2cbfbca06318931420a4459b37d7fed9cc4b9aac3f70f71efb19af9d85b291a9\",\"scope\":{\"web\":\"058e6d3e0c25aa818794847960aea819651190c64faf5557f3aff3dd543adf6c\"},\"saved\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},\"coverage\":[],\"requiredCoverage\":{\"before\":[{\"checkIds\":[\"web/api\",\"web/unit\"],\"criterion\":\"behavior\",\"repository\":\"web\",\"status\":\"unqualified\",\"taskId\":\"web/first-change\"}],\"after\":[{\"repository\":\"web\",\"criterion\":\"behavior\",\"taskId\":\"web/first-change\",\"checkIds\":[\"web/api\",\"web/unit\"],\"status\":\"unqualified\"}]},\"designDelta\":{\"choices\":[],\"settings\":[],\"files\":[]},\"unchangedReferences\":[{\"option\":\"api\",\"repository\":\"web\",\"path\":\"GUIDE.md\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"}],\"directories\":[],\"changes\":[],\"execution\":\"disabled\"},\"update\":{\"admission\":\"held\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  },
+  "update-coverage-lost": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "update",
+      "--plan",
+      "--bundle",
+      "bundle.json"
+    ],
+    "exit": 4,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"update\",\"phase\":\"plan\",\"status\":\"rejected\",\"exitCode\":4,\"diagnostics\":[{\"code\":\"update-required-coverage-lost\",\"exitCode\":4,\"message\":\"Required check web/api would lose coverage.\"}],\"writeSet\":[],\"plan\":{\"version\":1,\"workspace\":{\"pathSha256\":\"aba429ffd496f52e9376041f930b10f0969f175b6d7b86fc81fba1e48e3f5649\",\"directory\":[16777233,437845548]},\"sequence\":1,\"bundleSha256\":\"7a4330e3618ff654ee934757469a0239512b2dad03f7a3978b61542001346d61\",\"selectionSha256\":\"59740e42851c13cab6de26e560fa7913937325cc217f49b0dd024c2ba000f469\",\"inputs\":{\"assessment\":\"b3698714a6107530b84714ad49a55854829d1784daea9b708823d0acc5f35f5e\",\"mapping\":\"98a9e55af39a46897696c10476956db6d327deeea3b4d570eb9e8d1008eb08c6\",\"selection\":\"7040bf126f1e26c9d14386a31803da669c9bce1c0f61bd23e5b393e97d62739e\",\"scope\":{\"web\":\"058e6d3e0c25aa818794847960aea819651190c64faf5557f3aff3dd543adf6c\"},\"saved\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},\"coverage\":[{\"id\":\"web/api\",\"before\":{\"approval\":\"owner-required\",\"id\":\"web/api\",\"reference\":{\"path\":\"GUIDE.md\",\"repository\":\"web\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"},\"repository\":\"web\",\"status\":\"blocked\"},\"after\":null,\"required\":true}],\"requiredCoverage\":{\"before\":[{\"checkIds\":[\"web/api\",\"web/unit\"],\"criterion\":\"behavior\",\"repository\":\"web\",\"status\":\"unqualified\",\"taskId\":\"web/first-change\"}],\"after\":[{\"repository\":\"web\",\"criterion\":\"behavior\",\"taskId\":\"web/first-change\",\"checkIds\":[\"web/unit\"],\"status\":\"unqualified\"}]},\"designDelta\":{\"choices\":[{\"repository\":\"web\",\"option\":\"api\",\"before\":{\"action\":\"reuse\",\"files\":[],\"id\":\"api\",\"reference\":{\"path\":\"GUIDE.md\",\"repository\":\"web\",\"section\":\"setup\",\"sha256\":\"f51e1f8f8a13608c854f99fd47ac0aa6e25cc1db1c0b01dab7eb5b691c0651f2\"},\"unmetPrerequisites\":[\"Endpoint contracts and representative assertions\"]},\"after\":{\"id\":\"api\",\"action\":\"exclude\",\"files\":[]}}],\"settings\":[],\"files\":[{\"path\":\"repositories/web/backlog/tasks.json\",\"before\":{\"action\":\"create\",\"content\":\"{\\\"tasks\\\":[{\\\"acceptanceCriteria\\\":[{\\\"expected\\\":\\\"The approved assertion fails on the broken candidate and passes after the fix. Record the relevant suite outcome.\\\",\\\"id\\\":\\\"behavior\\\"}],\\\"checkIds\\\":[\\\"web/api\\\",\\\"web/unit\\\"],\\\"dependsOn\\\":[],\\\"id\\\":\\\"web/first-change\\\",\\\"requirement\\\":\\\"Demonstrate an owner-approved behavior on a scoped change.\\\",\\\"scope\\\":[\\\"web\\\"],\\\"status\\\":\\\"draft\\\"}],\\\"version\\\":1}\\n\",\"path\":\"repositories/web/backlog/tasks.json\",\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},\"after\":{\"action\":\"create\",\"path\":\"repositories/web/backlog/tasks.json\",\"content\":\"{\\\"tasks\\\":[{\\\"acceptanceCriteria\\\":[{\\\"expected\\\":\\\"The approved assertion fails on the broken candidate and passes after the fix. Record the relevant suite outcome.\\\",\\\"id\\\":\\\"behavior\\\"}],\\\"checkIds\\\":[\\\"web/unit\\\"],\\\"dependsOn\\\":[],\\\"id\\\":\\\"web/first-change\\\",\\\"requirement\\\":\\\"Demonstrate an owner-approved behavior on a scoped change.\\\",\\\"scope\\\":[\\\"web\\\"],\\\"status\\\":\\\"draft\\\"}],\\\"version\\\":1}\\n\",\"sha256\":\"8bc08a44fb4af2237308851953ea4ae73a24649b1cf7bfe468179ea9952478f6\"}}]},\"unchangedReferences\":[],\"directories\":[],\"changes\":[{\"path\":\"design.json\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"092b07a16173297cb0790dfe86b3d7273ebcb3f90f785737409e02d8d4643285\"},\"after\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"ab5026ecc83308f509f4055e465cdcc7119937ea76dce8b174d1fbdca054b52b\"}},{\"path\":\"governance/gates.json\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"42805ea1406e7cf5a428f70f8d657a0689e0f94309816c17486207595298c8d7\"},\"after\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"ab91ac1d44c67cdf37877b66589098b5a4df22a33b46c9a73d2ee012d763ed50\"}},{\"path\":\"repositories/web/backlog/tasks.json\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"509a5ff024014a61a7f0a2ba56300c985025dd0dd8e55874725f7054d52b88e1\"},\"after\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"8bc08a44fb4af2237308851953ea4ae73a24649b1cf7bfe468179ea9952478f6\"}}],\"execution\":\"disabled\"},\"update\":{\"admission\":\"held\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  },
+  "update-missing-bundle": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "update",
+      "--plan",
+      "--bundle",
+      "missing.json"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"update\",\"phase\":\"plan\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"code\":\"missing-design-input\",\"message\":\"Provide the local update bundle document.\",\"exitCode\":3}],\"writeSet\":[],\"update\":{\"admission\":\"held\",\"execution\":\"disabled\",\"maxAttempts\":2}}\n",
+    "stderr": ""
+  },
+  "remove-plan": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "remove",
+      "factory-story",
+      "--plan"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"remove\",\"phase\":\"plan\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[],\"plan\":{\"version\":1,\"workspace\":{\"pathSha256\":\"aba429ffd496f52e9376041f930b10f0969f175b6d7b86fc81fba1e48e3f5649\",\"directory\":[16777233,437845548]},\"target\":\"factory-story\",\"sequence\":1,\"changes\":[{\"path\":\"skills/assets/skills/engineering/factory-story/LICENSE.txt\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},\"after\":null},{\"path\":\"skills/assets/skills/engineering/factory-story/SKILL.md\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\"},\"after\":null},{\"path\":\"skills/assets/skills/engineering/factory-story/agents/openai.yaml\",\"before\":{\"type\":\"file\",\"mode\":420,\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},\"after\":null}],\"directories\":[],\"coverage\":[],\"execution\":\"disabled\",\"history\":[],\"skillsDirectory\":[16777233,437845651]},\"update\":{\"admission\":\"held\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  },
+  "rollback-missing-run": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "rollback",
+      "missing",
+      "--plan"
+    ],
+    "exit": 2,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"rollback\",\"phase\":\"plan\",\"status\":\"rejected\",\"exitCode\":2,\"diagnostics\":[{\"code\":\"rollback-not-current\",\"message\":\"Select the latest maintenance transaction for reversal.\",\"exitCode\":2}],\"writeSet\":[],\"update\":{\"admission\":\"held\",\"execution\":\"disabled\",\"maxAttempts\":2}}\n",
+    "stderr": ""
+  },
+  "status-customized": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "status"
+    ],
+    "exit": 3,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"status\",\"phase\":\"inspect\",\"status\":\"needs-input\",\"exitCode\":3,\"diagnostics\":[{\"exitCode\":1,\"code\":\"status-drift\",\"message\":\"Managed path \\\"FACTORY.md\\\" has changed bytes.\"},{\"exitCode\":3,\"code\":\"status-checks-unqualified\",\"message\":\"Review the draft checks and unresolved required coverage.\"}],\"writeSet\":[],\"inspection\":{\"machineAdmission\":\"disabled\",\"dispatch\":false,\"ownership\":{\"center\":\"journaled\",\"skills\":\"journaled\"},\"operations\":[{\"operation\":\"init\",\"runId\":\"107d36c1d33e24a2cce927c8d2ed9bb6b3387ffe00c60348f7ee2caa22368d61\",\"state\":\"published\"},{\"operation\":\"equip\",\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"state\":\"published\"}],\"drift\":[{\"path\":\"FACTORY.md\",\"reason\":\"has changed bytes\"}],\"checks\":[{\"id\":\"web/api\",\"definition\":\"blocked\",\"result\":null,\"provenance\":\"self-reported\"},{\"id\":\"web/unit\",\"definition\":\"draft\",\"result\":null,\"provenance\":\"self-reported\"}],\"workspaceId\":\"fixture\"}}\n",
+    "stderr": ""
+  },
+  "equip-reverse": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "--workspace",
+      "center",
+      "equip",
+      "reverse",
+      "--plan",
+      "equip-plan.json",
+      "--approval",
+      "equip-approval.json",
+      "--run-id",
+      "8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00"
+    ],
+    "exit": 0,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"equip reverse\",\"phase\":\"reverse\",\"status\":\"completed\",\"exitCode\":0,\"diagnostics\":[],\"writeSet\":[{\"action\":\"delete\",\"path\":\"skills/assets/references/lstack-third-party-notices.md\",\"sha256\":\"c602167ba35f5e61cfd97b990c00e942c67f5ff61e86a0232ba45a386806e7f7\"},{\"action\":\"delete\",\"path\":\"skills/assets/references/skill-helpers.md\",\"sha256\":\"53d97b5a8f00a8781cdc1288f11f67c569c9961c13f335607a4fe41fa7164135\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-review/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-review/SKILL.md\",\"sha256\":\"ec948db8e2385693601d20b91e8f34c99cbbfd74e7aa565dbc52937d4197d2f4\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-review/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-story/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-story/SKILL.md\",\"sha256\":\"8c6a94b239a75fd3ec45bd53f758576f71cdaa33f3ea0fa79413793bb9606d45\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-story/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-tdd/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-tdd/SKILL.md\",\"sha256\":\"9515e54d6469c304700753780ecdf00ee6c034823062aba69243c561e4669baa\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-tdd/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-verify/LICENSE.txt\",\"sha256\":\"3edfad0d9159318f9f5d5052ca94b48d4f1239cfc3b9b4123657c7d5f4914f74\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-verify/SKILL.md\",\"sha256\":\"396b63db7b29f5cc430f75b94db0aaa53a860b48db19ab682db3c7b4bdc2ba65\"},{\"action\":\"delete\",\"path\":\"skills/assets/skills/engineering/factory-verify/agents/openai.yaml\",\"sha256\":\"a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94\"}],\"equip\":{\"runId\":\"8ec151d1ecf93419e1422b90d0e568c6584b870d0d6cef9e13a02bb007388f00\",\"dispatch\":false,\"mode\":\"fixture-only\",\"outcome\":\"reversed\"}}\n",
+    "stderr": ""
+  },
+  "assess-multi": {
+    "entry": "apps/cli/dist/index.js",
+    "argv": [
+      "--json",
+      "assess",
+      "--workspace",
+      ".",
+      "--repo",
+      "checkout",
+      "--repo",
+      "api",
+      "--exclude",
+      "checkout/README.md",
+      "--exclude",
+      "off-scope"
+    ],
+    "exit": 1,
+    "stdout": "{\"schemaVersion\":1,\"command\":\"assess\",\"phase\":\"plan\",\"status\":\"degraded\",\"exitCode\":1,\"diagnostics\":[{\"exitCode\":1,\"code\":\"scout-coverage-unavailable\",\"message\":\"No qualified Scout evidence is available. Coverage is limited to bounded file inspection.\"}],\"writeSet\":[],\"assessment\":{\"repositories\":[{\"id\":\"repo-1\",\"findings\":[{\"sourcePath\":\"package.json\",\"code\":\"test-script-declared\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the declared script, lifecycle hooks and prerequisites.\",\"unknowns\":[\"Script behavior and check outcome are unverified.\"],\"priority\":1},{\"sourcePath\":\"package.json\",\"code\":\"dev-script-declared\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the declared script, lifecycle hooks and prerequisites.\",\"unknowns\":[\"Script behavior and check outcome are unverified.\"],\"priority\":1},{\"sourcePath\":\"package.json\",\"code\":\"package-manifest\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review dependency and package manager declarations.\",\"unknowns\":[\"Dependency installation and test outcomes are unknown.\"],\"priority\":2,\"sha256\":\"8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986\"},{\"sourcePath\":\"tsconfig.json\",\"code\":\"typescript-config\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the compiler settings for the first check.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"},{\"sourcePath\":\"package-lock.json\",\"code\":\"dependency-lock\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the lockfile and approve dependency setup.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"2086223f909ecaf4b063cfc7e8187ab73e8e8a24ec7029d54e0403dee55a3265\"},{\"sourcePath\":\".git\",\"code\":\"git-state-unknown\",\"confidence\":\"unknown\",\"affectedAction\":\"onboard\",\"recommendedFix\":\"Review checkout state before planning changes.\",\"unknowns\":[\"Dirty state was not probed.\"],\"priority\":2}],\"execution\":\"disabled\",\"verification\":\"unverified\",\"scope\":{\"pathBinding\":\"d811245763b6a7e6f90450c27908ba1d56212f4326c361a0c6553079712f2c52\",\"directory\":[16777233,437868769],\"exclusions\":[\"README.md\"]},\"signals\":[{\"id\":\"api-assertion\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"browser-assertion\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"ci-definition\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dependency-lock\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package-lock.json\",\"selector\":\"dependency-lock\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"2086223f909ecaf4b063cfc7e8187ab73e8e8a24ec7029d54e0403dee55a3265\"}],\"verification\":\"static\",\"basis\":\"configured\"},{\"id\":\"dev-script-declared\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"dev-script-declared\",\"observation\":\"Script behavior and check outcome are unverified.\"}],\"verification\":\"static\",\"basis\":\"declared\"},{\"id\":\"dotnet-project\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dotnet-sdk-config\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"instructions\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"lint-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"package-manifest\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"package-manifest\",\"observation\":\"Dependency installation and test outcomes are unknown.\",\"sha256\":\"8c6c5e51b4e397e242fac69432e31abf800d1b46f923bda1617df0fba1083986\"}],\"verification\":\"static\",\"basis\":\"observed\"},{\"id\":\"runtime-config\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"script-source\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"start-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"test-script-declared\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"package.json\",\"selector\":\"test-script-declared\",\"observation\":\"Script behavior and check outcome are unverified.\"}],\"verification\":\"static\",\"basis\":\"declared\"},{\"id\":\"typecheck-script-declared\",\"repository\":\"repo-1\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"typescript-config\",\"repository\":\"repo-1\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"tsconfig.json\",\"selector\":\"typescript-config\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"}],\"verification\":\"static\",\"basis\":\"configured\"}]},{\"id\":\"repo-2\",\"findings\":[{\"sourcePath\":\".\",\"code\":\"first-check-unresolved\",\"confidence\":\"medium\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Identify the first supported check and confirm its prerequisites.\",\"unknowns\":[\"No first check was established from the inspected signals.\"],\"priority\":0},{\"sourcePath\":\"<dotnet-project-1>\",\"code\":\"dotnet-project\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the project and confirm the SDK and restored dependencies.\",\"unknowns\":[\"SDK availability and build results are unverified.\"],\"priority\":1},{\"sourcePath\":\"global.json\",\"code\":\"dotnet-sdk-config\",\"confidence\":\"high\",\"affectedAction\":\"first-check\",\"recommendedFix\":\"Review the SDK pin before choosing a check.\",\"unknowns\":[\"Configuration applicability and check results are unverified.\"],\"priority\":2,\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"},{\"sourcePath\":\".git\",\"code\":\"git-state-unknown\",\"confidence\":\"unknown\",\"affectedAction\":\"onboard\",\"recommendedFix\":\"Review checkout state before planning changes.\",\"unknowns\":[\"Dirty state was not probed.\"],\"priority\":2}],\"execution\":\"disabled\",\"verification\":\"unverified\",\"scope\":{\"pathBinding\":\"2a8650ba1e7750ad9a6684d80231ee53832b673d02b00dd3c33e1fbb4917d234\",\"directory\":[16777233,437868779],\"exclusions\":[]},\"signals\":[{\"id\":\"api-assertion\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"browser-assertion\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"ci-definition\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dependency-lock\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dev-script-declared\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"dotnet-project\",\"repository\":\"repo-2\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"<dotnet-project-1>\",\"selector\":\"dotnet-project\",\"observation\":\"SDK availability and build results are unverified.\"}],\"verification\":\"static\",\"basis\":\"observed\"},{\"id\":\"dotnet-sdk-config\",\"repository\":\"repo-2\",\"state\":\"present\",\"confidence\":\"high\",\"evidence\":[{\"path\":\"global.json\",\"selector\":\"dotnet-sdk-config\",\"observation\":\"Configuration applicability and check results are unverified.\",\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"}],\"verification\":\"static\",\"basis\":\"configured\"},{\"id\":\"instructions\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"lint-script-declared\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"package-manifest\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"runtime-config\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"script-source\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"start-script-declared\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"test-script-declared\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"typecheck-script-declared\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"},{\"id\":\"typescript-config\",\"repository\":\"repo-2\",\"state\":\"unknown\",\"confidence\":\"unknown\",\"evidence\":[],\"verification\":\"static\",\"basis\":\"unknown\"}]}],\"scoutCoverage\":\"unavailable\",\"execution\":\"disabled\"}}\n",
+    "stderr": ""
+  }
+}

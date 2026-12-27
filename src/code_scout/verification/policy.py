@@ -49,6 +49,7 @@ class GateDefinition:
     cwd: str = "."
     timeout_seconds: int = 600
     required: bool = True
+    behavior_report: bool = False
 
 
 @dataclass(frozen=True)
@@ -221,6 +222,7 @@ def _gate(value: object, repository_ids: set[str]) -> GateDefinition:
             "cwd",
             "timeout_seconds",
             "required",
+            "behavior_report",
         },
         "step",
     )
@@ -257,7 +259,16 @@ def _gate(value: object, repository_ids: set[str]) -> GateDefinition:
     required = raw.get("required", True)
     if not isinstance(required, bool):
         raise _error(f"gate {gate_id}.required must be boolean")
-    return GateDefinition(gate_id, scope, dependencies, argv, cwd, timeout, required)
+    behavior_report = raw.get("behavior_report", False)
+    if type(behavior_report) is not bool:
+        raise _error(f"gate {gate_id}.behavior_report must be boolean")
+    if behavior_report and (
+        scope is not GateScope.WORKSPACE or cwd != "." or not required
+    ):
+        raise _error("behavior_report requires a required workspace gate at the root")
+    return GateDefinition(
+        gate_id, scope, dependencies, argv, cwd, timeout, required, behavior_report
+    )
 
 
 def _limits(value: object) -> VerificationLimits:

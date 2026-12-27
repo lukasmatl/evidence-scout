@@ -1,0 +1,17 @@
+schema_version = 1
+
+[profiles.demo]
+environment_allowlist = ["PATH", "LANG", "TMPDIR"]
+workspace_input_paths = ["outputs/price.json"]
+workspace_protected_paths = ["behavior.toml", "reviewed/baseline.json", "reviewed/observer.py", "reviewed/request.json"]
+
+[profiles.demo.repositories.sample]
+
+[[profiles.demo.steps]]
+id = "behavior-compare"
+scope = "workspace"
+repositories = ["sample"]
+cwd = "."
+required = true
+behavior_report = true
+argv = ["code-scout", "behavior", "compare", "--profile", "demo", "--workspace", ".", "--format", "json"]

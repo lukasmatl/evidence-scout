@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Discovery"
+  short_description: "Find local checkouts and cite their purpose"
+  default_prompt: "Use $code-scout-repo-discovery to list local repositories and explain their purpose with citations."

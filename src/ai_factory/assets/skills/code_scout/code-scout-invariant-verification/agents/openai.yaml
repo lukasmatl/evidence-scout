@@ -1,0 +1,4 @@
+interface:
+  display_name: "Invariant Verification"
+  short_description: "Check approved rules and compare snapshot coverage"
+  default_prompt: "Use $code-scout-invariant-verification to check approved invariants and report bypasses and coverage loss across snapshots."

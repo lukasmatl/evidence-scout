@@ -9,9 +9,20 @@ outputs read that resolved graph. See
 [Evidence-First Architecture](docs/evidence-architecture.md) for the contributor
 mental model.
 
+## Invariant Scout
+
+Run `invariant-scout --help` or `code-scout invariant --help`. Use snapshot IDs
+from `code-scout snapshot list` and a [reviewed rules file](docs/invariant-scout.md).
+
+```sh
+invariant-scout discover --snapshot A --scope src
+invariant-scout check --snapshot A --rules invariants.json
+invariant-scout diff --from A --to B --rules invariants.json
+```
+
 ## Development
 
-Contributors should follow the strict [package ownership map](docs/package-ownership.md):
+Scout contributors should follow the strict [package ownership map](docs/package-ownership.md):
 first-party imports use an owning subpackage, and root-level compatibility modules
 are not permitted.
 
@@ -24,14 +35,49 @@ uv sync
 Run tests:
 
 ```sh
-uv run pytest
+uv run --locked pytest
 ```
+
+Run a whole CLI suite or narrow it to one feature by appending its folder name.
+Keep shared fixtures at the CLI level and put new tests in the feature folder
+for the behavior they exercise.
+
+| CLI suite | Example feature folders |
+| --- | --- |
+| `tests/code_scout` | `git`, `indexing`, `invariants`, `verification` |
+| `tests/ai_factory` | `planning`, `setup`, `lifecycle`, `skills` |
+| `tests/review_scout` | `evidence`, `analysis`, `model`, `profiles` |
+
+Each suite also has `cli/` for command behavior and `packaging/` for distribution checks.
+
+```sh
+uv run --locked pytest tests/code_scout
+uv run --locked pytest tests/ai_factory
+uv run --locked pytest tests/review_scout
+uv run --locked pytest tests/code_scout/invariants
+```
+
+## Build and install both CLIs
+
+One private distribution supplies `code-scout` and `factory`. Both use the
+root manifest and lock. Build and install into a fresh environment with:
+
+```sh
+uv build --wheel
+uv venv .venv-tools
+uv pip install --python .venv-tools/bin/python dist/code_scout-0.1.0-py3-none-any.whl
+.venv-tools/bin/code-scout --help
+.venv-tools/bin/factory --help
+```
+
+Use the [Factory guide](docs/ai_factory/README.md) for provisioning and
+asset redistribution restrictions. The root test suite covers both CLIs.
 
 Run lint checks:
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
+uv run ruff check src tests
+uv run ruff format --check src tests
 ```
 
 Run the CLI:
@@ -39,6 +85,27 @@ Run the CLI:
 ```sh
 uv run code-scout --help
 ```
+
+### Sample target projects
+
+The TypeScript monorepo and mixed .NET/TypeScript OKF export-gap inputs are
+materialized as disposable projects. From the Scout root, generate either
+project and initialize it before scanning:
+
+```sh
+fixture_dir=$(mktemp -d)
+uv run python -m tests.code_scout.project_fixtures typescript-monorepo "$fixture_dir/monorepo"
+uv run code-scout init --workspace "$fixture_dir/monorepo"
+uv run code-scout scan --workspace "$fixture_dir/monorepo"
+
+uv run python -m tests.code_scout.project_fixtures okf-export-gaps "$fixture_dir/okf"
+uv run code-scout init --workspace "$fixture_dir/okf"
+uv run code-scout scan --workspace "$fixture_dir/okf"
+```
+
+The generated projects retain their original source paths and package metadata.
+Their manifests describe the target projects for extraction. No Node installation
+or TypeScript build is required to scan them.
 
 ## Dirty-workspace change verification
 
@@ -52,40 +119,68 @@ input ownership, historical applicability, and trust limits.
 
 This product workflow is distinct from `code-scout --engine verify`, which is
 model-backed evidence analysis. The dedicated
-[`code-scout-change-verification`](skills/code-scout-change-verification/SKILL.md)
+[`code-scout-change-verification`](src/ai_factory/assets/skills/code_scout/code-scout-change-verification/SKILL.md)
 skill routes deterministic gates and receipt inspection without an index or model.
 
 ## Agent skill selection
 
 The repository distributes agent workflows as self-contained directories under
-`skills/`. Choose one top-level workflow from the request; the specialized
+`src/ai_factory/assets/skills/code_scout/`. Choose one top-level workflow from the request; the specialized
 skills are alternatives to the general CLI workflow, not mandatory nested
 calls.
 
 | Skill | Purpose | Trigger examples | Prerequisites | Expected output |
 | --- | --- | --- | --- | --- |
-| [`code-scout-workspace-readiness`](skills/code-scout-workspace-readiness/SKILL.md) | Check index freshness and evidence coverage, or diagnose local setup. | “Is the index current?” “Why is verify unavailable?” | A workspace path; `status` can report missing state, so an existing index is not required. | A read-only status/doctor report with observed gaps and concrete remediation. |
-| [`code-scout-impact-review`](skills/code-scout-impact-review/SKILL.md) | Review the cited impact of staged or committed branch changes. | “Review what I staged.” “What changed from main?” | One local Git repository, an explicit staged/base selection, and Code Scout index evidence for graph-backed conclusions. | Comparison identity, changed seeds, cited affected paths, test candidates, and limitations. |
-| [`code-scout-text-search`](skills/code-scout-text-search/SKILL.md) | Use optional tgrep for repeated, broad exact-text searches while preserving direct-search checks. | “Repeatedly find this configuration key across all packages.” | tgrep plus a complete index for indexed use; otherwise the workflow falls back to bounded `rg`. | Text-occurrence candidates and explicit search/index limits, never inferred call relationships. |
-| [`code-scout-change-verification`](skills/code-scout-change-verification/SKILL.md) | Execute a frozen local gate profile or inspect its retained receipt. | “Run the required checks for this session.” “Does this green receipt still apply?” | Explicit authorized session/change/run context for lifecycle actions; receipt inspection is read-only. No scan, graph, or model is required. | Candidate- and policy-bound gate receipt, or historical outcome and current-applicability limits. |
-| [`code-scout-cli`](skills/code-scout-cli/SKILL.md) | Explore a non-trivial concept or cross-file flow with static retrieval, exact search, source inspection, and model engines when needed. | “Trace request routing across services.” “Verify this bounded behavior.” | `.code-scout/code-scout.db` for the required static pass and verify; configured endpoints only for selected model-backed engines. | Ranked starting points followed by inspected, cited findings or clearly named evidence gaps. |
+| [`code-scout-workspace-readiness`](src/ai_factory/assets/skills/code_scout/code-scout-workspace-readiness/SKILL.md) | Check index freshness and evidence coverage, or diagnose local setup. | “Is the index current?” “Why is verify unavailable?” | A workspace path; `status` can report missing state, so an existing index is not required. | A read-only status/doctor report with observed gaps and concrete remediation. |
+| [`code-scout-impact-review`](src/ai_factory/assets/skills/code_scout/code-scout-impact-review/SKILL.md) | Review the cited impact of staged or committed branch changes. | “Review what I staged.” “What changed from main?” | One local Git repository, an explicit staged/base selection, and Code Scout index evidence for graph-backed conclusions. | Comparison identity, changed seeds, cited affected paths, test candidates, and limitations. |
+| [`code-scout-text-search`](src/ai_factory/assets/skills/code_scout/code-scout-text-search/SKILL.md) | Use optional tgrep for repeated, broad exact-text searches while preserving direct-search checks. | “Repeatedly find this configuration key across all packages.” | tgrep plus a complete index for indexed use; otherwise the workflow falls back to bounded `rg`. | Text-occurrence candidates and explicit search/index limits, never inferred call relationships. |
+| [`code-scout-change-verification`](src/ai_factory/assets/skills/code_scout/code-scout-change-verification/SKILL.md) | Execute a frozen local gate profile or inspect its retained receipt. | “Run the required checks for this session.” “Does this green receipt still apply?” | Explicit authorized session/change/run context for lifecycle actions; receipt inspection is read-only. No scan, graph, or model is required. | Candidate- and policy-bound gate receipt, or historical outcome and current-applicability limits. |
+| [`code-scout-cli`](src/ai_factory/assets/skills/code_scout/code-scout-cli/SKILL.md) | Explore a non-trivial concept or cross-file flow with static retrieval, exact search, source inspection, and model engines when needed. | “Trace request routing across services.” “Verify this bounded behavior.” | `.code-scout/code-scout.db` for the required static pass and verify; configured endpoints only for selected model-backed engines. | Ranked starting points followed by inspected, cited findings or clearly named evidence gaps. |
 
 ### Make the skills visible to Ralph's agent
 
-Keep each complete `skills/<name>/` directory together: `SKILL.md` is the
+Use `factory equip install` to copy a pack and its dependencies into the selected agent discovery directory.
+Choose `factory` (ai-factory and command-center-design), `code_scout`, `engineering`, `product`,
+`specialists`, `verification`, `communication`, `founder`, or `all` for every pack.
+The installer copies skill files and bundled resources. External tools required by a workflow need separate setup.
+Add `--dry-run` to preview. Repeating the command skips identical copies and stops on conflicting files.
+
+```sh
+# Factory repository or another project
+factory equip install --pack code_scout --scope project --workspace /path/to/repo
+# Current user across repositories
+factory equip install --pack factory --scope global
+# Preview all packs
+factory equip install --pack all --scope global --dry-run
+```
+
+Project installs use `<repo>/.agents/skills/` and global installs use `~/.agents/skills/`.
+
+Install complete directories from [the Scout pack](src/ai_factory/assets/skills/code_scout/).
+Keep each bundle together: `SKILL.md` is the
 entrypoint, linked references contain detailed guidance, and `agents/openai.yaml`
 supplies OpenAI-agent presentation metadata where present. The checked-in copy
 is a shipped package; it is not evidence that the package is installed or
 discoverable by a particular host. Make the required directories available
 through the chosen agent's documented project-level skill discovery mechanism—
-for example, copy or symlink the complete packages into `.agents/skills/` for an
+for example, copy the complete packages into `.agents/skills/` for an
 agent configured to scan that repository-local root—or point the agent at the
 checked-in files when its host supports explicit skill paths. Verify the skill
 names appear in that agent's available-skill inventory.
 
+For [all ten Scout workflows and their routing pairs](docs/package-ownership.md#scout-skill-ownership-and-routing),
+install the ten sibling directories from `src/ai_factory/assets/skills/code_scout/` together. Keep their
+`code-scout-*` names so existing Ralph prompts resolve. For approved stories,
+use [factory-impact](src/ai_factory/assets/skills/engineering/factory-impact/SKILL.md)
+for impact and [factory-verify](src/ai_factory/assets/skills/engineering/factory-verify/SKILL.md)
+for acceptance. Run `factory equip plan --workspace center --profile site-ts --json`
+with your center and profile. Check the selected skills and conflicts before
+[applying the approved plan](docs/ai_factory/README.md). Check each name
+appears once in the agent inventory across both discovery roots.
+
 Ralph invokes the agent selected by `agent = ...` in `.ralph-tui/config.toml`;
 it does not itself install or register these packages. Committing a directory
-under `skills/`, installing tgrep, or installing the Code Scout CLI therefore
+under `src/ai_factory/assets/skills/code_scout/`, installing tgrep, or installing the Code Scout CLI therefore
 does not guarantee that every Ralph agent can discover the skill or will select
 it. Configure and verify discovery for the actual agent host. No repository
 setup step should silently install global skills or change user-level agent
@@ -424,3 +519,55 @@ or remove that directory, run `code-scout init --workspace .`, review the new
 fresh `.code-scout/code-scout.db`. Do not copy the retired database into the new
 state directory; rescanning also prevents legacy-branded metadata from carrying
 forward into newly persisted artifacts.
+
+### Review Scout rules
+
+Supply a workspace-local regular UTF-8 JSON file (maximum 64 KiB, .json suffix, no symlinks).
+
+```json
+{"schema":"review-rules/1","rules":[{"id":"api","revision":"1","axis":"spec","globs":["src/**/*.ts"],"language":"typescript","criteria":["C1"],"skills":["factory-review"]}]}
+```
+
+Use unique rule IDs and one axis per rule (spec or standards). Skills are caller-selected inert strings and may form an empty array. Omit language for any path. TypeScript covers .ts, .tsx, .mts and .cts. Each rename side matches independently against the entire case-sensitive repository path. A star matches within one component and ** spans zero or more components. Other allowed characters are letters, digits, underscore, space, @, plus, hyphen and dot with slash separators. All matches are guidance because this resolver has no trusted policy binding. Pass the returned digest as rules in scope inputs. Rule order and JSON formatting are immaterial. Array order within a rule is significant.
+
+## Review Scout
+
+The wheel also provides read-only `review-scout plan`, `review-scout context` and
+`review-scout review`. Follow the [local agent walkthrough](docs/review-scout.md).
+
+## Experimental Review Scout profiles
+
+The private wheel includes `scout_core` for shared configuration and
+chat transport. Legacy engine tables support fast.model, verify.root_model
+and verify.sub_model. Add `[profiles.audit]` with `target="verify.root_model"`
+to config.toml. Review defaults to offline evidence inspection. Explicit
+`--profile audit` permits one bounded call (default 16,000 excerpt characters).
+Remote calls require per-request `--allow-remote`. Citations establish location
+only and dependency coverage depends on existing evidence. Exit codes are
+0 complete, 1 incomplete and 2 invalid input. See the [profile walkthrough](docs/review-scout.md#experimental-profile-review).
+
+### Local Git inventory
+
+Run `code-scout repos list --workspace PATH --format json` or omit the format
+for text. Discovery needs no scan. It visits directories in sorted depth-first
+order, skipping symlinks and .git contents. The workspace is depth zero.
+Override the default depth of 8 with `--max-depth` and the default 200 results
+with `--max-checkouts` (alias `--limit`). Check truncation and reasons for
+omissions. Selectors depend on workspace-relative checkout paths.
+
+Use `code-scout repos list --workspace .` to see live purposes. Run
+`code-scout repos show SELECTOR --workspace . --format json` and use the returned
+root in `code-scout status --workspace "/path/to/selected/root"`.
+
+### Offline distribution check
+
+From this directory with a populated uv cache and development environment, run in a disposable shell on macOS with Git available.
+
+```sh
+export HOME="$(mktemp -d)" CODE_SCOUT_HOME="$(mktemp -d)"
+export UV_CACHE_DIR=/private/tmp/sk020uv UV_OFFLINE=1 GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+.venv/bin/python -m pytest -q tests/ai_factory/packaging/test_assets.py tests/ai_factory/skills/test_install_skills.py
+.venv/bin/python -m pytest -q tests/ai_factory/packaging/test_factory_scout_wheel.py tests/review_scout/packaging/test_shared_wheel.py
+```
+
+Allow several minutes for local wheel builds. The shared wheel tests exercise Code Scout and Review Scout and repeat `factory equip install --scope project --workspace PATH --pack code_scout` in a temporary project. A local skill edit makes installation exit 2 and preserves the edit. These checks cover packaged workflows offline. Live model quality and remote Git operations remain outside their scope.

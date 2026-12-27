@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "factory-architect",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Module boundaries and caller contracts",
+  "description": "Use when maintainers need to agree on a module boundary, caller contract and observable test seams before implementation.",
+  "capabilities": [
+    "planning.architecture"
+  ],
+  "workflows": [
+    "planning"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "instructions"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": false,
+    "writesFiles": false
+  },
+  "maintenance": "low"
+}

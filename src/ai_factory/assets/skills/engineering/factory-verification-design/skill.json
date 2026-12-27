@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "factory-verification-design",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Public interaction and CLI acceptance gates",
+  "description": "Use during engineering planning to turn user-facing behavior into a verified feature map and executable acceptance gates before implementation.",
+  "capabilities": [
+    "verification.acceptance",
+    "verification.integration",
+    "verification.cli"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-script-declared",
+      "ci-definition",
+      "script-source"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

@@ -500,3 +500,35 @@ __all__ = [
     "GitRevisionIdentity",
     "collect_git_changes",
 ]
+
+
+def read_selected_blob(repository: Path, change: ChangedFile, side: str) -> bytes:
+    """Read only regular local objects, without replacement refs or lazy fetch."""
+    if side not in ("old", "new"):
+        raise ValueError("invalid side")
+    path = getattr(change, f"{side}_path")
+    mode = getattr(change, f"{side}_mode")
+    oid = getattr(change, f"{side}_blob")
+    if (
+        not path
+        or "\\" in path
+        or any(p in {"", ".", "..", ".git"} for p in path.split("/"))
+    ):
+        raise ValueError("unsafe path")
+    if mode not in {"100644", "100755"}:
+        raise ValueError("unsupported mode or symlink")
+    ignored = _git(repository, ["check-ignore", "--no-index", "--", path])
+    if ignored.returncode != 1:
+        raise ValueError("ignored or unverifiable path")
+    if (
+        not oid
+        or len(oid) not in (40, 64)
+        or any(c not in "0123456789abcdef" for c in oid)
+    ):
+        raise ValueError("invalid blob identity")
+    return _git_output(
+        repository,
+        ["--no-replace-objects", "--no-lazy-fetch", "cat-file", "blob", oid],
+        failure="Missing selected blob",
+        hint="Restore local evidence",
+    )

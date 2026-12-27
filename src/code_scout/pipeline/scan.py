@@ -129,10 +129,12 @@ def scan_workspace(
                 harvest,
                 existing_resolved_graph_facts=existing_resolved_graph_facts,
             )
+            manifest: list[dict[str, str | None]] = []
             refreshed_active_facts = bind_harvested_revisions(
                 connection,
                 refreshed_active_facts,
                 before=source_captures,
+                manifest=manifest,
                 max_bytes=config.source_retention.max_bytes,
             )
             if extractor is None and profile is None:
@@ -175,14 +177,17 @@ def scan_workspace(
                     raw_evidence=persisted_raw_evidence,
                     revision_references=revision_references,
                     scan_scope=scan_scope,
-                    coverage=_known_scan_coverage(
-                        discovered_file_count=len(discovered_files),
-                        refreshed_active_facts=refreshed_active_facts,
-                        refreshed_buckets=refreshed_buckets,
-                        persisted_active_facts=persisted_active_facts,
-                        revision_count=len(revision_references),
-                        raw_evidence_count=len(persisted_raw_evidence),
-                    ),
+                    coverage={
+                        "source_manifest": manifest,
+                        **_known_scan_coverage(
+                            discovered_file_count=len(discovered_files),
+                            refreshed_active_facts=refreshed_active_facts,
+                            refreshed_buckets=refreshed_buckets,
+                            persisted_active_facts=persisted_active_facts,
+                            revision_count=len(revision_references),
+                            raw_evidence_count=len(persisted_raw_evidence),
+                        ),
+                    },
                 ),
             )
             persisted_counts = graph_summary_counts(connection)

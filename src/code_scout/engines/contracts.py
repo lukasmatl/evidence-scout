@@ -7,6 +7,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
+from scout_core.model_types import OpenAIModelTarget as OpenAIModelTarget
+
 from code_scout.evidence.assessment import (
     EvidenceAssessment,
     assess_legacy_evidence,
@@ -178,37 +180,6 @@ class TimingMetadata:
     def __post_init__(self) -> None:
         if self.duration_seconds < 0:
             raise ValueError("duration_seconds must not be negative.")
-
-
-@dataclass(frozen=True)
-class OpenAIModelTarget:
-    """Configuration shared by OpenAI Chat Completions-compatible engines."""
-
-    base_url: str
-    model: str
-    api_key_env: str | None = None
-    timeout_seconds: float = 300.0
-    max_tokens: int = 4096
-    parameters: Mapping[str, object] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        if not self.base_url.strip():
-            raise ValueError("base_url must not be empty.")
-        if not self.model.strip():
-            raise ValueError("model must not be empty.")
-        if self.api_key_env is not None and not self.api_key_env.strip():
-            raise ValueError("api_key_env must not be empty when provided.")
-        if not 0 < self.timeout_seconds <= 3600:
-            raise ValueError("timeout_seconds must be between 0 and 3600.")
-        if not 1 <= self.max_tokens <= 1_000_000:
-            raise ValueError("max_tokens must be between 1 and 1000000.")
-        reserved = {"model", "messages", "max_tokens"}.intersection(self.parameters)
-        if reserved:
-            names = ", ".join(sorted(reserved))
-            raise ValueError(
-                f"parameters must not override managed request fields: {names}."
-            )
-        object.__setattr__(self, "parameters", MappingProxyType(dict(self.parameters)))
 
 
 def resolve_timeout_seconds(

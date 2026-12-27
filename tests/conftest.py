@@ -1,12 +1,8 @@
-from __future__ import annotations
-
 import pytest
 
+from tests.ai_factory.packaging.test_coexistence import combined_wheel
 
-@pytest.fixture(autouse=True)
-def disable_default_graphify_update(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        "code_scout.harvest.core.shutil.which",
-        lambda _command: None,
-        raising=False,
-    )
+
+@pytest.fixture(scope="session")
+def installed_python(tmp_path_factory):
+    return combined_wheel(tmp_path_factory.mktemp("wheel"))

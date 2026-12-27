@@ -1,0 +1,80 @@
+{
+  "preview": {
+    "prd": {
+      "name": "Label fixture",
+      "userStories": [
+        {
+          "id": "US-1",
+          "title": "Read",
+          "description": "Read labels",
+          "acceptanceCriteria": [
+            "AC-1: Read a label Check label bytes"
+          ],
+          "priority": 1,
+          "passes": false,
+          "notes": "",
+          "dependsOn": []
+        },
+        {
+          "id": "US-2",
+          "title": "Check",
+          "description": "Check labels",
+          "acceptanceCriteria": [
+            "AC-2: Read a label Check label bytes"
+          ],
+          "priority": 2,
+          "passes": false,
+          "notes": "",
+          "dependsOn": [
+            "US-1"
+          ]
+        }
+      ]
+    },
+    "mapping": {
+      "spec_id": "SPEC-1",
+      "spec_digest": "4497cca4d49f73500172ada965e2689ebf2f7d7fdcf43744ca6324d481b84f4a",
+      "prd_sha256": "b84cc834b161b184e4d5e544239312d75249273e697e4eae498c4d7211d4a68a",
+      "entries": [
+        {
+          "story_id": "US-1",
+          "requirements": [
+            "REQ-1"
+          ],
+          "criterion_id": "AC-1",
+          "criterion_digest": "2fcd2e07f46cb5cf851aba14cd72c35916fd58e38536fbb70885fd7d1eb77c4e",
+          "observable_requirement": "Read a label",
+          "success_rule": "Check label bytes",
+          "evidence_type": "gate",
+          "gate": {
+            "id": "label",
+            "scope": "labels"
+          },
+          "review_requirement": "Inspect native gate outcome"
+        },
+        {
+          "story_id": "US-2",
+          "requirements": [
+            "REQ-1"
+          ],
+          "criterion_id": "AC-2",
+          "criterion_digest": "50a66d6ed92fccf44b60eb8e004d427a789438babb188464099e54fd0f4b636a",
+          "observable_requirement": "Read a label",
+          "success_rule": "Check label bytes",
+          "evidence_type": "gate",
+          "gate": {
+            "id": "label",
+            "scope": "labels"
+          },
+          "review_requirement": "Inspect native gate outcome"
+        }
+      ]
+    },
+    "digest": "79dcfd007564640044e6fa598bb4c8a41adfff07089231dabbb2db55d6e33a20"
+  },
+  "approval": {
+    "decision": "approve",
+    "actor": "fixture",
+    "digest": "79dcfd007564640044e6fa598bb4c8a41adfff07089231dabbb2db55d6e33a20"
+  }
+}

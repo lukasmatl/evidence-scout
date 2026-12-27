@@ -6,7 +6,8 @@ requires-python = ">=3.11"
 authors = [
     { name = "code-scout contributors" },
 ]
-dependencies = []
+dependencies = ["jsonschema>=4.23"]
+classifiers = ["Private :: Do Not Upload"]
 
 [project.optional-dependencies]
 tree-sitter-all = [
@@ -35,10 +36,13 @@ tree-sitter-all = [
 ]
 
 [project.scripts]
+invariant-scout = "code_scout.commands.cli:invariant_main"
+factory = "ai_factory.commands.cli:main"
 code-scout = "code_scout.commands.cli:app"
+review-scout = "review_scout.commands.cli:main"
 
 [dependency-groups]
-dev = []
+dev = ["pytest>=8", "ruff>=0.9"]
 
 [tool.uv]
 package = true
@@ -47,8 +51,13 @@ package = true
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+dev-mode-dirs = ["src"]
+ 
 [tool.hatch.build.targets.wheel]
-packages = ["src/code_scout"]
+only-include = ["src/code_scout", "src/ai_factory", "src/review_scout", "src/scout_core"]
+sources = ["src"]
+exclude = ["src/ai_factory/assets/**/*.py", "src/ai_factory/assets/**/__pycache__"]
 
 [tool.ruff]
 line-length = 88

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import signal
 import subprocess
@@ -13,6 +14,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from code_scout.verification.behavior.evidence import retain_report
+from code_scout.verification.checkpoints import _expand_patterns
 from code_scout.verification.contracts import (
     GateOutcome,
     GateResult,
@@ -47,6 +50,7 @@ class _Output:
         self.chunks: list[bytes] = []
         self.size = 0
         self.retained = 0
+        self.complete = False
 
     def add(self, chunk: bytes) -> None:
         self.size += len(chunk)
@@ -64,6 +68,7 @@ def execute_frozen_profile(
     workspace_root: Path,
     candidate: WorkspaceCheckpoint,
     artifact_writer: RunArtifactWriter | None = None,
+    policy_digest: str = "",
     cancel_event: threading.Event | None = None,
     integrity_check: Callable[[], IntegrityCheck] | None = None,
 ) -> ProfileExecution:
@@ -96,6 +101,7 @@ def execute_frozen_profile(
             roots=roots,
             workspace=workspace,
             candidate_digest=candidate.workspace_digest,
+            policy_digest=policy_digest,
             profile=profile,
             artifact_writer=artifact_writer,
             cancel_event=cancel_event,
@@ -123,6 +129,7 @@ def _execute_gate(
     roots: dict[str, Path],
     workspace: Path,
     candidate_digest: str,
+    policy_digest: str,
     profile: VerificationProfile,
     artifact_writer: RunArtifactWriter | None,
     cancel_event: threading.Event | None,
@@ -131,6 +138,19 @@ def _execute_gate(
     started_at = _now()
     started = time.monotonic()
     env = _environment(profile.environment_allowlist)
+    secrets = (
+        tuple(
+            env[name]
+            for name in profile.environment_allowlist
+            if name in env
+            and env[name]
+            and name not in {"PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT"}
+        )
+        if gate.behavior_report
+        else ()
+    )
+    secrets = tuple(set(secrets) | {json.dumps(secret)[1:-1] for secret in secrets})
+    complete_stream = False
     executable = _find_executable(gate.argv[0], env)
     before = _binary_digest(Path(executable)) if executable else None
     stdout = _Output(profile.limits.stdout_bytes)
@@ -154,13 +174,47 @@ def _execute_gate(
             outcome, exit_code = _wait(process, gate.timeout_seconds, cancel_event)
             stdout_thread.join(timeout=_CLEANUP_SECONDS)
             stderr_thread.join(timeout=_CLEANUP_SECONDS)
+            complete_stream = stdout.complete
         except OSError as error:
             stderr.add(str(error).encode("utf-8", "replace"))
             outcome = GateOutcome.ERROR
     after = _binary_digest(Path(executable)) if executable else None
     stdout_record, stderr_record, persistence_error = _persist_logs(
-        artifact_writer, gate.id, stdout, stderr, profile
+        artifact_writer, gate.id, stdout, stderr, profile, secrets
     )
+    behavior_record = None
+    if gate.behavior_report and persistence_error is None:
+        try:
+            if (
+                artifact_writer is None
+                or not complete_stream
+                or stdout.size != stdout.retained
+            ):
+                raise ValueError("missing or truncated behavior evidence")
+            protected_paths = _expand_patterns(
+                workspace, profile.workspace_protected_paths
+            )
+            for member_id, root in roots.items():
+                protected_paths.update(
+                    (root.relative_to(workspace) / path).as_posix()
+                    for path in _expand_patterns(
+                        root, profile.repositories[member_id].protected_paths
+                    )
+                )
+            behavior_record = retain_report(
+                artifact_writer,
+                workspace=workspace,
+                profile=profile.id,
+                protected_paths=protected_paths,
+                member_roots=roots,
+                gate_id=gate.id,
+                policy_digest=policy_digest,
+                stdout=b"".join(stdout.chunks),
+                exit_code=exit_code,
+                secrets=secrets,
+            )
+        except Exception:
+            persistence_error = "mandatory behavior report unavailable or invalid"
     finished = time.monotonic()
     return GateResult(
         id=gate.id,
@@ -183,6 +237,7 @@ def _execute_gate(
         duration_seconds=finished - started,
         stdout=stdout_record,
         stderr=stderr_record,
+        behavior_report=behavior_record,
     )
 
 
@@ -224,6 +279,7 @@ def _drain(stream: object, output: _Output) -> threading.Thread:
         assert hasattr(stream, "read")
         while chunk := stream.read(65536):
             output.add(chunk)
+        output.complete = True
 
     thread = threading.Thread(target=read, daemon=True)
     thread.start()
@@ -269,6 +325,7 @@ def _persist_logs(
     stdout: _Output,
     stderr: _Output,
     profile: VerificationProfile,
+    secrets: tuple[str, ...] = (),
 ) -> tuple[dict[str, object] | None, dict[str, object] | None, str | None]:
     if writer is None:
         return _record(stdout), _record(stderr), None
@@ -277,16 +334,18 @@ def _persist_logs(
             f"gates/{gate_id}.stdout.log",
             stdout.chunks,
             stream_limit=profile.limits.stdout_bytes,
+            secrets=secrets,
         )
         err = writer.write_stream(
             f"gates/{gate_id}.stderr.log",
             stderr.chunks,
             stream_limit=profile.limits.stderr_bytes,
+            secrets=secrets,
         )
         out["original_size_bytes"] = stdout.size
-        out["truncated"] = stdout.size > profile.limits.stdout_bytes
+        out["truncated"] = out["truncated"] or stdout.size > profile.limits.stdout_bytes
         err["original_size_bytes"] = stderr.size
-        err["truncated"] = stderr.size > profile.limits.stderr_bytes
+        err["truncated"] = err["truncated"] or stderr.size > profile.limits.stderr_bytes
         return out, err, None
     except Exception as error:
         return None, None, str(error)

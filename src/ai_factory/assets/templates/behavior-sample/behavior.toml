@@ -1,0 +1,21 @@
+schema_version = 1
+profile = "demo"
+observer_path = "reviewed/observer.py"
+
+[limits]
+max_json_bytes = 1048576
+max_differences = 100
+
+[baseline]
+path = "reviewed/baseline.json"
+sha256 = "47c66c1907218d5161e0f0efb2250064560b2e4e725afe503a1d5bf833491771"
+
+[[scenarios]]
+id = "price"
+kind = "file-json"
+fixture_path = "reviewed/request.json"
+candidate_path = "outputs/price.json"
+
+[[scenarios.assertions]]
+id = "price-document"
+rule = "exact-json"

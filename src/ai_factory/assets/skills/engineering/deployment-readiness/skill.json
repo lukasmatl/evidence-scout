@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "deployment-readiness",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Review deployment readiness",
+  "description": "Review deployment readiness.",
+  "capabilities": [
+    "operations.deployment-readiness"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "ci-definition"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "ci-definition"
+    ],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": false,
+    "writesFiles": false
+  },
+  "maintenance": "medium"
+}

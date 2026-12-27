@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "factory-property-testing",
+  "version": "1.0.0",
+  "pack": "verification",
+  "title": "Factory property testing",
+  "description": "Audit a candidate with seeded property tests when a domain contract should hold across generated inputs and failures need replayable counterexamples.",
+  "capabilities": [
+    "verification.properties",
+    "verification.numerical-correctness"
+  ],
+  "workflows": [
+    "verification"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-numeric-properties-script-declared"
+    ]
+  },
+  "prerequisites": {
+    "required": ["test-numeric-properties-script-declared"],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

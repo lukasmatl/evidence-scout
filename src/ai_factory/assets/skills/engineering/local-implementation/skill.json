@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "local-implementation",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Implement an approved local change",
+  "description": "Implement an approved local change.",
+  "capabilities": [
+    "delivery.implementation"
+  ],
+  "workflows": [
+    "delivery"
+  ],
+  "lifecycle": [],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "ci-definition"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "ci-definition"
+    ],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

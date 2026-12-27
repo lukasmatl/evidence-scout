@@ -240,7 +240,7 @@ _DECLARATION_NODES: dict[str, dict[str, str]] = {
     "Elixir": {
         "def": "function",
         "defp": "function",
-        "defmodule": "module",
+        "call": "module",
         "defstruct": "struct",
         "defprotocol": "protocol",
     },
@@ -255,14 +255,14 @@ _DECLARATION_NODES: dict[str, dict[str, str]] = {
         "function_definition": "function",
     },
     "SQL": {
-        "create_table_statement": "table",
+        "create_table": "table",
         "create_view_statement": "view",
         "create_function_statement": "function",
         "create_procedure_statement": "procedure",
         "create_index_statement": "index",
     },
     "Zig": {
-        "fn_proto": "function",
+        "function_declaration": "function",
         "container_decl": "struct",
     },
     "TypeScript": {
@@ -449,7 +449,21 @@ def _symbol_from_node(
     node: Any,
     kind: str,
 ) -> Symbol | None:
-    name = _name_from_node(node)
+    if language == "Elixir" and node.type == "call":
+        target = node.child_by_field_name("target")
+        if target is None or target.text != b"defmodule":
+            return None
+        arguments = next(
+            (child for child in node.named_children if child.type == "arguments"), None
+        )
+        if arguments is None or not arguments.named_children:
+            return None
+        alias = arguments.named_children[0]
+        if alias.type != "alias":
+            return None
+        name = alias.text.decode("utf-8")
+    else:
+        name = _name_from_node(node)
     if name is None:
         return None
 

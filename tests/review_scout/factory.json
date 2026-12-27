@@ -1,0 +1,1000 @@
+{
+  "help": "Usage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n",
+  "response": {
+    "catalog": [
+      {
+        "id": "accessibility-review",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-a11y-script-declared"
+            ]
+          },
+          "capabilities": [
+            "design.accessibility"
+          ],
+          "description": "Audit accessibility on explicit request for a user-facing journey, with criterion-level findings from automated, keyboard and screen-reader checks.",
+          "id": "accessibility-review",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "specialists",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Accessibility review",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "specialists"
+      },
+      {
+        "id": "acquisition-strategy",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "ai-factory",
+        "metadata": null,
+        "pack": "factory"
+      },
+      {
+        "id": "architecture-review",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "bakeoff",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "business-model",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "ceo-review",
+        "metadata": null,
+        "pack": "founder"
+      },
+      {
+        "id": "ceo-summary",
+        "metadata": null,
+        "pack": "founder"
+      },
+      {
+        "id": "client-summary",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "code-scout-change-verification",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-cli",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "instructions",
+              "script-source"
+            ]
+          },
+          "capabilities": [
+            "evidence.collection"
+          ],
+          "description": "Trace cross-file behavior or assess a proposed change before a diff exists. Use for non-trivial codebase exploration, debugging, and implementation planning, including when some identifiers are already known.",
+          "id": "code-scout-cli",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "code_scout",
+          "prerequisites": {
+            "optional": [],
+            "required": [
+              "tool.code-scout"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Static repository evidence collection",
+          "version": "1.0.0",
+          "workflows": [
+            "evidence"
+          ]
+        },
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-codebase-health-audit",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-evaluate-evidence",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-evidence-question-docs",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-impact-review",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-preflight",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-recommend-collection",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-text-search",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-workspace-readiness",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "command-center-design",
+        "metadata": null,
+        "pack": "factory"
+      },
+      {
+        "id": "cto-review",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "cto-summary",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "customer-discovery",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "dependency-audit",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "deployment-readiness",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "ci-definition"
+            ]
+          },
+          "capabilities": [
+            "operations.deployment-readiness"
+          ],
+          "description": "Review deployment readiness.",
+          "id": "deployment-readiness",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [],
+            "required": [
+              "ci-definition"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": false,
+            "network": false,
+            "writesFiles": false
+          },
+          "schemaVersion": 1,
+          "title": "Review deployment readiness",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "design-review",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "explain",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "factory-architect",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "instructions"
+            ]
+          },
+          "capabilities": [
+            "planning.architecture"
+          ],
+          "description": "Use when maintainers need to agree on a module boundary, caller contract and observable test seams before implementation.",
+          "id": "factory-architect",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "low",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": false,
+            "network": false,
+            "writesFiles": false
+          },
+          "schemaVersion": 1,
+          "title": "Module boundaries and caller contracts",
+          "version": "1.0.0",
+          "workflows": [
+            "planning"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-compliance",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "factory-compound",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-constraints",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-design",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-diagnose",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-evaluate-skills",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-formal-verification",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "factory-impact",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-maintain-skills",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-maintain-verification",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "factory-migration",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-mode",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-mutation-testing",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "factory-observability",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "factory-property-testing",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-numeric-properties-script-declared"
+            ]
+          },
+          "capabilities": [
+            "verification.properties",
+            "verification.numerical-correctness"
+          ],
+          "description": "Audit a candidate with seeded property tests when a domain contract should hold across generated inputs and failures need replayable counterexamples.",
+          "id": "factory-property-testing",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "verification",
+          "prerequisites": {
+            "optional": [],
+            "required": [
+              "test-numeric-properties-script-declared"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Factory property testing",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "verification"
+      },
+      {
+        "id": "factory-research",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-retro",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-review",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-security",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "factory-spec",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-story",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-script-declared",
+              "ci-definition"
+            ]
+          },
+          "capabilities": [
+            "delivery.implementation"
+          ],
+          "description": "Implement one runner-assigned engineering story in an admitted workspace, reuse its Code Scout checkpoint and return the configured runner result after acceptance.",
+          "id": "factory-story",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [
+              "tool.code-scout"
+            ],
+            "required": [
+              "delivery.authorized-assignment"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Assigned story implementation",
+          "version": "1.0.0",
+          "workflows": [
+            "delivery"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-tdd",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-tickets",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-verification-design",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-script-declared",
+              "ci-definition",
+              "script-source"
+            ]
+          },
+          "capabilities": [
+            "verification.acceptance",
+            "verification.integration",
+            "verification.cli"
+          ],
+          "description": "Use during engineering planning to turn user-facing behavior into a verified feature map and executable acceptance gates before implementation.",
+          "id": "factory-verification-design",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Public interaction and CLI acceptance gates",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "factory-verify",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-script-declared",
+              "ci-definition"
+            ]
+          },
+          "capabilities": [
+            "verification.acceptance"
+          ],
+          "description": "Assess approved local file inspection criteria or verify an admitted engineering story against its frozen Code Scout profile and approved criterion map.",
+          "id": "factory-verify",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [
+              "tool.code-scout"
+            ],
+            "required": [
+              "verification.approved-packet"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Approved story assessment",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "feedback-triage",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "frontend-engineering",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-ui-script-declared"
+            ]
+          },
+          "capabilities": [
+            "design.ui"
+          ],
+          "description": "Review a responsive interface or component on explicit request. Trace public inputs and events through real callers and compare rendered states with the project's visual conventions.",
+          "id": "frontend-engineering",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "specialists",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Frontend engineering",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "specialists"
+      },
+      {
+        "id": "grill-me",
+        "metadata": null,
+        "pack": "founder"
+      },
+      {
+        "id": "grill-project",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "growth-review",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "handoff",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "launch-plan",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "local-evidence",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "script-source"
+            ]
+          },
+          "capabilities": [
+            "evidence.collection"
+          ],
+          "description": "Collect local script evidence.",
+          "id": "local-evidence",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [],
+            "required": [
+              "script-source"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": false,
+            "network": false,
+            "writesFiles": false
+          },
+          "schemaVersion": 1,
+          "title": "Collect local script evidence",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "local-implementation",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "ci-definition"
+            ]
+          },
+          "capabilities": [
+            "delivery.implementation"
+          ],
+          "description": "Implement an approved local change.",
+          "id": "local-implementation",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [],
+            "required": [
+              "ci-definition"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Implement an approved local change",
+          "version": "1.0.0",
+          "workflows": [
+            "delivery"
+          ]
+        },
+        "pack": "engineering"
+      },
+      {
+        "id": "market-research",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "performance-review",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "bench-render-script-declared"
+            ]
+          },
+          "capabilities": [
+            "frontend.performance"
+          ],
+          "description": "Audit a performance claim on explicit request by comparing a candidate with a named baseline under a representative workload.",
+          "id": "performance-review",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "specialists",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Performance review",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "specialists"
+      },
+      {
+        "id": "pricing",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "prioritize",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "product-discovery",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "product-positioning",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "product-pulse",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "product-strategy",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "product-vision",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "project-resume",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "prototype",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "repository-audit",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "roadmap",
+        "metadata": null,
+        "pack": "product"
+      },
+      {
+        "id": "runtime-qa",
+        "metadata": null,
+        "pack": "verification"
+      },
+      {
+        "id": "second-opinion",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "seo-review",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "check-seo-script-declared"
+            ]
+          },
+          "capabilities": [
+            "frontend.seo"
+          ],
+          "description": "Audit organic search discovery, indexation and fit to a searcher's task when explicitly requested. Deliver cited findings and verification steps.",
+          "id": "seo-review",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "specialists",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": true,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Seo review",
+          "version": "1.0.0",
+          "workflows": [
+            "verification"
+          ]
+        },
+        "pack": "specialists"
+      },
+      {
+        "id": "sharpen",
+        "metadata": null,
+        "pack": "communication"
+      },
+      {
+        "id": "spec-review",
+        "metadata": null,
+        "pack": "engineering"
+      },
+      {
+        "id": "stakeholder-questions",
+        "metadata": null,
+        "pack": "specialists"
+      },
+      {
+        "id": "validate-idea",
+        "metadata": null,
+        "pack": "product"
+      }
+    ],
+    "command": "equip catalog",
+    "diagnostics": [],
+    "exitCode": 0,
+    "phase": "catalog",
+    "schemaVersion": 1,
+    "status": "completed",
+    "writeSet": []
+  }
+}

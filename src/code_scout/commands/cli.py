@@ -503,12 +503,268 @@ def _json_safe(value: object) -> object:
     return str(value)
 
 
+def _discover(snapshot, scope, workspace, output_format):
+    from sqlite3 import Error
+
+    from code_scout.invariant.mining import mine_candidates
+    from code_scout.invariant.snapshot import load_snapshot
+
+    try:
+        if output_format not in ("text", "json"):
+            raise ValueError("Expected text or json")
+        inventory = load_snapshot(workspace, snapshot, (scope,))
+        candidates = mine_candidates(inventory, (scope,))
+    except (
+        ValueError,
+        OSError,
+        Error,
+        CodeScoutError,
+        KeyError,
+        TypeError,
+        RecursionError,
+    ) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    excluded = len(inventory.unavailable) + len(inventory.unparseable)
+    if output_format == "json":
+        print(
+            json.dumps(
+                dict(
+                    snapshot=snapshot,
+                    scope=scope,
+                    excluded=excluded,
+                    candidates=candidates,
+                ),
+                sort_keys=True,
+            )
+        )
+    else:
+        print(f"{len(candidates)} candidates, {excluded} excluded files")
+        for item in candidates:
+            print(json.dumps(item, indent=2))
+    return 0
+
+
+def _check(snapshot, rules, workspace, output_format, baseline=None):
+    from sqlite3 import Error
+
+    from code_scout.invariant.report import diff, report
+    from code_scout.invariant.schema import load_rules
+
+    try:
+        if output_format not in ("text", "json"):
+            raise ValueError("Expected text or json")
+        frozen = load_rules(rules)
+        raw = (
+            report(workspace, snapshot, frozen)
+            if baseline is None
+            else diff(workspace, baseline, snapshot, frozen)
+        )
+    except (
+        ValueError,
+        OSError,
+        Error,
+        CodeScoutError,
+        KeyError,
+        TypeError,
+        RecursionError,
+    ) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    data = json.loads(raw)
+    if output_format == "json":
+        print(raw.decode())
+    else:
+        if baseline is not None:
+            print(json.dumps(data, indent=2, ensure_ascii=False))
+        else:
+            print(f"Snapshot {snapshot}")
+        for summary in data.get("summaries", []):
+            print(
+                f"{summary['rule_id']} total={summary['total']} {summary['counts']} incomplete={summary['incomplete']} excluded={summary['excluded']}"
+            )
+        for record in data.get("records", []):
+            print(
+                f"{record['rule_id']} {record['caller']} {record['sink']} {record['verdict']} {record['reason']}"
+            )
+    summaries = data.get("target", data)["summaries"]
+    if any(s["counts"]["bypass"] for s in summaries):
+        return 1
+    if any(
+        s["incomplete"] or s["no_sites"] or s["counts"]["unknown"] for s in summaries
+    ):
+        return 3
+
+    return 0
+
+
+def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> int:
+    from dataclasses import asdict
+
+    from code_scout.workspace.git_status import checkout_state
+    from code_scout.workspace.repo_metadata import repository_metadata
+    from code_scout.workspace.repo_walk import discover_repositories
+
+    parser = argparse.ArgumentParser(prog="code-scout repos history" if history else "code-scout repos show" if show else "code-scout repos list", allow_abbrev=False)
+    if show:
+        parser.add_argument("selector")
+    else:
+        parser.add_argument("--status", action="store_true")
+    parser.add_argument("--workspace", type=Path, default=Path("."))
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument(
+        "--max-depth", type=int, default=8, help="Root is depth zero (default 8)"
+    )
+    if history:
+        parser.add_argument("--path")
+        parser.add_argument("--range", dest="revision", metavar="BASE..TIP")
+        parser.add_argument("--limit", type=int, default=20, help="First-parent commits scanned before filtering (1–100)")
+    parser.add_argument(
+        "--max-checkouts",
+        *([] if history else ["--limit"]),
+        type=int,
+        default=200,
+        help="Maximum results (default 200)",
+    )
+    options = parser.parse_args(args)
+    if options.max_depth < 0 or options.max_checkouts < 1:
+        parser.error("depth must be nonnegative and checkout limit positive")
+    result = discover_repositories(
+        options.workspace,
+        max_depth=options.max_depth,
+        max_checkouts=options.max_checkouts,
+    )
+    truncated = any(
+        reason.startswith(("depth limit:", "checkout limit"))
+        for reason in result.reasons
+    )
+    if show:
+        matches = [row for row in result.checkouts if row.selector == options.selector]
+        if not matches:
+            matches = [row for row in result.checkouts if Path(row.path).name == options.selector]
+        if len(matches) != 1 or (truncated and matches[0].selector != options.selector):
+            parser.error("ambiguous or unknown selector, use the selector from repos list")
+        row = matches[0]
+        root = options.workspace.resolve() / row.path
+        if history:
+            import subprocess
+
+            from code_scout.workspace.git_log import read_git_log
+
+            base, tip = None, "HEAD"
+            if options.revision is not None:
+                base, _, tip = options.revision.partition("..")
+                if not base or not tip or tip.startswith(".") or ".." in tip:
+                    parser.error("Expected BASE..TIP")
+            try:
+                report = read_git_log(root, base=base, tip=tip, paths=() if options.path is None else (options.path,), limit=options.limit)
+            except ValueError as exc:
+                parser.error(str(exc))
+            except (OSError, subprocess.CalledProcessError):
+                parser.error("Cannot read local Git history")
+            report["selector"] = row.selector
+            report["next"] = "code-scout impact --workspace . --base BASE (from checkout, compares to HEAD)"
+            if options.format == "json":
+                print(json.dumps(report, sort_keys=True))
+            else:
+                print("Live Git history (first parent)", "shallow", report["shallow"], "truncated", report["truncated"])
+                for commit in report["commits"]:
+                    print(commit["id"], commit["date"], ascii(commit["subject"]))
+                    for change in commit["changes"]:
+                        print(" ", change["status"], *map(ascii, change["paths"]))
+                    if commit["paths_truncated"]:
+                        print("  Paths truncated")
+                print(report["next"])
+            return 0
+        info = {**asdict(row), "status": checkout_state(root), "root": str(root), **repository_metadata(root)}
+        if options.format == "json":
+            print(json.dumps(info, sort_keys=True))
+        else:
+            for field, value in info.items():
+                print(f"{field}: {value}")
+        return 0
+    rows = []
+    for checkout in result.checkouts:
+        metadata = repository_metadata(options.workspace.resolve() / checkout.path)
+        rows.append({**asdict(checkout), "purpose": metadata["purpose"][:90], "source": "live", "conflict": metadata["conflict"], "citation": metadata["descriptions"][:1]})
+        if options.status:
+            rows[-1]["status"] = checkout_state(options.workspace.resolve() / checkout.path)
+    if options.format == "json":
+        print(json.dumps({**asdict(result), "checkouts": rows, "truncated": truncated}, sort_keys=True))
+    else:
+        print(f"Checkouts: {len(result.checkouts)}  Truncated: {truncated}")
+        print("Selector  Path  Purpose (live)")
+        for row in rows:
+            print(f"{row['selector']}  {row['path']}  {row['purpose']}" + (" [conflict]" if row["conflict"] else ""))
+            if options.status:
+                print(json.dumps(row["status"], sort_keys=True))
+        for reason in result.reasons:
+            print(reason)
+    return 0
+
+
+def invariant_main() -> int:
+    return _invariant_cli(sys.argv[1:], "invariant-scout")
+
+
+def _invariant_cli(args: Sequence[str], prog: str) -> int:
+    if not args or args[0] not in ("discover", "check", "diff"):
+        help_requested = not args or list(args) in (["-h"], ["--help"])
+        if not help_requested:
+            print(f"Unknown command: {args[0]}", file=sys.stderr)
+        print(
+            f"Usage: {prog} COMMAND [OPTIONS]\n\n"
+            "  discover  Find recurring guards in a retained snapshot.\n"
+            "  check     Check a snapshot against reviewed rules.\n"
+            "  diff      Compare rule results across two snapshots.\n\n"
+            f"Run {prog} COMMAND --help for options.",
+            file=sys.stdout if help_requested else sys.stderr,
+        )
+        return 0 if help_requested else 2
+
+    command = args[0]
+    discover = command == "discover"
+    parser = argparse.ArgumentParser(
+        prog=f"{prog} {command}", allow_abbrev=False
+    )
+    if command == "diff":
+        parser.add_argument("--from", dest="baseline", required=True)
+        parser.add_argument("--to", dest="snapshot", required=True)
+    else:
+        parser.add_argument("--snapshot", required=True)
+    if discover:
+        parser.add_argument("--scope", required=True)
+    else:
+        parser.add_argument("--rules", type=Path, required=True)
+    parser.add_argument("--workspace", default=".")
+    parser.add_argument("--format", dest="output_format", default="text")
+    try:
+        return (_discover if discover else _check)(
+            **vars(parser.parse_args(args[1:]))
+        )
+    except SystemExit as exc:
+        return int(exc.code or 0)
+
+
 class RootFallbackApp:
     def __init__(self, registry: EngineRegistry | None = None) -> None:
         self.registry = registry
 
     def __call__(self, args: Sequence[str] | None = None) -> int:
         args = list(sys.argv[1:] if args is None else args)
+
+        if args[:1] == ["repos"]:
+            if args[1:2] == ["history"]:
+                return _repos(args[2:], show=True, history=True)
+            if args[1:2] == ["show"]:
+                return _repos(args[2:], show=True)
+            if args[1:2] == ["list"]:
+                return _repos(args[2:])
+            print("Usage: code-scout repos list --workspace PATH")
+            return 0 if args[1:] in (["--help"], ["-h"]) else 2
+
+        if args[:1] == ["invariant"]:
+            return _invariant_cli(args[1:], "code-scout invariant")
 
         if args in (["--help"], ["-h"]):
             print(_commands.root_help_text())
@@ -711,6 +967,13 @@ if typer is not None:
             CommandOptions(),
         )
 
+    @config_app.command("profiles", help=_commands.command(("config", "profiles")).help)
+    def config_profiles(output_format: str = typer.Option("text", "--format")) -> None:
+        _run_typer_command(
+            _commands.command(("config", "profiles")),
+            CommandOptions(output_format=output_format),
+        )
+
     @config_app.command("show", help=_commands.command(("config", "show")).help)
     def config_show() -> None:
         _run_typer_command(
@@ -812,6 +1075,70 @@ if typer is not None:
         help="Manage verification sessions.",
         no_args_is_help=True,
     )
+
+    behavior_app = typer.Typer(
+        add_completion=False,
+        context_settings={"help_option_names": ["-h", "--help"]},
+        help="Prepare reviewed behavioral references.",
+        no_args_is_help=True,
+    )
+
+    @behavior_app.command("diff", help=_commands.command(("behavior", "diff")).help)
+    def behavior_diff(
+        run_id: str = typer.Option(..., "--run", help="Historical verification run."),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option("text", "--format"),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "diff")),
+            CommandOptions(
+                workspace=workspace, run_id=run_id, output_format=output_format
+            ),
+        )
+
+    @behavior_app.command(
+        "compare", help=_commands.command(("behavior", "compare")).help
+    )
+    def behavior_compare(
+        profile: str = typer.Option(..., "--profile", help="Profile in behavior.toml."),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option(
+            "json", "--format", help="Output format: text or json."
+        ),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "compare")),
+            CommandOptions(
+                workspace=workspace, profile=profile, output_format=output_format
+            ),
+        )
+
+    @behavior_app.command(
+        "capture", help=_commands.command(("behavior", "capture")).help
+    )
+    def behavior_capture(
+        profile: str = typer.Option(..., "--profile", help="Profile in behavior.toml."),
+        manifest: str = typer.Option(
+            ..., "--manifest", help="Known-good observation manifest."
+        ),
+        output: str = typer.Option(
+            ..., "--output", help="Proposal directory outside workspace."
+        ),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option(
+            "text", "--format", help="Output format: text or json."
+        ),
+    ) -> None:
+        _run_typer_command(
+            _commands.command(("behavior", "capture")),
+            CommandOptions(
+                workspace=workspace,
+                profile=profile,
+                manifest=manifest,
+                output=output,
+                output_format=output_format,
+            ),
+        )
 
     @change_app.command("begin", help=_commands.command(("change", "begin")).help)
     def change_begin(
@@ -1190,10 +1517,59 @@ if typer is not None:
 
     app.add_typer(config_app, name="config")
     app.add_typer(graph_app, name="graph")
+    repos_app = typer.Typer(help="Discover local Git checkouts.")
+    app.add_typer(repos_app, name="repos")
+
+    @repos_app.command("history", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    def repos_history(ctx: typer.Context) -> None:
+        raise typer.Exit(_repos(ctx.args, show=True, history=True))
+
+    @repos_app.command("show", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    def repos_show(ctx: typer.Context) -> None:
+        raise typer.Exit(_repos(ctx.args, show=True))
+
+    @repos_app.command("list", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    def repos_list(ctx: typer.Context) -> None:
+        raise typer.Exit(_repos(ctx.args))
+
+    invariant_app = typer.Typer(help="Discover, check and compare invariants.")
+    app.add_typer(invariant_app, name="invariant")
+
+    @invariant_app.command("discover")
+    def invariant_discover(
+        snapshot: str = typer.Option(..., "--snapshot"),
+        scope: str = typer.Option(..., "--scope"),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option("text", "--format"),
+    ) -> None:
+        raise typer.Exit(_discover(snapshot, scope, workspace, output_format))
+
+    @invariant_app.command("diff")
+    def invariant_diff(
+        baseline: str = typer.Option(..., "--from"),
+        snapshot: str = typer.Option(..., "--to"),
+        rules: str = typer.Option(..., "--rules"),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option("text", "--format"),
+    ) -> None:
+        raise typer.Exit(
+            _check(snapshot, Path(rules), workspace, output_format, baseline)
+        )
+
+    @invariant_app.command("check")
+    def invariant_check(
+        snapshot: str = typer.Option(..., "--snapshot"),
+        rules: str = typer.Option(..., "--rules"),
+        workspace: str = _workspace_option(),
+        output_format: str = typer.Option("text", "--format"),
+    ) -> None:
+        raise typer.Exit(_check(snapshot, Path(rules), workspace, output_format))
+
     app.add_typer(snapshot_app, name="snapshot")
     app.add_typer(evidence_app, name="evidence")
     change_app.add_typer(change_session_app, name="session")
     app.add_typer(change_app, name="change")
+    app.add_typer(behavior_app, name="behavior")
 
 else:
     app = RootFallbackApp()

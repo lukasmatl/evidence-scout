@@ -43,6 +43,7 @@ def bind_harvested_revisions(
     facts: Iterable[ActiveFact],
     *,
     before: Iterable[SourceCapture],
+    manifest: list[dict[str, str | None]] | None = None,
     max_bytes: int,
 ) -> tuple[ActiveFact, ...]:
     """Persist stable captures and project their identities onto fact evidence.
@@ -72,6 +73,18 @@ def bind_harvested_revisions(
             source_bytes=captured.source_bytes,
         )
         revisions[key] = revision
+
+    if manifest is not None:
+        for repo, path in sorted(captures):
+            retained = revisions.get((repo, path))
+            manifest.append(
+                {
+                    "repository_id": repo,
+                    "path": path,
+                    "revision_id": retained.id if retained else None,
+                    "content_sha256": retained.content_sha256 if retained else None,
+                }
+            )
 
     return tuple(
         replace(

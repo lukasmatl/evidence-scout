@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Scout Preflight"
+  short_description: "Code Scout Preflight for standalone repositories"
+  default_prompt: "Use $code-scout-preflight to assess the supplied repository evidence."
