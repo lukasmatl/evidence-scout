@@ -17,6 +17,11 @@ task/session lifecycle requests, and receipt inspection to [change verification]
 It is an alternative top-level route with no scan or model prerequisite, not a
 nested skill call. Its `verify` executes deterministic gates; this skill's
 `verify` assesses an unresolved model-backed claim.
+Route recent commits and checkout status to [Git history](../code-scout-git-history/SKILL.md).
+Route candidate invariant discovery to [Invariant discovery](../code-scout-invariant-discovery/SKILL.md).
+Route approved invariant checks and snapshot diffs to [Invariant verification](../code-scout-invariant-verification/SKILL.md).
+Route checkout selection and repository purpose to [repository discovery](../code-scout-repo-discovery/SKILL.md).
+
 Route index freshness and setup to [workspace readiness](../code-scout-workspace-readiness/SKILL.md),
 staged or branch impact to [impact review](../code-scout-impact-review/SKILL.md),
 and repeated broad exact-text search with optional tgrep to

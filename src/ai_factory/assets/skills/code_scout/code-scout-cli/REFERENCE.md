@@ -31,6 +31,10 @@ Select one primary entrypoint from the user's request:
 
 | Request | Primary skill | Why |
 | --- | --- | --- |
+| Inspect recent commits or checkout status | [Git history](../code-scout-git-history/SKILL.md) | Read bounded local history offline. |
+| Discover candidate invariants | [Invariant discovery](../code-scout-invariant-discovery/SKILL.md) | Review snapshot exceptions before adopting rules |
+| Check approved invariants or diff snapshots | [Invariant verification](../code-scout-invariant-verification/SKILL.md) | Report bypasses and coverage loss |
+| List local repositories or cite checkout purpose | [Repository discovery](../code-scout-repo-discovery/SKILL.md) | Use repos list then repos show. |
 | Index freshness, extraction coverage, missing evidence, or local setup | [Workspace readiness](../code-scout-workspace-readiness/SKILL.md) | Owns the read-only `status`-first and conditional `doctor` workflow. |
 | Staged, base or retained checkpoint impact including test selection | [Impact review](../code-scout-impact-review/SKILL.md) | Owns exact Git comparison selection and cited `impact` interpretation. |
 | Repeated broad literal/regex lookup with optional tgrep | [Text search](../code-scout-text-search/SKILL.md) | Owns tgrep state checks, bounded occurrence search, and `rg` fallback. |

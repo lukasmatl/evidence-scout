@@ -14,18 +14,22 @@ def test_project_metadata_declares_src_package_layout() -> None:
     assert pyproject["project"]["scripts"] == {
         "code-scout": "code_scout.commands.cli:app",
         "factory": "ai_factory.commands.cli:main",
+        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
     }
     assert pyproject["dependency-groups"]["dev"] == ["pytest>=8", "ruff>=0.9"]
     assert pyproject["tool"]["uv"]["package"] is True
-    assert pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == [
+    assert pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["only-include"] == [
         "src/code_scout",
         "src/ai_factory",
         "src/review_scout",
+        "packages/scout-core/src",
     ]
     assert pyproject["tool"]["ruff"]["line-length"] == 88
     assert pyproject["tool"]["ruff"]["format"]["quote-style"] == "double"
     assert pyproject["tool"]["ruff"]["lint"]["select"] == ["E", "F", "I", "UP", "B"]
     assert pyproject["tool"]["pytest"]["ini_options"]["addopts"] == ("-ra")
-    assert pyproject["tool"]["pytest"]["ini_options"]["pythonpath"] == ["src"]
+    assert pyproject["tool"]["pytest"]["ini_options"]["pythonpath"] == [
+        "src",
+    ]
     assert pyproject["tool"]["pytest"]["ini_options"]["testpaths"] == ["tests"]

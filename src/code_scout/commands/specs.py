@@ -142,6 +142,11 @@ COMMANDS = (
         workspace=False,
     ),
     CommandSpec(
+        ("config", "profiles"),
+        "List named model profiles.",
+        workspace=False,
+    ),
+    CommandSpec(
         ("config", "show"),
         "Show global model routing with secrets redacted.",
         workspace=False,
@@ -252,6 +257,10 @@ def root_help_text() -> str:
             "  --version          Show the code-scout version and exit.",
             "",
             "Commands:",
+            "  repos list              Discover local Git checkouts.",
+            "  invariant discover      Find recurring guards in a snapshot.",
+            "  invariant diff          Compare rule results across snapshots.",
+            "  invariant check         Check rules against a retained snapshot.",
             *[f"  {' '.join(command.path):<23} {command.help}" for command in COMMANDS],
         ],
     )

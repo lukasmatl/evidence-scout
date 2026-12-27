@@ -174,3 +174,34 @@ through an explicitly supplied rules file.
 - [Engler et al., Bugs as Deviant Behavior](https://web.stanford.edu/~engler/deviant-sosp-01.pdf)
 - [Daikon dynamic invariant detection](https://plse.cs.washington.edu/daikon/)
 - [Zhang et al., Recursive Language Models](https://arxiv.org/abs/2512.24601)
+
+## Historical citation feasibility
+
+In [citations.py](../src/code_scout/engines/citations.py#L276), the query selects
+the cited source revision ID. Lines 294–311 compare repository ID, relative
+path and content SHA-256 and recompute SHA-256 over retained bytes. Failure
+returns no bytes with a warning. At lines 331–344 an unbound source yields
+unknown. Bound bytes permit historical verified even with missing live source.
+Live comparison determines freshness separately.
+
+This requires tracking tuple returns, SQL row provenance, digest equality,
+optional bytes across functions and the first positional literal of a returned
+SourceAssessment constructor. A Boolean guard on a sink argument cannot express
+that relationship. Discovery received only the snapshot and directory scope.
+
+## Offline measurement, 27 December 2026
+
+**Incomplete** at 90.007 seconds in discovery, including setup and process
+cleanup. Init and default scan completed on a disposable copy of
+`src/code_scout`. Discovery used that directory alone and the scan snapshot.
+The shared 90-second deadline expired before a report arrived. Candidate
+count, coverage, unknown rate, logical cost, false positives and precision
+are unknown. All candidate reviews and maintainer acceptance remain pending.
+
+From the wheel project root run the measurement or the small planted
+4/5 example (which passes the discovered rule to check and diff) separately.
+
+```sh
+.venv/bin/python scripts/measure_invariant.py
+.venv/bin/python -m pytest -q tests/test_invariant_evaluation.py
+```

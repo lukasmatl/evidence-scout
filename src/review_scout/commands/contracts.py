@@ -85,5 +85,18 @@ SCHEMAS = {
 }
 
 
+SCHEMAS["review/1"]["properties"]["investigation"] = record(
+    profile=TEXT,
+    model={"type": ["string", "null"]},
+    locality={"enum": ["unknown", "local", "remote"]},
+    status={"enum": ["complete", "incomplete"]},
+    omitted=array(record(id=TEXT, reason=TEXT)),
+    lead_ids=array(TEXT),
+    failure={
+        "enum": [None, "timeout", "invalid_response", "unavailable", "no_evidence"]
+    },
+)
+
+
 def validate(version: str, payload: object) -> None:
     Draft202012Validator(SCHEMAS[version]).validate(payload)

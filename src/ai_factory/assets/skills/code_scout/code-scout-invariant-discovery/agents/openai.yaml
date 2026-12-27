@@ -1,0 +1,4 @@
+interface:
+  display_name: "Invariant Discovery"
+  short_description: "Review recurring checks and exceptions in a retained snapshot"
+  default_prompt: "Use $code-scout-invariant-discovery to discover candidate invariants and review exceptions before rule adoption."

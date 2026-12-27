@@ -357,6 +357,16 @@ def execute_command(command: CommandSpec, options: CommandOptions) -> str:
     if command.path == ("config", "path"):
         return str(global_config_path())
 
+    if command.path == ("config", "profiles"):
+        from scout_core.config import list_profiles
+
+        if options.output_format not in (None, "text", "json"):
+            raise CommandUsageError("Use --format text or --format json.")
+        rows = list_profiles()
+        if options.output_format == "json":
+            return json.dumps({"profiles": rows})
+        return "\n".join("  ".join(row.values()) for row in rows)
+
     if command.path == ("config", "show"):
         return render_global_config(load_global_config(require_secrets=False))
 

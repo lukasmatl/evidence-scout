@@ -1,3 +1,5 @@
+"""Synthetic join checks. See test_consumer_cli for production proof."""
+
 import hashlib
 import json
 
@@ -38,7 +40,7 @@ def test_join(repo, case, tmp_path):
     assert gate["behavior_report"] is None
     assert gate["candidate_digest"] == retained["candidate_digest"]
     assert retained["current_applicability"]["status"] == "matches"
-    assert all(p["affected_entity"]["path"] != "index.ts" for p in impact["paths"])
+    assert any(p["affected_entity"]["path"] == "index.ts" for p in impact["paths"])
     (delta,) = impact["changed_files"]
     assert delta["new_path"] == "pricing.ts"
     assert (

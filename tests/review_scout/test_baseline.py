@@ -34,6 +34,7 @@ def repo(tmp_path):
         GIT_TERMINAL_PROMPT="0",
         PYTHONDONTWRITEBYTECODE="1",
         COLUMNS="80",
+        PYTHONPATH=str(HERE.parents[1] / "src"),
         UV_OFFLINE="1",
     )
 

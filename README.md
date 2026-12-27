@@ -9,6 +9,17 @@ outputs read that resolved graph. See
 [Evidence-First Architecture](docs/evidence-architecture.md) for the contributor
 mental model.
 
+## Invariant Scout
+
+Run `invariant-scout --help` or `code-scout invariant --help`. Use snapshot IDs
+from `code-scout snapshot list` and a [reviewed rules file](docs/invariant-scout.md).
+
+```sh
+invariant-scout discover --snapshot A --scope src
+invariant-scout check --snapshot A --rules invariants.json
+invariant-scout diff --from A --to B --rules invariants.json
+```
+
 ## Development
 
 Scout contributors should follow the strict [package ownership map](docs/package-ownership.md):
@@ -513,3 +524,40 @@ Use unique rule IDs and one axis per rule (spec or standards). Skills are caller
 
 The wheel also provides read-only `review-scout plan`, `review-scout context` and
 `review-scout review`. Follow the [local agent walkthrough](docs/review-scout.md).
+
+## Experimental Review Scout profiles
+
+The private wheel includes packages/scout-core for shared configuration and
+chat transport. Legacy engine tables support fast.model, verify.root_model
+and verify.sub_model. Add `[profiles.audit]` with `target="verify.root_model"`
+to config.toml. Review defaults to offline evidence inspection. Explicit
+`--profile audit` permits one bounded call (default 16,000 excerpt characters).
+Remote calls require per-request `--allow-remote`. Citations establish location
+only and dependency coverage depends on existing evidence. Exit codes are
+0 complete, 1 incomplete and 2 invalid input. See the [profile walkthrough](docs/review-scout.md#experimental-profile-review).
+
+### Local Git inventory
+
+Run `code-scout repos list --workspace PATH --format json` or omit the format
+for text. Discovery needs no scan. It visits directories in sorted depth-first
+order, skipping symlinks and .git contents. The workspace is depth zero.
+Override the default depth of 8 with `--max-depth` and the default 200 results
+with `--max-checkouts` (alias `--limit`). Check truncation and reasons for
+omissions. Selectors depend on workspace-relative checkout paths.
+
+Use `code-scout repos list --workspace .` to see live purposes. Run
+`code-scout repos show SELECTOR --workspace . --format json` and use the returned
+root in `code-scout status --workspace "/path/to/selected/root"`.
+
+### Offline distribution check
+
+From this directory with a populated uv cache and development environment, run in a disposable shell on macOS with Git available.
+
+```sh
+export HOME="$(mktemp -d)" CODE_SCOUT_HOME="$(mktemp -d)"
+export UV_CACHE_DIR=/private/tmp/sk020uv UV_OFFLINE=1 GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+.venv/bin/python -m pytest -q tests/ai_factory/test_assets.py tests/ai_factory/test_install_skills.py
+.venv/bin/python -m pytest -q tests/test_factory_scout_wheel.py tests/review_scout/test_shared_wheel.py
+```
+
+Allow several minutes for local wheel builds. The shared wheel tests exercise Code Scout and Review Scout and repeat `factory equip install --scope project --workspace PATH --pack code_scout` in a temporary project. A local skill edit makes installation exit 2 and preserves the edit. These checks cover packaged workflows offline. Live model quality and remote Git operations remain outside their scope.

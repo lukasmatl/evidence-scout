@@ -74,3 +74,53 @@ Run these pytest references relative to `tests/review_scout/`.
 - T8 `test_claims.py::test_t8`
 - T9 `test_findings.py::test_t9`
 - T10 `test_observations.py::test_t10`
+
+## Experimental profile review
+
+The deterministic examples above describe the offline default. The private wheel
+shares configuration and chat transport through packages/scout-core. Existing
+engine tables in $CODE_SCOUT_HOME/config.toml work without aliases. Built-ins
+fast, reasoning and sub select fast.model, verify.root_model and verify.sub_model
+respectively. An alias names one of those paths directly. For a disposable
+home with a compatible local endpoint use this config.toml
+
+```toml
+[engines.fast.model]
+model="quick"
+base_url="http://localhost/v1"
+[engines.verify.sub_model]
+model="small"
+base_url="http://localhost/v1"
+[engines.verify.root_model]
+model="demo"
+base_url="http://localhost/v1"
+[profiles.audit]
+target="verify.root_model"
+```
+
+From a scanned repository with a staged producer and an unchanged caller,
+run the following commands. Copy the bundle ID from plan into BUNDLE.
+For claims.json use review-claims/1 with scope set to the review scope ID
+and claims containing id, behavior, trigger, consequence, next and refs.
+For the caller copy its context evidence ID, repo, side, path, inclusive
+start and end and exact quote including line endings into a reference.
+Keep the index and graph fixed throughout.
+
+```sh
+code-scout config profiles --format json
+review-scout plan --staged --format json
+review-scout context --staged --bundle "$BUNDLE" --format json
+review-scout review --staged --profile audit --format json
+review-scout review --staged --format json
+review-scout review --staged --claims .git/claims.json --format json
+```
+
+--llm alone selects reasoning. Only opt in when the selected endpoint may
+receive bounded evidence. Outside loopback add --allow-remote per invocation
+and configure api_key_env on that target. One call shares the excerpt budget
+across bundles (16,000 characters, 3,000 per file, ten units by default).
+There are no retries or tools. On failure inspect deterministic observations
+and rerun without profile flags as shown. Exit 0 means complete inspection,
+1 incomplete (including unavailable inference or rejected claims), 2 invalid
+input. Missing graph coverage stays unknown. Exact citations support leads
+only. The host owns verification and approval.

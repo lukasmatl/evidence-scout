@@ -11,12 +11,16 @@ def test_wheel():
     assert config["project"]["scripts"] == {
         "factory": "ai_factory.commands.cli:main",
         "code-scout": "code_scout.commands.cli:app",
+        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
     }
-    assert set(config["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]) == {
+    wheel = config["tool"]["hatch"]["build"]["targets"]["wheel"]
+    assert wheel["sources"]["packages/scout-core/src"] == "scout_core"
+    assert set(wheel["only-include"]) == {
         "src/code_scout",
         "src/ai_factory",
         "src/review_scout",
+        "packages/scout-core/src",
     }
 
 
@@ -33,7 +37,12 @@ def imports(package):
 
 def test_ownership():
     review = SRC / "review_scout"
-    assert {p.name for p in review.glob("*.py")} == {"__init__.py"}
+    assert {p.name for p in review.glob("*.py")} == {
+        "__init__.py",
+        "consent.py",
+        "investigator.py",
+        "model_context.py",
+    }
     assert {
         p.name for p in review.iterdir() if p.is_dir() and p.name != "__pycache__"
     } == {"commands", "planning", "findings"}

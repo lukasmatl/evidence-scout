@@ -104,7 +104,7 @@ for d in m.distributions():
         'license_files': [str(f) for f in d.files or () if 'license' in str(f).lower()],
     }
 modules = {}
-for name in ('ai_factory', 'code_scout'):
+for name in ('ai_factory', 'code_scout', 'review_scout', 'scout_core'):
     spec = importlib.util.find_spec(name)
     if spec:
         module = __import__(name)
@@ -370,7 +370,7 @@ def setup_recovery(root, python, env):
         )
 
 
-def test_combined_wheel(tmp_path):
+def combined_wheel(tmp_path):
     # Reconstruct a fresh checkout from the current reviewable file inventory.
     # This includes uncommitted changes, but excludes ignored local environments.
     checkout = tmp_path / "checkout"
@@ -394,6 +394,10 @@ def test_combined_wheel(tmp_path):
             if file.is_file()
             and "assets" not in file.relative_to(checkout / "src").parts
         }
+        core = checkout / "packages/scout-core/src"
+        sources.update(
+            {f"scout_core/{file.name}": file for file in core.glob("*.py")}
+        )
         assert set(archive.namelist()) == {
             *sources,
             *(f"ai_factory/{name}" for name in verify_assets()),
@@ -412,12 +416,18 @@ def test_combined_wheel(tmp_path):
 
     root, python, env = install(tmp_path, "combined", checkout, wheel)
     installed = inventory(root, python, env)
-    assert set(installed["modules"]) == {"ai_factory", "code_scout"}
+    assert set(installed["modules"]) == {
+        "ai_factory",
+        "code_scout",
+        "review_scout",
+        "scout_core",
+    }
     packages = installed["packages"]
     assert "ai-factory" not in packages
     assert packages["code-scout"]["entry_points"] == {
         "code-scout": "code_scout.commands.cli:app",
         "factory": "ai_factory.commands.cli:main",
+        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
     }
     locked = {
@@ -436,3 +446,4 @@ def test_combined_wheel(tmp_path):
     )
     setup_recovery(root, python, env)
     verification(root, env)
+    return python

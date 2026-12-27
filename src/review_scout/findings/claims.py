@@ -12,7 +12,10 @@ FIELDS = {"id", "behavior", "trigger", "consequence", "next"}
 
 
 def load_claims(root, path, scope_id):
-    doc = read_manifest(root, path)
+    return parse_claims(read_manifest(root, path), scope_id)
+
+
+def parse_claims(doc, scope_id):
     if (
         not isinstance(doc, dict)
         or set(doc) != {"schema", "scope", "claims"}
@@ -112,6 +115,11 @@ def _source(record, ref, selection):
             or any(path in (f.old_path, f.new_path) for f in git.files)
         ):
             return False
+        if "edges" in record and not any(
+            c["path"] == path and c["start_line"] <= start <= end <= c["end_line"]
+            for c in record["citations"]
+        ):
+            return False
         file = _consumer(selection, path)
     return excerpt(git.repository.root, file, side, start, end)["quote"] == ref["quote"]
 
@@ -119,6 +127,10 @@ def _source(record, ref, selection):
 def validate_claims(report, root, path, selection=None):
     """Use only the host's matching frozen selection and native observations."""
     claims = load_claims(root, path, report["scope"]["id"])
+    return apply_claims(report, claims, selection)
+
+
+def apply_claims(report, claims, selection):
     records = {e["id"]: e["native"] for e in report["evidence"]}
     gates = {
         o["ref"]

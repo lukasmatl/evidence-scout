@@ -14,7 +14,7 @@ def test_install_scout_pack(tmp_path, monkeypatch, scope):
     assert main([*args, "--dry-run"]) == 0
     assert not target.exists()
     assert main(args) == 0
-    assert len(list(target.iterdir())) == 10
+    assert len(list(target.iterdir())) == 14
     for path, content in verify_assets().items():
         if path.startswith("assets/skills/code_scout/"):
             installed = target / path.removeprefix("assets/skills/code_scout/")
@@ -60,7 +60,7 @@ def test_global_factory_then_all(tmp_path, monkeypatch):
     }
     assert (target / "command-center-design/references/options.md").is_file()
     assert main([*args, "all"]) == 0
-    assert len(list(target.glob("*/SKILL.md"))) == 82
+    assert len(list(target.glob("*/SKILL.md"))) == 86
     assert main([*args, "all"]) == 0
     assert not any(path.is_symlink() for path in target.rglob("*"))
 

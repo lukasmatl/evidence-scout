@@ -96,7 +96,15 @@ def plan_git(view, manifest=(None, ()), checks=()):
             targets = set()
             for path in paths:
                 if path.changed_seed.path not in (file.old_path, file.new_path) or (
-                    seeds and path.changed_seed.id not in seeds
+                    seeds
+                    and path.changed_seed.id not in seeds
+                    and not (
+                        span
+                        and path.changed_seed.start_line
+                        and span.start_line
+                        <= path.changed_seed.start_line
+                        <= span.end_line
+                    )
                 ):
                     continue
                 if not path.citations or not path.relationships:

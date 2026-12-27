@@ -20,7 +20,17 @@ def priority(record):
     return 5
 
 
-def context(plan, bundle_id, selection=None, max_characters=16000):
+def budget(limits, used=0, units=0):
+    return dict(
+        used=used,
+        max_characters=limits.max_characters,
+        units=units,
+        max_units=limits.max_evidence_units,
+        per_file=limits.max_characters_per_file,
+    )
+
+
+def context(plan, bundle_id, selection=None, max_characters=16000, *, aggregate=False):
     limits = EvidencePackLimits(max_characters=max_characters)
     scope = plan["scope"]
     bundle = next(
@@ -33,6 +43,12 @@ def context(plan, bundle_id, selection=None, max_characters=16000):
     )
     if not bundle:
         raise ValueError("foreign or stale bundle")
+    if aggregate:
+        bundle = dict(
+            changes=sorted({k for b in plan["bundles"] for k in b["changes"]}),
+            evidence=sorted({k for b in plan["bundles"] for k in b["evidence"]}),
+            contract=("", "aggregate"),
+        )
     files = (
         {}
         if selection is None
@@ -96,13 +112,7 @@ def context(plan, bundle_id, selection=None, max_characters=16000):
         scope=scope,
         bundle_id=bundle_id,
         evidence=evidence,
-        budget=dict(
-            used=used,
-            max_characters=max_characters,
-            units=len(evidence),
-            max_units=limits.max_evidence_units,
-            per_file=limits.max_characters_per_file,
-        ),
+        budget=budget(limits, used, len(evidence)),
         omissions=omissions,
         status="complete" if complete else "incomplete",
         coverage=dict(

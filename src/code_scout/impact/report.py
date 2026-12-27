@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,7 @@ from code_scout.impact.paths import (
     ImpactPathResult,
     trace_impact_paths,
 )
+from code_scout.impact.relative import relative_paths
 from code_scout.workspace.status import (
     WorkspaceStatusReport,
     workspace_status,
@@ -131,6 +132,13 @@ def generate_impact_report(
         gap.code == "relationship_index_unavailable" for gap in impact.coverage_gaps
     ):
         _raise_index_unavailable(workspace, status)
+    if max_hops:
+        extra = impact.paths + tuple(relative_paths(selection, status.freshness))
+        impact = replace(
+            impact,
+            paths=extra[:max_results],
+            truncated=impact.truncated or len(extra) > max_results,
+        )
     return ImpactReport(selection, status, seeds, impact, max_hops, max_results)
 
 

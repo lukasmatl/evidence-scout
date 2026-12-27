@@ -134,3 +134,16 @@ the evidence available to the stated request.
 [review_scout](review-scout.md) owns commands (CLI and envelopes), planning
 (selection, grouping, rules and excerpts) and findings (observations and citations).
 It reads Code Scout impact and verification services. Factory owns reviewer orchestration.
+
+## Experimental Review Scout profiles
+
+Shared modules live directly in `packages/scout-core/src/` with `index.py` as the public entry point. The relative link `src/scout_core` exposes the same files during development. Hatch maps the directory directly to `scout_core` in the wheel.
+
+The private wheel includes packages/scout-core for shared configuration and
+chat transport. Legacy engine tables support fast.model, verify.root_model
+and verify.sub_model. Add `[profiles.audit]` with `target="verify.root_model"`
+to config.toml. Review defaults to offline evidence inspection. Explicit
+`--profile audit` permits one bounded call (default 16,000 excerpt characters).
+Remote calls require per-request `--allow-remote`. Citations establish location
+only and dependency coverage depends on existing evidence. Exit codes are
+0 complete, 1 incomplete and 2 invalid input. See the [profile walkthrough](review-scout.md#experimental-profile-review).

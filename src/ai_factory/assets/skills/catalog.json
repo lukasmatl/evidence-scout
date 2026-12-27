@@ -453,6 +453,102 @@
       }
     },
     {
+      "name": "code-scout-git-history",
+      "path": "assets/skills/code_scout/code-scout-git-history/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-invariant-discovery",
+      "path": "assets/skills/code_scout/code-scout-invariant-discovery/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-invariant-verification",
+      "path": "assets/skills/code_scout/code-scout-invariant-verification/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-repo-discovery",
+      "path": "assets/skills/code_scout/code-scout-repo-discovery/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
       "name": "code-scout-workspace-readiness",
       "path": "assets/skills/code_scout/code-scout-workspace-readiness/SKILL.md",
       "pack": "code_scout",
