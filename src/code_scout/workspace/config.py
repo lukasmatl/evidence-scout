@@ -6,7 +6,8 @@ from typing import Any
 
 from code_scout.core.errors import ConfigError
 from code_scout.utils.identifiers import slugify_identifier
-from code_scout.workspace.paths import CONFIG_PATH
+from code_scout.workspace.paths import CONFIG_PATH, DEDE_GRAPH_PATH
+from scout_core.storage import storage_path
 
 DEFAULT_CONFIG_PATH = CONFIG_PATH
 _EXTRACTOR_NAMES = (
@@ -106,7 +107,7 @@ class NavigationConfig:
 @dataclass(frozen=True)
 class DedeEnrichmentConfig:
     enabled: bool = False
-    graph_path: str = ".code-scout/dede-graph.json"
+    graph_path: str = DEDE_GRAPH_PATH
     executable: str = "dede"
     max_age_seconds: float = 86_400.0
 
@@ -138,7 +139,9 @@ def create_workspace_config(
     force: bool = False,
 ) -> Path:
     workspace_path = Path(workspace)
-    config_path = workspace_path / DEFAULT_CONFIG_PATH
+    config_path = storage_path(
+        "code-scout", workspace=workspace_path, create=True
+    ) / "config.yaml"
 
     if config_path.exists() and not force:
         raise ConfigError(
@@ -153,7 +156,7 @@ def create_workspace_config(
 
 def load_workspace_config(workspace: str | Path) -> WorkspaceConfig:
     workspace_path = Path(workspace)
-    config_path = workspace_path / DEFAULT_CONFIG_PATH
+    config_path = storage_path("code-scout", "config.yaml", workspace=workspace_path)
 
     try:
         config_text = config_path.read_text(encoding="utf-8")

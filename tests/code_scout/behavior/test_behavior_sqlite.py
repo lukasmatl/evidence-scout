@@ -258,7 +258,7 @@ print(json.dumps({"observations": [{"scenario_id": "price",
         artifact = gate["behavior_report"]
         data = (
             workspace
-            / ".code-scout/verification/runs"
+            / ".evidence-scout/code-scout/verification/runs"
             / run["run_id"]
             / artifact["name"]
         ).read_bytes()

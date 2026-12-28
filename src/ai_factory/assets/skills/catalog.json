@@ -2298,6 +2298,139 @@
         "license": "MIT",
         "review": "approved"
       }
+    },
+    {
+      "name": "ralph-tui-create-beads",
+      "path": "assets/skills/ralph/ralph-tui-create-beads/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "bd"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-create-beads-rust",
+      "path": "assets/skills/ralph/ralph-tui-create-beads-rust/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "br"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-create-json",
+      "path": "assets/skills/ralph/ralph-tui-create-json/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-prd",
+      "path": "assets/skills/ralph/ralph-tui-prd/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "runner-story",
+      "path": "assets/skills/engineering/runner-story/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "code-scout",
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": ["assets/licenses/lstack-skill.txt", "assets/references/lstack-third-party-notices.md"],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
     }
   ]
 }

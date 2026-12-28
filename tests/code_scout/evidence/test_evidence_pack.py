@@ -115,7 +115,7 @@ def test_evidence_pack_missing_database_is_actionable_and_read_only(tmp_path) ->
         )
 
     assert "code-scout scan" in str(error.value.hint)
-    assert not (tmp_path / ".code-scout").exists()
+    assert not (tmp_path / ".evidence-scout/code-scout").exists()
 
 
 def test_evidence_pack_requires_a_completed_scan_snapshot(tmp_path) -> None:

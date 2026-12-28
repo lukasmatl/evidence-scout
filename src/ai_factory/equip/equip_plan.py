@@ -130,6 +130,9 @@ def pinned_profile(assets, profile_id):
 
 def valid_notices(row, assets):
     provenance = row["provenance"]
+    if provenance["source"] == "subsy/ralph-tui":
+        notice = "assets/licenses/ralph-tui.txt"
+        return row["notices"] == [notice] and notice in assets
     if provenance["source"] == "Colibri LStack":
         return {LICENSE, NOTICE}.issubset(row["notices"]) and all(
             path in assets for path in row["notices"]

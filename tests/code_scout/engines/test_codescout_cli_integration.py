@@ -291,8 +291,12 @@ def test_installed_codescout_cli_preserves_end_to_end_boundaries(
     assert "src/service.py" in observations[0]["content"]
     assert "error" in observations[1]["content"]
     assert "MUST_NOT_LEAK" not in observations[1]["content"]
-    assert not (invocation_directory / ".code-scout").exists()
-    assert list((workspace / ".code-scout/trajectories/codescout").glob("*.jsonl"))
+    assert not (invocation_directory / ".evidence-scout/code-scout").exists()
+    assert list(
+        (workspace / ".evidence-scout/code-scout/trajectories/codescout").glob(
+            "*.jsonl"
+        )
+    )
 
 
 _INTEGRATION_BASE_URL = os.environ.get("CODESCOUT_INTEGRATION_BASE_URL")

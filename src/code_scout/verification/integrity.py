@@ -95,4 +95,9 @@ def _protected_drift(
 def _protected_entries(
     entries: tuple[CapturedFile, ...], patterns: tuple[str, ...]
 ) -> tuple[CapturedFile, ...]:
-    return tuple(entry for entry in entries if _matches(entry.path, patterns))
+    return tuple(
+        entry
+        for entry in entries
+        if ".evidence-scout" in entry.path.split("/")[:-1]
+        or _matches(entry.path, patterns)
+    )

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from code_scout.core.errors import StorageError
 from code_scout.workspace.paths import DATABASE_PATH
+from scout_core.storage import storage_path
 
 DEFAULT_DATABASE_PATH = DATABASE_PATH
 SCHEMA_VERSION = 3
@@ -279,11 +280,13 @@ PRAGMA user_version = 3;
 
 
 def database_path(workspace_path: str | Path = ".") -> Path:
-    return Path(workspace_path) / DEFAULT_DATABASE_PATH
+    return storage_path("code-scout", "code-scout.db", workspace=Path(workspace_path))
 
 
 def open_storage(workspace_path: str | Path = ".") -> sqlite3.Connection:
-    path = database_path(workspace_path)
+    path = storage_path(
+        "code-scout", workspace=Path(workspace_path), create=True
+    ) / "code-scout.db"
     path.parent.mkdir(parents=True, exist_ok=True)
 
     connection = sqlite3.connect(path)

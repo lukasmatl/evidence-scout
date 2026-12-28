@@ -45,7 +45,12 @@ def _store(tmp_path: Path, *, payload: int = 1024) -> RunEvidenceStore:
 
 def _baseline(tmp_path: Path, source: bytes = b"baseline") -> None:
     digest = hashlib.sha256(source).hexdigest()
-    path = tmp_path / ".code-scout/verification/blobs" / digest[:2] / digest[2:]
+    path = (
+        tmp_path
+        / ".evidence-scout/code-scout/verification/blobs"
+        / digest[:2]
+        / digest[2:]
+    )
     path.parent.mkdir(mode=0o700, parents=True)
     path.write_bytes(source)
 
@@ -62,10 +67,10 @@ def test_publishes_owner_only_run_with_digests_and_checkpoint_references(
     assert manifest["checkpoint_blobs"]
     assert store.inspect("run-one")["outcome"] == "VERIFIED"
     assert (
-        tmp_path / ".code-scout/verification/runs/run-one"
+        tmp_path / ".evidence-scout/code-scout/verification/runs/run-one"
     ).stat().st_mode & 0o077 == 0
     assert (
-        tmp_path / ".code-scout/verification/runs/run-one/gate.json"
+        tmp_path / ".evidence-scout/code-scout/verification/runs/run-one/gate.json"
     ).stat().st_mode & 0o077 == 0
 
 
@@ -97,7 +102,12 @@ def test_publish_rejects_missing_or_corrupt_baseline_blob(tmp_path: Path) -> Non
         store.begin("run-missing", _checkpoint()).publish({"artifacts": []})
     _baseline(tmp_path)
     digest = hashlib.sha256(b"baseline").hexdigest()
-    blob = tmp_path / ".code-scout/verification/blobs" / digest[:2] / digest[2:]
+    blob = (
+        tmp_path
+        / ".evidence-scout/code-scout/verification/blobs"
+        / digest[:2]
+        / digest[2:]
+    )
     blob.write_bytes(b"corrupt")
     with pytest.raises(RunEvidenceError, match="corrupt content-addressed"):
         store.begin("run-corrupt", _checkpoint()).publish({"artifacts": []})
@@ -136,4 +146,23 @@ def test_interrupted_or_failed_write_leaves_no_published_run(
         writer.write_bytes("gate.log", b"output")
     monkeypatch.setattr(os, "fsync", original)
     writer.discard()
-    assert not (tmp_path / ".code-scout/verification/runs/run-interrupted").exists()
+    assert not (
+        tmp_path / ".evidence-scout/code-scout/verification/runs/run-interrupted"
+    ).exists()
+
+
+def test_migrated_receipt(tmp_path: Path) -> None:
+    from scout_core.migration import migrate
+
+    store = _store(tmp_path)
+    _baseline(tmp_path)
+    writer = store.begin("run-one", _checkpoint())
+    writer.publish({"artifacts": [], "outcome": "VERIFIED"})
+    store.root.parent.rename(tmp_path / ".code-scout")
+    (tmp_path / ".evidence-scout").rmdir()
+    before = (
+        tmp_path / ".code-scout/verification/runs/run-one/manifest.json"
+    ).read_bytes()
+    migrate(tmp_path, apply=True)
+    assert _store(tmp_path).inspect("run-one")["outcome"] == "VERIFIED"
+    assert (store.root / "runs/run-one/manifest.json").read_bytes() == before

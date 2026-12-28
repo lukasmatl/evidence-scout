@@ -19,8 +19,9 @@ def _build_smoke_wheel(project_root: Path, dist_dir: Path) -> Path:
     dist_info = "code_scout-0.1.0.dist-info"
     dist_dir.mkdir()
     with zipfile.ZipFile(wheel, "w") as archive:
-        for source in sorted((source_root / "code_scout").rglob("*.py")):
-            archive.write(source, source.relative_to(source_root))
+        for package in ("code_scout", "scout_core"):
+            for source in sorted((source_root / package).rglob("*.py")):
+                archive.write(source, source.relative_to(source_root))
         archive.writestr(
             f"{dist_info}/METADATA",
             "Metadata-Version: 2.4\nName: code-scout\nVersion: 0.1.0\n",

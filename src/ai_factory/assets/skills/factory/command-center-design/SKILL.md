@@ -33,7 +33,7 @@ Ask what outcome matters first, which agent and scope to target, and which exist
 
 Review explanations for each candidate and overlapping provider using actual returned skill IDs. Compare coverage, prerequisites and maintenance. Report unsupported compatibility as unknown and dependencies as declarations. Confirm existing providers before suggesting reuse.
 
-Translate owner edits into explicit flags. For example, with bakeoff excluded in .factory/skills.selection.json, an agent draft that includes it must block.
+Translate owner edits into explicit flags. For example, with bakeoff excluded in .evidence-scout/factory/skills.selection.json, an agent draft that includes it must block.
 
     factory equip select --workspace . --json --include factory-review --include bakeoff
 

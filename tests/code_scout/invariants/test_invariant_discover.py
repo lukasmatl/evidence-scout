@@ -51,12 +51,10 @@ def publisher{i}(x):
     assert "api.valid" in capsys.readouterr().out
 
 
-def test_invariant_entry_points(capsys, monkeypatch):
-    from code_scout.commands.cli import invariant_main
-
-    assert RootFallbackApp()(["invariant", "--help"]) == 0
+def test_invariant_subcommands(capsys):
+    app = RootFallbackApp()
+    assert app(["invariant", "--help"]) == 0
     assert "code-scout invariant COMMAND" in capsys.readouterr().out
     for command in ("discover", "check", "diff"):
-        monkeypatch.setattr("sys.argv", ["invariant-scout", command, "--help"])
-        assert invariant_main() == 0
-        assert f"invariant-scout {command}" in capsys.readouterr().out
+        assert app(["invariant", command, "--help"]) == 0
+        assert f"code-scout invariant {command}" in capsys.readouterr().out

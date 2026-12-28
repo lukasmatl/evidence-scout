@@ -5,6 +5,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from scout_core.storage import generated_state
+
 
 @dataclass(frozen=True)
 class GitStatus:
@@ -56,7 +58,7 @@ def read_git_status(root: Path) -> GitStatus:
         elif kind == b"u":
             conflicts += 1
         elif kind == b"?":
-            untracked += 1
+            untracked += int(not generated_state(os.fsdecode(record[2:])))
     ahead = behind = None
     if b"branch.ab" in headers:
         plus, minus = headers[b"branch.ab"].split()

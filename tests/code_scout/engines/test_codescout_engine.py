@@ -236,7 +236,7 @@ def test_parallel_terminal_searches_then_structured_finish(
 
     trajectory_path = Path(str(result.metadata["trajectory_path"]))
     assert trajectory_path.parent == (
-        workspace / ".code-scout" / "trajectories" / "codescout"
+        workspace / ".evidence-scout/code-scout" / "trajectories" / "codescout"
     )
     trajectory_text = trajectory_path.read_text(encoding="utf-8")
     events = [json.loads(line) for line in trajectory_text.splitlines()]
@@ -423,7 +423,9 @@ def test_endpoint_failure_is_actionable_and_redacted(workspace: Path) -> None:
 
     assert "super-secret" not in str(caught.value)
     trajectory = next(
-        (workspace / ".code-scout" / "trajectories" / "codescout").glob("*.jsonl")
+        (workspace / ".evidence-scout/code-scout" / "trajectories" / "codescout").glob(
+            "*.jsonl"
+        )
     )
     assert "super-secret" not in trajectory.read_text(encoding="utf-8")
 

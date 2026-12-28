@@ -165,7 +165,7 @@ def test_scout_json_result_renders_static_machine_readable_evidence() -> None:
             "result_kind": "matched",
             "match_count": 1,
             "query_mode": "deterministic-hybrid",
-            "index_path": ".code-scout/evidence.db",
+            "index_path": ".evidence-scout/code-scout/evidence.db",
             "matches": [
                 {
                     "rank": 1,
@@ -232,7 +232,7 @@ def test_scout_json_result_renders_static_machine_readable_evidence() -> None:
     assert payload["metadata"] == {
         "fallback_used": False,
         "gap_reason": None,
-        "index_path": ".code-scout/evidence.db",
+        "index_path": ".evidence-scout/code-scout/evidence.db",
         "match_count": 1,
         "query_mode": "deterministic-hybrid",
         "requested_engine": "static",
@@ -262,7 +262,7 @@ def test_scout_json_result_renders_static_no_match_review_item() -> None:
             "match_count": 0,
             "matches": [],
             "query_mode": "deterministic-hybrid",
-            "index_path": ".code-scout/evidence.db",
+            "index_path": ".evidence-scout/code-scout/evidence.db",
             "needs_review": [
                 {
                     "code": "no-static-evidence-found",

@@ -382,4 +382,4 @@ def test_unavailable_index_retains_file_seed_without_creating_state(
 
     assert result.files[0].mapping_reason == "index_unavailable"
     assert result.symbols == ()
-    assert not (repository / ".code-scout").exists()
+    assert not (repository / ".evidence-scout/code-scout").exists()

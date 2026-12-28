@@ -79,3 +79,5 @@ worth its index overhead. State the limitation rather than implying tgrep ran.
 
 Read [REFERENCE.md](REFERENCE.md) for official syntax sources, status and
 no-match interpretation, validation notes, non-goals, and bounded scenarios.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

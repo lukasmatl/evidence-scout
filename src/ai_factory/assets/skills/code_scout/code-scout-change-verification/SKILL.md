@@ -5,8 +5,7 @@ description: Manage an explicit Code Scout workspace verification session, task 
 
 # Code Scout Change Verification
 
-Use this skill for deterministic local workspace verification. It is distinct
-from `code-scout -q ... --engine verify`, which is model-backed claim analysis,
+Use this skill for deterministic local workspace verification. It is distinct from `code-scout -q ... --engine verify`, which is model-backed claim analysis,
 and from Git staged/base impact review. Do not require a scan, static query,
 model, staging, commit, clean Git tree, or populated graph index.
 
@@ -97,3 +96,5 @@ Do not aggregate old task passes in place of this fresh run. Do not rebaseline,
 weaken policy, disable gates, commit, stage, reset, or alter Ralph completion
 flags after integrity drift or a failed/invalidated receipt. Report the result
 and preserve the original IDs and checkpoints.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

@@ -19,8 +19,8 @@ def test_readonly(repo, tmp_path, monkeypatch, capsys, retained):
     case = "T2"
     root, git, _ = repo
     stage_case(repo, case)
-    (root / ".code-scout").mkdir()
-    (root / ".code-scout/config.yaml").write_text(
+    (root / ".evidence-scout/code-scout").mkdir(parents=True)
+    (root / ".evidence-scout/code-scout/config.yaml").write_text(
         "workspace:\n  id: workspace\n  name: Test\n"
         "repositories:\n  - id: workspace\n    path: .\n"
     )

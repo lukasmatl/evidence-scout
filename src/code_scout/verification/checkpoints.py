@@ -19,6 +19,7 @@ from code_scout.verification.contracts import (
     WorkspaceMember,
 )
 from code_scout.verification.policy import VerificationProfile
+from scout_core.storage import generated_state
 
 
 class CheckpointCaptureError(ValueError):
@@ -130,7 +131,31 @@ def capture_workspace_checkpoint(
             ),
         )
         prior = scope.member_paths.get(member.id, frozenset())
-        paths = set(tracked) | set(untracked) | declared | set(prior)
+        ignored = _ignored_paths(member_root)
+        protected_state = set()
+        for directory in ignored:
+            if directory.endswith("/") and ".evidence-scout" in directory.split("/"):
+                protected_state.update(
+                    path
+                    for path in _git_paths(
+                        member_root,
+                        [
+                            "ls-files",
+                            "--others",
+                            "--ignored",
+                            "--exclude-standard",
+                            "-z",
+                            "--",
+                            f":(literal){directory}",
+                        ],
+                    )
+                    if not generated_state(path)
+                )
+            elif ".evidence-scout" in directory.split("/")[:-1] and not generated_state(
+                directory
+            ):
+                protected_state.add(directory)
+        paths = protected_state | set(tracked) | set(untracked) | declared | set(prior)
         paths = _without_nested_member_paths(member_root, paths, nested_member_roots)
         _reject_undeclared_nested_repositories(member_root, paths, nested_member_roots)
         files = _capture_files(
@@ -139,7 +164,6 @@ def capture_workspace_checkpoint(
             blob_store,
             source_limit=profile.limits.source_file_bytes,
         )
-        ignored = _ignored_paths(member_root)
         excluded.extend(
             ExcludedIgnoredPath(owner_id=member.id, path=path, rule=rule)
             for path, rule in ignored.items()
@@ -351,7 +375,9 @@ def _git_paths(root: Path, arguments: list[str]) -> tuple[str, ...]:
         path
         for item in result.stdout.split(b"\0")
         if item
-        if not (path := _decode_path(item)).startswith(".code-scout/verification/")
+        for path in [_decode_path(item)]
+        if "--others" not in arguments
+        or not (path.startswith(".code-scout/verification/") or generated_state(path))
     )
 
 

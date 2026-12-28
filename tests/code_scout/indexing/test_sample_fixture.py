@@ -148,9 +148,9 @@ def test_generated_okf_fixture_preserves_export_gap(tmp_path: Path) -> None:
     assert len(graph.warnings) == 2
     assert {
         path.relative_to(workspace).as_posix()
-        for path in (workspace / ".code-scout").rglob("*")
+        for path in (workspace / ".evidence-scout/code-scout").rglob("*")
         if path.is_file()
     } == {
-        ".code-scout/config.yaml",
-        ".code-scout/code-scout.db",
+        ".evidence-scout/code-scout/config.yaml",
+        ".evidence-scout/code-scout/code-scout.db",
     }

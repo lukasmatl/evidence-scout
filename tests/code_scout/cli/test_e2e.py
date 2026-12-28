@@ -94,7 +94,9 @@ def test_offline_status_to_impact_workflow_preserves_state_and_refreshes_freshne
     _git(workspace, "init", "-q", "-b", "main")
     _git(workspace, "config", "user.email", "code-scout@example.test")
     _git(workspace, "config", "user.name", "Code Scout Test")
-    (workspace / ".gitignore").write_text(".code-scout/\n", encoding="utf-8")
+    (workspace / ".gitignore").write_text(
+        ".evidence-scout/code-scout/\n", encoding="utf-8"
+    )
     changed = workspace / "changed.ts"
     changed.write_text(
         "export function changed() {\n  return 1;\n}\n", encoding="utf-8"
@@ -225,7 +227,7 @@ def _write_offline_impact_config(workspace: Path) -> None:
                 extractor_lines,
                 "  graphify:",
                 "    enabled: true",
-                "    json_path: .code-scout/impact-graph.json",
+                "    json_path: .evidence-scout/code-scout/impact-graph.json",
                 "",
             )
         ),
@@ -275,7 +277,7 @@ def _write_offline_impact_graph(workspace: Path) -> None:
             }
         ],
     }
-    (workspace / ".code-scout" / "impact-graph.json").write_text(
+    (workspace / ".evidence-scout/code-scout" / "impact-graph.json").write_text(
         json.dumps(graph, indent=2), encoding="utf-8"
     )
 
@@ -310,7 +312,7 @@ extractors:
       - --stdio
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
   adr:
     enabled: true
   openapi:
@@ -381,7 +383,7 @@ def _write_graphify_json(workspace_path: Path) -> None:
             }
         ],
     }
-    (workspace_path / ".code-scout" / "graphify.json").write_text(
+    (workspace_path / ".evidence-scout/code-scout" / "graphify.json").write_text(
         json.dumps(graphify_graph, indent=2),
         encoding="utf-8",
     )

@@ -23,6 +23,7 @@ from code_scout.workspace.status import (
     WorkspaceStatusReport,
     workspace_status,
 )
+from scout_core.storage import storage_path
 
 
 @dataclass(frozen=True)
@@ -120,7 +121,10 @@ def generate_checkpoint_impact_report(
             "checkpoint impact scope must be task-window or cumulative-session"
         )
     workspace = workspace_root.resolve()
-    blobs = ContentAddressedBlobStore(workspace / ".code-scout/verification/blobs")
+    blobs = ContentAddressedBlobStore(
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/blobs"
+    )
     before_by_id = {item.id: item for item in before.members}
     after_by_id = {item.id: item for item in after.members}
     reports: list[MemberImpactReport] = []

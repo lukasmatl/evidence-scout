@@ -79,7 +79,7 @@ def test_baseline(center, configured):
     assert diagnostics == expected["diagnostics"]
     target = expected["plan"]
     target["closure"]["catalogSha256"] = (
-        "87dfd7ef2919c3b459b7744ff62394c5a5a1dbf9685c072871736a3a5f7c5997"
+        "0ee974f4dfdb604491fc98a2dcf5fbc8e8ca640b32c6d4549d25316fbdeabacd"
     )
     target["workspace"] = dict(
         pathSha256=path_binding(center), directory=list(identity(center.stat()))

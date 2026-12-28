@@ -10,6 +10,7 @@ from typing import Any
 from code_scout.engines.citations import validate_citations
 from code_scout.engines.contracts import Citation
 from code_scout.workspace.config import DedeEnrichmentConfig
+from code_scout.workspace.paths import DEDE_GRAPH_PATH, workspace_state_path
 
 
 @dataclass(frozen=True)
@@ -379,6 +380,8 @@ def _workspace_graph_path(workspace: Path, value: str) -> tuple[Path | None, str
     parsed = PurePosixPath(raw)
     if not raw or ".." in parsed.parts:
         return None, "path is empty or contains traversal"
+    if raw in (".code-scout/dede-graph.json", DEDE_GRAPH_PATH):
+        return workspace_state_path(workspace, DEDE_GRAPH_PATH), ""
     candidate = Path(raw)
     if not candidate.is_absolute():
         candidate = workspace.joinpath(*parsed.parts)

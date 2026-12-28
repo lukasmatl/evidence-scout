@@ -236,7 +236,9 @@ def test_fake_rlm_receives_frozen_context_tools_routes_and_recursive_budgets(
     assert sent.budgets.timeout_seconds == 9
     assert result.metadata["sub_model"] == "sub-model"
     trajectory = Path(str(result.metadata["trajectory_path"]))
-    assert trajectory.parent == tmp_path / ".code-scout/trajectories/verify"
+    assert (
+        trajectory.parent == tmp_path / ".evidence-scout/code-scout/trajectories/verify"
+    )
     text = trajectory.read_text(encoding="utf-8")
     assert "root-secret" not in text
     assert "sub-secret" not in text
@@ -485,7 +487,9 @@ def test_endpoint_failures_are_actionable_and_exception_text_is_redacted(
         _engine(tmp_path, boundary).execute(_request(tmp_path))
 
     assert "sub-secret" not in str(caught.value)
-    trajectory = next((tmp_path / ".code-scout/trajectories/verify").glob("*.jsonl"))
+    trajectory = next(
+        (tmp_path / ".evidence-scout/code-scout/trajectories/verify").glob("*.jsonl")
+    )
     text = trajectory.read_text(encoding="utf-8")
     assert "sub-secret" not in text
     assert "endpoint_error" in text

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import os
@@ -169,8 +170,11 @@ def _execute_gate(
                 shell=False,
                 start_new_session=True,
             )
-            stdout_thread = _drain(process.stdout, stdout)
-            stderr_thread = _drain(process.stderr, stderr)
+            listener = activity_listener.get()
+            if listener:
+                listener.gate(gate)
+            stdout_thread = _drain(process.stdout, stdout, "stdout", secrets)
+            stderr_thread = _drain(process.stderr, stderr, "stderr", secrets)
             outcome, exit_code = _wait(process, gate.timeout_seconds, cancel_event)
             stdout_thread.join(timeout=_CLEANUP_SECONDS)
             stderr_thread.join(timeout=_CLEANUP_SECONDS)
@@ -178,6 +182,9 @@ def _execute_gate(
         except OSError as error:
             stderr.add(str(error).encode("utf-8", "replace"))
             outcome = GateOutcome.ERROR
+        finally:
+            if activity_listener.get():
+                activity_listener.get().gate(None)
     after = _binary_digest(Path(executable)) if executable else None
     stdout_record, stderr_record, persistence_error = _persist_logs(
         artifact_writer, gate.id, stdout, stderr, profile, secrets
@@ -274,10 +281,20 @@ def _find_executable(command: str, env: dict[str, str]) -> str | None:
     return None
 
 
-def _drain(stream: object, output: _Output) -> threading.Thread:
+activity_listener = contextvars.ContextVar("activity", default=None)
+
+
+def _drain(
+    stream: object, output: _Output, name="stdout", secrets=()
+) -> threading.Thread:
+    listener = activity_listener.get()
+    emit = listener.stream(name, secrets) if listener else None
+
     def read() -> None:
         assert hasattr(stream, "read")
-        while chunk := stream.read(65536):
+        while chunk := getattr(stream, "read1", stream.read)(65536):
+            if emit:
+                emit(chunk)
             output.add(chunk)
         output.complete = True
 

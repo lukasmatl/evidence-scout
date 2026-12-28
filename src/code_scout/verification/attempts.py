@@ -34,6 +34,7 @@ from code_scout.verification.sessions import (
     _session_locks,
     policy_matches_session,
 )
+from scout_core.storage import storage_path
 
 
 class AttemptLifecycleError(ConfigError):
@@ -115,7 +116,11 @@ def abandon_attempt(*, workspace_root: Path, attempt_id: str) -> TaskAttempt:
 
 
 def _session_is_finished(workspace: Path, session_id: str) -> bool:
-    path = workspace / ".code-scout/verification/sessions" / f"{session_id}.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/sessions"
+        / f"{session_id}.json"
+    )
     try:
         return json.loads(path.read_text()).get("completion_receipt") is not None
     except (OSError, json.JSONDecodeError) as error:
@@ -127,7 +132,11 @@ def _session_is_finished(workspace: Path, session_id: str) -> bool:
 def _load_session(
     workspace: Path, session_id: str
 ) -> tuple[VerificationSession, WorkspaceCheckpoint, Any]:
-    path = workspace / ".code-scout/verification/sessions" / f"{session_id}.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/sessions"
+        / f"{session_id}.json"
+    )
     try:
         payload = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -178,7 +187,10 @@ def _load_session(
 
 
 def _attempt_records(workspace: Path, session_id: str) -> list[dict[str, Any]]:
-    root = workspace / ".code-scout/verification/attempts"
+    root = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/attempts"
+    )
     records: list[dict[str, Any]] = []
     if not root.exists():
         return records
@@ -197,7 +209,11 @@ def _attempt_records(workspace: Path, session_id: str) -> list[dict[str, Any]]:
 
 
 def _load_attempt(workspace: Path, attempt_id: str) -> tuple[Path, dict[str, Any]]:
-    path = workspace / ".code-scout/verification/attempts" / f"{attempt_id}.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/attempts"
+        / f"{attempt_id}.json"
+    )
     try:
         payload = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -353,7 +369,10 @@ def _head_comparison(
     before = _head_files(
         Path(member.root),
         head,
-        ContentAddressedBlobStore(workspace / ".code-scout/verification/blobs"),
+        ContentAddressedBlobStore(
+            storage_path("code-scout", workspace=workspace, create=False)
+            / "verification/blobs"
+        ),
     )
     return {
         "label": "recorded-HEAD",
@@ -401,7 +420,10 @@ def _head_files(
 
 
 def _publish_attempt(workspace: Path, attempt_id: str, payload: dict[str, Any]) -> None:
-    root = workspace / ".code-scout/verification/attempts"
+    root = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/attempts"
+    )
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = root / f"{attempt_id}.json"
     if target.exists():

@@ -414,9 +414,19 @@ class FastContextEngine:
         )
 
     def _max_turns(self, request: CodeScoutRequest) -> int:
-        if request.runtime.max_turns_override is not None:
-            return request.runtime.max_turns_override
-        return request.runtime.max_turns if self.max_turns is None else self.max_turns
+        from scout_core.config import resolve_config
+
+        turns = request.runtime.max_turns if self.max_turns is None else self.max_turns
+        override = request.runtime.max_turns_override
+        config = resolve_config(
+            "code-scout",
+            {"engines": {"fast": {"max_turns": turns}}},
+            workspace=request.workspace,
+            global_loaded=True,
+            flags={"engines": {"fast": {"max_turns": override}}}
+            if override is not None else None,
+        )
+        return config.values["engines"]["fast"]["max_turns"]
 
     def _resolve_api_key(self) -> str | None:
         if self._api_key is not None:
@@ -443,7 +453,9 @@ class FastContextEngine:
 
 
 def _trajectory_path(workspace: Path, started_at: datetime) -> Path:
-    directory = workspace_state_path(workspace, FASTCONTEXT_TRAJECTORY_DIRECTORY)
+    directory = workspace_state_path(
+        workspace, FASTCONTEXT_TRAJECTORY_DIRECTORY, create=True
+    )
     filename = (
         f"trajectory-{started_at.strftime('%Y%m%dT%H%M%S%fZ')}-{uuid4().hex}.jsonl"
     )

@@ -33,6 +33,7 @@ from code_scout.verification.policy import (
     load_verification_policy,
     validate_profile_members,
 )
+from scout_core.storage import storage_path
 
 _CAPTURE_ATTEMPTS = 3
 
@@ -177,7 +178,9 @@ def _capture_stably(
     blob_root: Path | None = None,
 ) -> WorkspaceCheckpoint:
     store = ContentAddressedBlobStore(
-        blob_root or workspace / ".code-scout/verification/blobs"
+        blob_root
+        or storage_path("code-scout", workspace=workspace, create=True)
+        / "verification/blobs"
     )
     for _attempt in range(_CAPTURE_ATTEMPTS):
         try:
@@ -234,7 +237,10 @@ def _session_locks(
         Path(member.worktree_identity) / "code-scout-verification.lock"
         for member in members
     }
-    lock_paths.add(workspace / ".code-scout/verification/workspace.lock")
+    lock_paths.add(
+        storage_path("code-scout", workspace=workspace, create=True)
+        / "verification/workspace.lock"
+    )
     descriptors: list[int] = []
     try:
         for path in sorted(lock_paths, key=lambda item: str(item)):
@@ -277,7 +283,10 @@ def _publish_session(
     checkpoint: WorkspaceCheckpoint,
     policy_source: bytes,
 ) -> None:
-    root = workspace / ".code-scout/verification/sessions"
+    root = (
+        storage_path("code-scout", workspace=workspace, create=True)
+        / "verification/sessions"
+    )
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = root / f"{session.id}.json"
     if target.exists():

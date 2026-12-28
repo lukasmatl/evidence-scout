@@ -257,7 +257,7 @@ def test_user_docs_do_not_advertise_removed_benchmark_workflow() -> None:
         "### Reproducible engine benchmarks",
         "code-scout benchmark",
         "benchmarks/manifest.json",
-        ".code-scout/benchmarks",
+        ".evidence-scout/code-scout/benchmarks",
         "comparison.json",
         "comparison.md",
     )

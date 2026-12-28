@@ -1,11 +1,10 @@
 import json
 
-from scout_core.model_types import OpenAIChatMessage, OpenAIChatRequest
-
 from review_scout import consent
 from review_scout.findings.claims import apply_claims, parse_claims
 from review_scout.findings.grouping import group_leads
 from review_scout.model_context import prepare_request, unsafe
+from scout_core.model_types import OpenAIChatMessage, OpenAIChatRequest
 
 
 def checked_transport(request, timeout):
@@ -47,7 +46,13 @@ def run_model(report, plan, selection, spec, args):
         selected = consent.select(
             llm=args.llm, profiles=args.profile, allow_remote=args.allow_remote
         )
-        target = selected.target
+        from dataclasses import replace
+
+        target = replace(
+            selected.target,
+            timeout_seconds=min(selected.target.timeout_seconds,
+                                getattr(args, "timeout_seconds", 3600)),
+        )
         import re
 
         if not re.fullmatch(r"[a-zA-Z0-9._:/-]+", target.model) or unsafe(target.model):

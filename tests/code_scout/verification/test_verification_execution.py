@@ -359,7 +359,9 @@ argv = ["python3", "integration/structured_check.py"]
     assert gate["evidence_complete"] is True
     assert json.loads((workspace / "result.json").read_text()) == verdict
 
-    retained = workspace / ".code-scout/verification/runs" / run["run_id"]
+    retained = (
+        workspace / ".evidence-scout/code-scout/verification/runs" / run["run_id"]
+    )
     for stream, expected in (
         ("stdout", (json.dumps(verdict) + "\n").encode()),
         ("stderr", b"structured check completed\n"),

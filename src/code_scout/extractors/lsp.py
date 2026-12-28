@@ -20,7 +20,7 @@ TYPESCRIPT_LSP_EXTENSIONS = frozenset({".cts", ".mts", ".ts", ".tsx"})
 TYPESCRIPT_LSP_SETUP_MESSAGE = "TypeScript language server is unavailable."
 TYPESCRIPT_LSP_SETUP_HINT = (
     "Install `typescript-language-server` in the repository toolchain or configure "
-    "`extractors.lsp.command` in `.code-scout/config.yaml`, then rerun "
+    "`extractors.lsp.command` in `.evidence-scout/code-scout/config.yaml`, then rerun "
     "`code-scout scan --extractor lsp`."
 )
 LSP_RELATION_TYPES = {
@@ -151,7 +151,8 @@ class TypeScriptLSPProcessAdapter:
                 TYPESCRIPT_LSP_SETUP_MESSAGE,
                 hint=(
                     f"Start a TypeScript language server at `{address}` or update "
-                    "`extractors.lsp.connect` in `.code-scout/config.yaml`."
+                    "`extractors.lsp.connect` in "
+                    "`.evidence-scout/code-scout/config.yaml`."
                 ),
             ) from error
 

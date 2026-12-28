@@ -60,7 +60,9 @@ def test_checkpoint_impact_keeps_scopes_members_and_cross_repo_gap(
     api, client = root / "api", root / "client"
     api.mkdir()
     client.mkdir()
-    store = ContentAddressedBlobStore(root / ".code-scout/verification/blobs")
+    store = ContentAddressedBlobStore(
+        root / ".evidence-scout/code-scout/verification/blobs"
+    )
     initial = _checkpoint(
         "initial",
         (
@@ -142,7 +144,9 @@ def test_checkpoint_impact_reports_unavailable_member_index_without_scanning(
     root.mkdir()
     repo = root / "repo"
     repo.mkdir()
-    store = ContentAddressedBlobStore(root / ".code-scout/verification/blobs")
+    store = ContentAddressedBlobStore(
+        root / ".evidence-scout/code-scout/verification/blobs"
+    )
     before = _checkpoint(
         "before", (_member("repo", (_file(store, "gone.py", b"old"),)),)
     )

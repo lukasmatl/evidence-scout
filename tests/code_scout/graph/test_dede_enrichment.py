@@ -161,7 +161,7 @@ def test_workspace_config_parses_dede_without_making_it_an_extractor(
     config = load_workspace_config(tmp_path)
 
     assert config.enrichment.dede.enabled is True
-    assert config.enrichment.dede.graph_path == ".code-scout/dede.json"
+    assert config.enrichment.dede.graph_path == ".evidence-scout/code-scout/dede.json"
     assert config.enrichment.dede.executable == "definitely-missing-dede"
     assert config.enrichment.dede.max_age_seconds == 120
 
@@ -172,8 +172,8 @@ def _configure_dede(
     *,
     max_age_seconds: int = 86_400,
 ) -> None:
-    state = workspace / ".code-scout"
-    state.mkdir(exist_ok=True)
+    state = workspace / ".evidence-scout/code-scout"
+    state.mkdir(parents=True, exist_ok=True)
     (workspace / DEFAULT_CONFIG_PATH).write_text(
         f"""workspace:
   id: test
@@ -184,7 +184,7 @@ repositories:
 enrichment:
   dede:
     enabled: true
-    graph_path: .code-scout/dede.json
+    graph_path: .evidence-scout/code-scout/dede.json
     executable: definitely-missing-dede
     max_age_seconds: {max_age_seconds}
 """,

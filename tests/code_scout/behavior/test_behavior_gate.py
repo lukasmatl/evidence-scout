@@ -148,7 +148,9 @@ def test_native_behavior_gate(tmp_path, monkeypatch, legacy):
         run = cli(workspace, "change", "verify", change, expected=expected)
         assert [gate["exit_code"] for gate in run["gates"]] == [0, 0, 0, verdict]
         gate = run["gates"][-1]
-        run_root = workspace / ".code-scout/verification/runs" / run["run_id"]
+        run_root = (
+            workspace / ".evidence-scout/code-scout/verification/runs" / run["run_id"]
+        )
         inspected = cli(workspace, "change", "evidence", run["run_id"])
         assert inspected["run_id"] == run["run_id"]
         before = {
@@ -157,7 +159,11 @@ def test_native_behavior_gate(tmp_path, monkeypatch, legacy):
             if path.is_file()
         }
         diff = cli(
-            workspace, "behavior", "diff", "--run", run["run_id"],
+            workspace,
+            "behavior",
+            "diff",
+            "--run",
+            run["run_id"],
             expected=1 if verdict == 2 else 0,
         )
         assert diff["run_id"] == run["run_id"]
@@ -184,8 +190,12 @@ def test_native_behavior_gate(tmp_path, monkeypatch, legacy):
         historical = run["run_id"]
         text_args = [
             str(Path(sys.executable).with_name("code-scout")),
-            "behavior", "diff", "--run", historical,
-            "--workspace", str(workspace),
+            "behavior",
+            "diff",
+            "--run",
+            historical,
+            "--workspace",
+            str(workspace),
         ]
         human = subprocess.run(text_args, capture_output=True, text=True)
         print(f"{shlex.join(text_args)} -> {human.returncode}")

@@ -32,7 +32,7 @@ uv tool install \
 echo
 tool_bin="$(uv tool dir --bin)"
 echo "Installed CLIs:"
-for cli in code-scout factory invariant-scout; do
+for cli in code-scout factory review-scout; do
   installed="$tool_bin/$cli"
   "$installed" --help >/dev/null
   echo "$installed"

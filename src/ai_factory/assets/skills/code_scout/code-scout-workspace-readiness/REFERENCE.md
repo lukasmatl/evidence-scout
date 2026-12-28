@@ -23,7 +23,7 @@ endpoint.
 ## Separate state lanes
 
 `status` and `doctor` expose implemented graph and provider diagnostics only;
-they do not inspect `.code-scout/verification/` or synthesize gate health.
+they do not inspect `.evidence-scout/code-scout/verification/` or synthesize gate health.
 
 - **Graph index state** comes from `status`: `index`, `freshness`, `changes`,
   and `coverage` describe the scanned workspace evidence, not a retained
@@ -148,3 +148,43 @@ Prompt: “Audit the whole repository architecture and prioritize technical debt
 
 Do not use this skill. Route to the codebase-health audit workflow; status and
 doctor do not perform an architecture audit or automatic repair.
+
+## Shared storage
+
+Each tool owns its directory. Keep private state outside version control.
+
+```text
+<workspace>/.evidence-scout/
+    code-scout/
+    factory/
+~/.evidence-scout/
+    code-scout/
+    scout-runner/<SHA-256 of resolved workspace path>/
+```
+
+Explicit store paths override defaults. Read-only consumers should leave missing
+directories absent. Stop writers and preview migration with
+`python -m scout_core.migration --workspace .`, then repeat with `--apply`.
+Keep the reported originals for rollback.
+
+Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
+Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
+explicit Runner roots can relocate sensitive data. Read-only lookup should
+report missing evidence without initializing a store.
+
+For workspace rollback stop all writers and set originals to the reported
+Originals directory. Run only the lines for migrated tools from the repository
+root with vacant .saved destinations and the legacy directories present.
+
+```sh
+mv .evidence-scout/code-scout .code-scout.saved && mv -n "${originals:?}/code-scout/"* .code-scout/
+mv .evidence-scout/factory .factory.saved && mv -n "${originals:?}/factory/"* .factory/
+```
+
+For a migrated Runner partition set id to the hash shown above and restore
+the private backup before launching the previous version.
+
+```sh
+mv ~/.evidence-scout/scout-runner/"${id:?}" ~/.evidence-scout/scout-runner/"${id:?}".saved &&
+  mv ~/.local/state/scout-runner/"${id:?}".backup ~/.local/state/scout-runner/"${id:?}"
+```

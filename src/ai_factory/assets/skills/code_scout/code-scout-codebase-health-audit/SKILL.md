@@ -70,5 +70,7 @@ Scout audit.
   evidence completeness independently. Do not run gates merely to audit it.
 - Treat “comprehensive” as coverage of declared dimensions, not every line or
   runtime path.
-- Do not expose secrets or raw `.code-scout/trajectories/` content.
+- Do not expose secrets or raw `.evidence-scout/code-scout/trajectories/` content.
 - Do not claim comprehensive security coverage from a general health audit.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

@@ -251,8 +251,18 @@ def under(path: tuple[str, ...], prefix: tuple[str, ...]) -> bool:
     return path[: len(prefix)] == prefix
 
 
-def pruned(path: tuple[str, ...], exclusions: list[tuple[str, ...]]) -> bool:
-    names = {".git", "node_modules", "bin", "obj", ".factory-runtime", ".code-scout"}
+def pruned(path, exclusions, *, internal=False) -> bool:
+    names = {
+        ".git",
+        "node_modules",
+        "bin",
+        "obj",
+        ".factory-runtime",
+        ".code-scout",
+        ".evidence-scout",
+    }
+    if internal and path[:2] == (".evidence-scout", "factory"):
+        names.remove(".evidence-scout")
     return any(under(path, prefix) for prefix in exclusions) or any(
         part in names or path[index : index + 2] == ("vendor", "bundle")
         for index, part in enumerate(path)

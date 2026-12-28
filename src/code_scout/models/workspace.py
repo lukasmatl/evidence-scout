@@ -194,7 +194,8 @@ def _validate_workspace_registry(
         if not resolved_candidate.exists():
             raise ConfigError(
                 f"Repository `{repository.id}` path does not exist: {repository.path}.",
-                "Create the repository directory or update `.code-scout/config.yaml` "
+                "Create the repository directory or update "
+                "`.evidence-scout/code-scout/config.yaml` "
                 "to point at an existing path.",
             )
 

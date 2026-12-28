@@ -25,7 +25,7 @@ def test_runtime(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert global_config_path({}) == tmp_path / ".code-scout/config.toml"
+    assert global_config_path({}) == tmp_path / ".evidence-scout/code-scout/config.toml"
     monkeypatch.setenv("CODE_SCOUT_HOME", str(tmp_path / "portable"))
     monkeypatch.delenv("RV_FAST_KEY", raising=False)
     path = global_config_path()
@@ -73,7 +73,7 @@ base_url = "http://localhost/v1"
         assert payload["model"] == "quick"
         assert payload["messages"] == [{"role": "user", "content": "hello"}]
         assert payload["temperature"] == 0.3
-        return b'{}'
+        return b"{}"
 
     with pytest.raises(OpenAICompatibilityError):
         complete_chat(fast, request, api_key=key, transport=transport)

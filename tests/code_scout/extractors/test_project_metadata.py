@@ -14,16 +14,21 @@ def test_project_metadata_declares_src_package_layout() -> None:
     assert pyproject["project"]["scripts"] == {
         "code-scout": "code_scout.commands.cli:app",
         "factory": "ai_factory.commands.cli:main",
-        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
+        "scout-runner": "scout_runner.commands.cli:main",
     }
-    assert pyproject["dependency-groups"]["dev"] == ["pytest>=8", "ruff>=0.9"]
+    assert pyproject["dependency-groups"]["dev"] == [
+        "pytest>=8",
+        "ruff>=0.9",
+        "code-scout[tui]",
+    ]
     assert pyproject["tool"]["uv"]["package"] is True
     assert pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["only-include"] == [
         "src/code_scout",
         "src/ai_factory",
         "src/review_scout",
         "src/scout_core",
+        "src/scout_runner",
     ]
     assert pyproject["tool"]["ruff"]["line-length"] == 88
     assert pyproject["tool"]["ruff"]["format"]["quote-style"] == "double"

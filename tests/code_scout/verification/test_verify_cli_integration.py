@@ -373,7 +373,7 @@ max_tokens = 2000
 
 def _workspace_config(workspace: Path, *, stale_dede: bool = False) -> None:
     completed_at = "2000-01-01T00:00:00Z" if stale_dede else "2999-01-01T00:00:00Z"
-    config = workspace / ".code-scout" / "config.yaml"
+    config = workspace / ".evidence-scout/code-scout" / "config.yaml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(
         """workspace:
@@ -392,13 +392,13 @@ navigation:
 enrichment:
   dede:
     enabled: true
-    graph_path: .code-scout/dede.json
+    graph_path: .evidence-scout/code-scout/dede.json
     executable: definitely-missing-dede
     max_age_seconds: 60
 """,
         encoding="utf-8",
     )
-    (workspace / ".code-scout" / "dede.json").write_text(
+    (workspace / ".evidence-scout/code-scout" / "dede.json").write_text(
         json.dumps(
             {
                 "schemaVersion": "1.0",
@@ -641,7 +641,8 @@ def _source_digests(workspace: Path) -> dict[str, str]:
             path.read_bytes()
         ).hexdigest()
         for path in workspace.rglob("*")
-        if path.is_file() and ".code-scout/trajectories/verify" not in path.as_posix()
+        if path.is_file()
+        and ".evidence-scout/code-scout/trajectories/verify" not in path.as_posix()
     }
 
 
@@ -722,9 +723,11 @@ def test_installed_verify_cli_exercises_real_evidence_boundaries(
     assert expected_text in completed.stdout
     assert f"- {expected_citation}" in completed.stdout
     assert _source_digests(workspace) == before
-    assert not (invocation_directory / ".code-scout").exists()
+    assert not (invocation_directory / ".evidence-scout/code-scout").exists()
     trajectories = list(
-        (workspace / ".code-scout" / "trajectories" / "verify").glob("*.jsonl")
+        (workspace / ".evidence-scout/code-scout" / "trajectories" / "verify").glob(
+            "*.jsonl"
+        )
     )
     assert len(trajectories) == 1
     event = json.loads(boundary_log.read_text(encoding="utf-8"))
@@ -785,7 +788,7 @@ def test_installed_verify_cli_reports_dede_unavailable_without_losing_base_evide
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     _seed_scanned_workspace(workspace)
-    (workspace / ".code-scout" / "dede.json").unlink()
+    (workspace / ".evidence-scout/code-scout" / "dede.json").unlink()
     home = tmp_path / "home"
     _write_global_config(home)
     boundary_log = tmp_path / "boundary.jsonl"
@@ -897,7 +900,7 @@ def test_installed_verify_cli_reports_no_prior_scan_without_calling_rlm(
     assert hashlib.sha256(source.read_bytes()).hexdigest() == source_digest
     state_files = [
         path.relative_to(workspace).as_posix()
-        for path in (workspace / ".code-scout").rglob("*")
+        for path in (workspace / ".evidence-scout/code-scout").rglob("*")
         if path.is_file()
     ]
     assert state_files == []
@@ -992,4 +995,8 @@ def test_installed_verify_cli_real_rlm_uses_configured_isolated_sandbox(
         heading in completed.stdout for heading in ("Confirmed\n-", "Inferred\n-")
     )
     assert _source_digests(workspace) == before
-    assert list((workspace / ".code-scout" / "trajectories" / "verify").glob("*.jsonl"))
+    assert list(
+        (workspace / ".evidence-scout/code-scout" / "trajectories" / "verify").glob(
+            "*.jsonl"
+        )
+    )

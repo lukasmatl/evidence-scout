@@ -17,7 +17,8 @@ from code_scout.models.workspace import (
 )
 from code_scout.storage import SCHEMA_VERSION, database_path
 from code_scout.utils.language_map import tier_for_extension
-from code_scout.workspace.config import DEFAULT_CONFIG_PATH, load_workspace_config
+from code_scout.workspace.config import load_workspace_config
+from scout_core.storage import storage_path as resolve_store
 
 STATUS_REPORT_SCHEMA_VERSION = "1"
 
@@ -78,7 +79,7 @@ def workspace_status(workspace_path: str | Path = ".") -> WorkspaceStatusReport:
             "Pass a directory with `--workspace`.",
         )
     root = root.resolve()
-    config_path = root / DEFAULT_CONFIG_PATH
+    config_path = resolve_store("code-scout", "config.yaml", workspace=root)
     storage_path = database_path(root)
 
     if not config_path.is_file():
@@ -716,7 +717,7 @@ def _coverage_gaps(
                 "message": "Files were discovered while symbol extraction is disabled.",
                 "remediation": (
                     "Enable `extractors.symbol_extraction` in "
-                    "`.code-scout/config.yaml`, then rescan."
+                    "`.evidence-scout/code-scout/config.yaml`, then rescan."
                 ),
             },
         )

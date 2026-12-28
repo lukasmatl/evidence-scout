@@ -611,7 +611,7 @@ def _graphify_unavailable_source_warnings(
             message=(
                 "Graphify is enabled but no graph source was found. "
                 "Run `graphify update .` and place the generated graph at "
-                "`.code-scout/graphify-out/graph.json`, or configure "
+                "`.evidence-scout/code-scout/graphify-out/graph.json`, or configure "
                 "`extractors.graphify.json_path`."
             ),
         ),

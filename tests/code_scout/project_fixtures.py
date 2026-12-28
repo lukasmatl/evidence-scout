@@ -246,6 +246,7 @@ def materialize_project(name: str, destination: Path) -> Path:
         destination,
         ignore=shutil.ignore_patterns(
             ".code-scout",
+            ".evidence-scout",
             "__pycache__",
             ".DS_Store",
         ),
@@ -260,8 +261,8 @@ def materialize_project(name: str, destination: Path) -> Path:
 def typescript_monorepo(destination: Path, *, configured: bool = False) -> Path:
     materialize_project("typescript-monorepo", destination)
     if configured:
-        config = destination / ".code-scout/config.yaml"
-        config.parent.mkdir()
+        config = destination / ".evidence-scout/code-scout/config.yaml"
+        config.parent.mkdir(parents=True)
         config.write_text(
             """workspace:
   id: sample-typescript-monorepo

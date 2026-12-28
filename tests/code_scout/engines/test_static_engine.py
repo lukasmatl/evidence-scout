@@ -372,3 +372,16 @@ def test_static_retains_resolver_conflicts_on_raw_observations(tmp_path):
     assert match["evidence_id"] == "raw:route"
     assert match["assessment"]["conflicted"] is True
     assert "conflicted" in result.answer
+
+
+def test_migrated_static_index(tmp_path: Path) -> None:
+    from scout_core.migration import migrate
+
+    _seed_index(tmp_path)
+    (tmp_path / ".evidence-scout/code-scout").rename(tmp_path / ".code-scout")
+    (tmp_path / ".evidence-scout").rmdir()
+    migrate(tmp_path, apply=True)
+    result = StaticEngine().execute(
+        CodeScoutRequest(query="request routing", workspace=tmp_path, engine="static")
+    )
+    assert "src/router.py:1-2" in result.answer

@@ -63,3 +63,5 @@ contract, command examples, and bounded scenario evaluations.
 ## Report conservatively
 
 State that test candidates are recommendations unless a separate receipt records execution, naming its gate command/outcome. Impact alone makes no aggregate or per-test execution claim. Empty impact, unresolved/stale mappings, inference, missing coverage, or bounded traversal cannot establish safety or exhaustive caller coverage.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

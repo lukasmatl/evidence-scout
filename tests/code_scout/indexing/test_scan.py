@@ -1028,7 +1028,7 @@ def test_scan_graphify_watch_events_emit_active_facts(tmp_path) -> None:
   graphify:
     enabled: true
     watch:
-      output_path: .code-scout/graphify-watch.jsonl
+      output_path: .evidence-scout/code-scout/graphify-watch.jsonl
 """,
     )
     app_file = tmp_path / "src" / "app.ts"
@@ -1133,8 +1133,8 @@ def test_scan_graphify_watch_failure_warns_without_blocking_other_extractors(
                 hint="Restart Graphify watch.",
             )
 
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -1347,8 +1347,10 @@ def test_scan_uses_conventional_graphify_json_as_primary_code_source(
     app_file = tmp_path / "src" / "app.ts"
     app_file.parent.mkdir()
     app_file.write_text("export function App() {}\n", encoding="utf-8")
-    graphify_file = tmp_path / ".code-scout" / "graphify-out" / "graph.json"
-    graphify_file.parent.mkdir()
+    graphify_file = (
+        tmp_path / ".evidence-scout/code-scout" / "graphify-out" / "graph.json"
+    )
+    graphify_file.parent.mkdir(parents=True)
     graphify_file.write_text(
         json.dumps(
             {
@@ -1422,7 +1424,7 @@ def test_scan_runs_default_graphify_update_when_no_graph_source_exists(
     ) -> object:
         commands.append((command, cwd, check, capture_output, text))
         graphify_file = tmp_path / "graphify-out" / "graph.json"
-        graphify_file.parent.mkdir()
+        graphify_file.parent.mkdir(parents=True)
         graphify_file.write_text(
             json.dumps(
                 {
@@ -1480,7 +1482,9 @@ def test_scan_runs_default_graphify_update_when_no_graph_source_exists(
 
     assert commands == [(("graphify", "update", "."), str(tmp_path), True, True, True)]
     assert not (tmp_path / "graphify-out").exists()
-    assert (tmp_path / ".code-scout" / "graphify-out" / "graph.json").is_file()
+    assert (
+        tmp_path / ".evidence-scout/code-scout" / "graphify-out" / "graph.json"
+    ).is_file()
     assert result.counts.symbols == 1
     assert {
         (fact.extractor, fact.kind, fact.source_file)
@@ -1524,7 +1528,9 @@ def test_scan_drops_graphify_symbols_for_undiscovered_files(
     generated_file.parent.mkdir(parents=True)
     app_file.write_text("export function App() {}\n", encoding="utf-8")
     generated_file.write_text("public class Generated {}\n", encoding="utf-8")
-    graphify_file = tmp_path / ".code-scout" / "graphify-out" / "graph.json"
+    graphify_file = (
+        tmp_path / ".evidence-scout/code-scout" / "graphify-out" / "graph.json"
+    )
     graphify_file.parent.mkdir(parents=True)
     graphify_file.write_text(
         json.dumps(
@@ -1768,13 +1774,13 @@ def test_scan_graphify_extractor_loads_configured_json_file(tmp_path) -> None:
         """
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
 """,
     )
     app_file = tmp_path / "src" / "app.ts"
     app_file.parent.mkdir()
     app_file.write_text("export function App() {}\n", encoding="utf-8")
-    graphify_file = tmp_path / ".code-scout" / "graphify.json"
+    graphify_file = tmp_path / ".evidence-scout/code-scout" / "graphify.json"
     graphify_file.write_text(
         """
 {
@@ -1861,8 +1867,8 @@ def test_scan_suppresses_tree_sitter_symbol_facts_for_graphify_files(
             )
 
     monkeypatch.setattr("code_scout.harvest.adapters.ExtractorRegistry", FakeRegistry)
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -1878,7 +1884,7 @@ extractors:
     enabled: false
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
   adr:
     enabled: false
   openapi:
@@ -1893,7 +1899,7 @@ extractors:
     app_file = tmp_path / "src" / "app.ts"
     app_file.parent.mkdir()
     app_file.write_text("export function App() {}\n", encoding="utf-8")
-    graphify_file = tmp_path / ".code-scout" / "graphify.json"
+    graphify_file = tmp_path / ".evidence-scout/code-scout" / "graphify.json"
     graphify_file.write_text(
         """
 {
@@ -1937,7 +1943,7 @@ def test_scan_persists_normalized_graphify_graph_sections(tmp_path) -> None:
         """
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
 """,
     )
     (tmp_path / "src").mkdir()
@@ -1949,7 +1955,7 @@ def test_scan_persists_normalized_graphify_graph_sections(tmp_path) -> None:
         "export class UsersService {}\n",
         encoding="utf-8",
     )
-    graphify_file = tmp_path / ".code-scout" / "graphify.json"
+    graphify_file = tmp_path / ".evidence-scout/code-scout" / "graphify.json"
     graphify_file.write_text(
         (FIXTURES / "graphify" / "representative.json").read_text(encoding="utf-8"),
         encoding="utf-8",
@@ -2006,7 +2012,7 @@ def test_scan_populates_raw_evidence_units_from_fixture_graph_evidence(
         """
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
 """,
     )
     (tmp_path / "src").mkdir()
@@ -2020,7 +2026,7 @@ def test_scan_populates_raw_evidence_units_from_fixture_graph_evidence(
         "# Use Users API\n\nStatus: Accepted\n",
         encoding="utf-8",
     )
-    graphify_file = tmp_path / ".code-scout" / "graphify.json"
+    graphify_file = tmp_path / ".evidence-scout/code-scout" / "graphify.json"
     graphify_file.write_text(
         json.dumps(
             {
@@ -2925,7 +2931,7 @@ paths:
                     id="fact:entity:graphify:billing-service",
                     extractor="graphify",
                     kind="service",
-                    source_file=".code-scout/graphify.json",
+                    source_file=".evidence-scout/code-scout/graphify.json",
                     identity={
                         "entity_type": "service",
                         "entity_id": "service:billing",
@@ -2937,7 +2943,7 @@ paths:
                     },
                     evidence=(
                         FactEvidence(
-                            file_path=".code-scout/graphify.json",
+                            file_path=".evidence-scout/code-scout/graphify.json",
                             extractor_name="graphify",
                             confidence=0.91,
                             metadata={"node": "Billing"},
@@ -3024,7 +3030,7 @@ paths:
     ]
     assert {
         ("openapi", "contract", "openapi.yaml"),
-        ("graphify", "service", ".code-scout/graphify.json"),
+        ("graphify", "service", ".evidence-scout/code-scout/graphify.json"),
         ("adr_markdown", "decision", "docs/adr/0001-billing.md"),
     } <= {(fact.extractor, fact.kind, fact.source_file) for fact in active_facts}
 
@@ -3579,8 +3585,8 @@ def test_incremental_graphify_harvest_matches_full_scan_graph(
             "export class UsersService {}\n",
             encoding="utf-8",
         )
-        graphify_file = workspace_path / ".code-scout" / "graphify.json"
-        graphify_file.parent.mkdir()
+        graphify_file = workspace_path / ".evidence-scout/code-scout" / "graphify.json"
+        graphify_file.parent.mkdir(parents=True)
         graphify_file.write_text(
             (FIXTURES / "graphify" / "representative.json").read_text(encoding="utf-8"),
             encoding="utf-8",
@@ -3597,7 +3603,7 @@ repositories:
 extractors:
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
   tree_sitter:
     enabled: false
   symbol_extraction:
@@ -4297,8 +4303,8 @@ def test_scan_disables_registry_tree_sitter_when_tree_sitter_not_selected(
             return SymbolExtraction()
 
     monkeypatch.setattr("code_scout.harvest.adapters.ExtractorRegistry", FakeRegistry)
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -4750,8 +4756,8 @@ Decision: Export repository guidance as active decisions.
 
 
 def test_scan_persists_docs_markdown_concepts_and_links(tmp_path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -4857,8 +4863,8 @@ Payments are implemented in [payments.ts](../src/payments.ts).
 
 
 def test_scan_discovers_configured_adr_paths(tmp_path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -5423,8 +5429,8 @@ paths:
 
 
 def test_scan_detects_configured_openapi_paths(tmp_path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -5472,8 +5478,8 @@ paths:
 
 
 def test_scan_detects_configured_asyncapi_paths(tmp_path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -5588,8 +5594,8 @@ def test_scan_reports_invalid_openapi_warning_without_failing(tmp_path) -> None:
 
 
 def _write_graphify_config(tmp_path, graphify_config: str) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         f"""
 workspace:
@@ -5616,7 +5622,7 @@ extractors:
 
 
 def _write_config(tmp_path: Path, text: str) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(text, encoding="utf-8")
 
@@ -5706,8 +5712,8 @@ def _rows(connection: sqlite3.Connection, query: str) -> list[dict[str, object]]
 
 
 def _write_graphify_enabled_config(tmp_path: Path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:

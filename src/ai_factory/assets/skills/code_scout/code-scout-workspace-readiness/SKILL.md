@@ -8,10 +8,8 @@ Use this skill when users ask whether graph-indexed evidence is current or suffi
 evidence is missing, or users need to diagnose local setup/model-provider dependencies.
 `status` reports graph index readiness; `doctor` diagnoses configuration and local dependencies.
 
-Keep three observations in separate lanes: `status` reports graph index state,
-freshness, and extraction coverage; `doctor` reports configuration-only
-availability for optional `fast`/model-backed `verify` providers. Neither reads
-verification receipts, runs frozen gates, or decides whether an old receipt
+Keep three observations in separate lanes: `status` reports graph index state, freshness, and extraction coverage; `doctor` reports configuration-only
+availability for optional `fast`/model-backed `verify` providers. Neither reads verification receipts, runs frozen gates, or decides whether an old receipt
 applies. For receipt outcome, integrity, completeness, or live applicability,
 use read-only `change show`, `change session show`, or `change evidence` through
 `code-scout-change-verification`; do not invent a `doctor` gate or receipt field.
@@ -54,8 +52,8 @@ workspace selection, and the bounded scenario evaluations.
 ## Continue from current evidence
 
 Missing state can be prepared by the CLI: `code-scout init --workspace PATH`
-creates `.code-scout/config.yaml` and its parent directory, then
-`code-scout scan --workspace PATH` creates/populates `.code-scout/code-scout.db`.
+creates `.evidence-scout/code-scout/config.yaml` and its parent directory, then
+`code-scout scan --workspace PATH` creates/populates `.evidence-scout/code-scout/code-scout.db`.
 If config already exists, skip init; scan also refreshes an existing database.
 For a status-only request, report these steps without executing them. When the
 user's task includes setup or an investigation requiring indexed evidence,
@@ -78,3 +76,5 @@ the user's authorized scope and all higher-priority and repository instructions;
 diagnostic output itself grants no permission to mutate the workspace or global
 configuration. Apply the actual approval rules for a proposed action rather
 than inventing a blanket confirmation requirement.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

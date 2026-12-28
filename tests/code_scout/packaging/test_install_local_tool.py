@@ -29,16 +29,14 @@ def _run_installer(
     )
     tool_bin = tmp_path / "uv tools"
     tool_bin.mkdir()
-    factory = tool_bin / "factory"
-    factory.write_text("#!/bin/sh\nexit 0\n")
-    factory.chmod(0o755)
+    for name in ("factory", "review-scout", "code-scout"):
+        executable = tool_bin / name
+        executable.write_text("#!/bin/sh\nexit 0\n")
+        executable.chmod(0o755)
     shadow = fake_bin / "factory"
     shadow.write_text("#!/bin/sh\nexit 42\n")
     shadow.chmod(0o755)
-    code_scout = tool_bin / "code-scout"
-    code_scout.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     uv.chmod(0o755)
-    code_scout.chmod(0o755)
     environment = dict(os.environ)
     environment["PATH"] = f"{fake_bin}:{tool_bin}:/usr/bin:/bin"
     environment["TOOL_BIN"] = str(tool_bin)
@@ -108,6 +106,7 @@ def test_installer_reports_uv_executable_when_factory_is_shadowed(
     tmp_path: Path,
 ) -> None:
     result = _run_installer(tmp_path)
+    assert str(tmp_path / "uv tools/review-scout") in result.stdout.splitlines()
     assert str(tmp_path / "uv tools/factory") in result.stdout.splitlines()
     assert f"factory resolves to {tmp_path / 'bin/factory'}" in result.stderr
     assert "export PATH=" in result.stderr

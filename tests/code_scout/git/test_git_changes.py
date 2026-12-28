@@ -291,10 +291,10 @@ def test_reports_missing_git_non_git_multi_repo_and_unmerged_entries(
     monkeypatch.undo()
 
     multi = tmp_path / "multi"
-    (multi / ".code-scout").mkdir(parents=True)
+    (multi / ".evidence-scout/code-scout").mkdir(parents=True)
     (multi / "one").mkdir()
     (multi / "two").mkdir()
-    (multi / ".code-scout" / "config.yaml").write_text(
+    (multi / ".evidence-scout/code-scout" / "config.yaml").write_text(
         "workspace:\n"
         "  id: multi\n"
         "  name: Multi\n"

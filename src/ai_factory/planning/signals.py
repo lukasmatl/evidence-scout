@@ -113,7 +113,7 @@ def normalize(repository, findings, intent=None):
                     basis="declared",
                     evidence=[
                         dict(
-                            path=".factory/intent.json",
+                            path=".evidence-scout/factory/intent.json",
                             selector=selector,
                             observation="Owner declaration",
                         )

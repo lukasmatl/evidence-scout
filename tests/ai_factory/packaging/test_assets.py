@@ -24,7 +24,7 @@ VERIFIER_MODULES = (
     "ai_factory.resources.asset_store",
     "ai_factory.asset_store",
 )
-ROOT_PYTHON = {"__init__.py", "asset_store.py", "effectiveness.py", "skill_tools.py"}
+ROOT_PYTHON = {"__init__.py", "asset_store.py", "skill_tools.py"}
 AGENT = "assets/agents/site-worker/agent.json"
 
 
@@ -38,7 +38,7 @@ def test_staged_assets():
     assert {path.name for path in ASSET_ROOT.glob("*.py")} == ROOT_PYTHON
     assert not list((ASSET_ROOT / "assets").rglob("*.py"))
     assets = verify_assets()
-    assert len(assets) == 221
+    assert len(assets) == 237
     schemas = {
         path.removeprefix("assets/schemas/")
         for path in assets
@@ -53,9 +53,13 @@ def test_staged_assets():
     }
     catalog = json.loads(assets["assets/skills/catalog.json"])
     assert not any(path.endswith("/LICENSE.txt") for path in assets)
-    assert len(catalog["skills"]) == 86
+    assert len(catalog["skills"]) == 91
     for skill in catalog["skills"]:
         assert skill["path"] in assets
+        if skill["pack"] == "ralph":
+            assert skill["notices"] == ["assets/licenses/ralph-tui.txt"]
+            assert skill["provenance"]["review"] == "pending"
+            continue
         if skill["pack"] == "code_scout" or skill["name"] in {
             "local-implementation", "local-evidence", "deployment-readiness",
             "ai-factory",
@@ -139,7 +143,7 @@ def test_source_lookup_from_unrelated_directory(tmp_path):
     cwd = tmp_path / "unrelated"
     cwd.mkdir()
     env = {**os.environ, "PYTHONPATH": str(source)}
-    check_verifier(sys.executable, cwd, 0, "Verified 221 Factory assets.\n", env=env)
+    check_verifier(sys.executable, cwd, 0, "Verified 237 Factory assets.\n", env=env)
     asset = package / AGENT
     asset.write_bytes(asset.read_bytes() + b"\n")
     check_verifier(
@@ -205,7 +209,7 @@ def test_clean_wheel_install(tmp_path):
         capture_output=True,
         text=True,
     )
-    check_verifier(python, tmp_path, 0, "Verified 221 Factory assets.\n")
+    check_verifier(python, tmp_path, 0, "Verified 237 Factory assets.\n")
     raw = subprocess.check_output(
         [
             str(python),

@@ -76,8 +76,12 @@ def test_foundational_modules_use_destination_paths_without_root_shims() -> None
     from code_scout.workspace.paths import workspace_state_path
 
     assert ConfigError("invalid configuration").message == "invalid configuration"
-    assert workspace_state_path("workspace", ".code-scout/config.yaml").as_posix() == (
-        "workspace/.code-scout/config.yaml"
+    from pathlib import Path
+
+    config = ".evidence-scout/code-scout/config.yaml"
+    assert (
+        workspace_state_path("workspace", config)
+        == Path("workspace").resolve() / config
     )
 
 
@@ -94,7 +98,7 @@ def test_runtime_config_uses_owning_path_without_root_shim() -> None:
     """User runtime configuration is imported from its owning module."""
     from code_scout.runtime.config import global_config_path
 
-    assert global_config_path.__module__ == "code_scout.runtime.config"
+    assert global_config_path.__module__ == "scout_core.config"
     assert find_spec("code_scout.global_config") is None
 
 

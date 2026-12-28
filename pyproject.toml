@@ -1,5 +1,5 @@
 [project]
-name = "code-scout"
+name = "evidence-scout"
 version = "0.1.0"
 description = "Local-first architecture memory CLI for software workspaces."
 requires-python = ">=3.11"
@@ -34,15 +34,18 @@ tree-sitter-all = [
     "tree-sitter-bash",
     "tree-sitter-sql",
 ]
+tui = [
+    "textual>=8.2.8",
+]
 
 [project.scripts]
-invariant-scout = "code_scout.commands.cli:invariant_main"
 factory = "ai_factory.commands.cli:main"
 code-scout = "code_scout.commands.cli:app"
 review-scout = "review_scout.commands.cli:main"
+scout-runner = "scout_runner.commands.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = ["pytest>=8", "ruff>=0.9", "code-scout[tui]"]
 
 [tool.uv]
 package = true
@@ -53,9 +56,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build]
 dev-mode-dirs = ["src"]
- 
+
 [tool.hatch.build.targets.wheel]
-only-include = ["src/code_scout", "src/ai_factory", "src/review_scout", "src/scout_core"]
+only-include = ["src/code_scout", "src/ai_factory", "src/review_scout", "src/scout_core", "src/scout_runner"]
 sources = ["src"]
 exclude = ["src/ai_factory/assets/**/*.py", "src/ai_factory/assets/**/__pycache__"]
 

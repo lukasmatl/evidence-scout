@@ -5,6 +5,9 @@ import os
 import re
 import stat
 import subprocess
+from pathlib import Path
+
+from scout_core.storage import components, storage_path
 
 from ..skills.tool_prerequisites import run_tool
 from ..utils.diagnostics import diagnostic
@@ -102,8 +105,8 @@ class Inspection:
             )
         return data
 
-    def directory(self, path):
-        if pruned(path, self.exclusions):
+    def directory(self, path, *, internal=False):
+        if pruned(path, self.exclusions, internal=internal):
             return None
         parent = self.root
         for index, name in enumerate(path):
@@ -228,11 +231,17 @@ class Inspection:
                             sha256=digest(data),
                         )
 
-    def owner_intent(self, filename="intent.json", folder=".factory"):
+    def owner_intent(self, filename="intent.json", folder=None):
+        if folder is None:
+            folder = str(
+                storage_path("factory", workspace=self.root.path).relative_to(
+                    self.root.path
+                )
+            )
         path = f"{folder}/{filename}"
-        if pruned((folder, filename), self.exclusions):
+        if pruned((*Path(folder).parts, filename), self.exclusions, internal=True):
             return None
-        parent = self.directory((folder,))
+        parent = self.directory(Path(folder).parts, internal=True)
         if parent:
             data = self.read(parent, filename, path)
             if data is not None:
@@ -339,11 +348,15 @@ def reject_constant(value):
 
 def scout_status(stack, root):
     """Use only the public status probe, without initializing or scanning."""
-    state = root.entry(".code-scout")
-    if state is not None:
+    directory = root
+    for component in components("code-scout"):
+        state = directory.entry(component)
+        if state is None:
+            break
         if not stat.S_ISDIR(state.st_mode):
             return None, "Scout state contains an unsafe path."
-        directory = stack.directory(root, ".code-scout")
+        directory = stack.directory(directory, component)
+    else:
         for name in (
             "config.yaml",
             "code-scout.db",
@@ -402,16 +415,23 @@ def scout_status(stack, root):
 
 
 def assess(values):
+    from scout_core.config import ConfigError, resolve_config
+
     diagnostics = []
     repositories = []
     reason = None
     try:
+        settings = resolve_config(
+            "factory", {"exclude": []},
+            workspace=Path(values.get("workspace") or "."),
+            flags={"exclude": values["exclude"]} if "exclude" in values else {},
+        )
         with Boundaries() as stack:
             selected = roots(
                 stack,
                 values.get("workspace"),
                 values.get("repo"),
-                values.get("exclude", []),
+                settings.values["exclude"],
             )
             for index, selection in enumerate(selected, 1):
                 root = selection.root
@@ -440,6 +460,8 @@ def assess(values):
                         evidence, reason = scout_status(stack, root)
                         if evidence is not None:
                             repo["scout"] = evidence
+    except ConfigError as error:
+        diagnostics.append(diagnostic("invalid-config", str(error), 2))
     except ScopeError as error:
         diagnostics.append(error.diagnostic)
     except OSError:

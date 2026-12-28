@@ -216,7 +216,7 @@ def recommend(values):
             root = stack.open_workspace(workspace, depth_limit=True)
             inspection = Inspection(stack, root, [])
 
-            def assess(local, repo, installations, folder=".factory", common=None):
+            def assess(local, repo, installations, folder=None, common=None):
                 signals = normalize(
                     repo, local.inspect(), local.owner_intent("intent.json", folder)
                 )

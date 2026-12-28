@@ -54,7 +54,9 @@ def test_session_admits_dirty_sibling_and_nested_members_with_frozen_inputs(
 
     saved = json.loads(
         (
-            tmp_path / ".code-scout/verification/sessions" / f"{session.id}.json"
+            tmp_path
+            / ".evidence-scout/code-scout/verification/sessions"
+            / f"{session.id}.json"
         ).read_text()
     )
     checkpoint = saved["initial_checkpoint"]
@@ -183,7 +185,9 @@ def test_sequential_overlapping_attempts_retain_current_baselines_and_comparison
     assert second.label == first.label
     saved = json.loads(
         (
-            tmp_path / ".code-scout/verification/attempts" / f"{second.id}.json"
+            tmp_path
+            / ".evidence-scout/code-scout/verification/attempts"
+            / f"{second.id}.json"
         ).read_text()
     )
     assert saved["comparisons"]["task_window"]["label"] == "task-window"
@@ -224,7 +228,9 @@ def test_inaccessible_member_during_capture_leaves_no_session_manifest(
             policy_path=policy,
             profile_id="default",
         )
-    assert not list((tmp_path / ".code-scout/verification/sessions").glob("*.json"))
+    assert not list(
+        (tmp_path / ".evidence-scout/code-scout/verification/sessions").glob("*.json")
+    )
 
 
 def test_multi_repository_capture_retries_after_source_edit(
@@ -259,7 +265,9 @@ def test_multi_repository_capture_retries_after_source_edit(
     assert calls >= 4
     payload = json.loads(
         (
-            tmp_path / ".code-scout/verification/sessions" / f"{session.id}.json"
+            tmp_path
+            / ".evidence-scout/code-scout/verification/sessions"
+            / f"{session.id}.json"
         ).read_text()
     )
     digest = next(
@@ -270,7 +278,10 @@ def test_multi_repository_capture_retries_after_source_edit(
         if entry["path"] == "value.txt"
     )
     assert (
-        tmp_path / ".code-scout/verification/blobs" / digest[:2] / digest[2:]
+        tmp_path
+        / ".evidence-scout/code-scout/verification/blobs"
+        / digest[:2]
+        / digest[2:]
     ).read_bytes() == b"after"
 
 
@@ -402,7 +413,9 @@ def test_finish_retains_historical_receipt_for_overlapping_tasks(
     assert (
         json.loads(
             (
-                tmp_path / ".code-scout/verification/attempts" / f"{first.id}.json"
+                tmp_path
+                / ".evidence-scout/code-scout/verification/attempts"
+                / f"{first.id}.json"
             ).read_text()
         )["attempt"]["lifecycle"]
         == "completed"
@@ -460,7 +473,7 @@ def test_finish_rejects_missing_evidence(tmp_path: Path) -> None:
     )
     attempt = begin_attempt(workspace_root=tmp_path, session_id=session.id, label="A")
     run = verify(workspace_root=tmp_path, session_id=session.id, attempt_id=attempt.id)
-    run_root = tmp_path / ".code-scout/verification/runs" / run["run_id"]
+    run_root = tmp_path / ".evidence-scout/code-scout/verification/runs" / run["run_id"]
     (run_root / "candidate.json").unlink()
     with pytest.raises(RunEvidenceError, match="missing artifact"):
         finish_attempt(

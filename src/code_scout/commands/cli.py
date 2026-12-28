@@ -61,6 +61,7 @@ class ScoutInvocation:
     workspace: Path
     runtime: RuntimeOptions
     output_format: str
+    profile: str = ""
 
 
 class _ScoutArgumentParser(argparse.ArgumentParser):
@@ -84,6 +85,7 @@ def _scout_parser() -> argparse.ArgumentParser:
     parser.add_argument("--engine", default="fast")
     parser.add_argument("--workspace", default=".")
     parser.add_argument("--timeout-seconds", type=float, default=None)
+    parser.add_argument("--model-profile")
     parser.add_argument("--max-turns", type=_turn_budget)
     parser.add_argument("--format", choices=("text", "json"), default="text")
     return parser
@@ -110,7 +112,26 @@ def _parse_scout_invocation(args: Sequence[str]) -> ScoutInvocation:
             "Pass a directory with `--workspace`.",
         )
 
+    from scout_core.config import ConfigError, profile_target, resolve_config
+
+    try:
+        settings = resolve_config(
+            "code-scout",
+            {"profile": "", "engines": {"fast": {"max_turns": 8}}},
+            workspace=workspace,
+            global_loaded=True,
+            flags={"profile": options.model_profile}
+            if options.model_profile is not None
+            else None,
+        )
+        profile = settings.values["profile"]
+        if profile or settings.provenance["profile"] != "built-in":
+            profile_target(profile)
+    except ConfigError as error:
+        raise ScoutUsageError(str(error), "Check model preferences.") from error
+
     return ScoutInvocation(
+        profile=profile,
         query=query,
         workspace=workspace,
         engine=options.engine,
@@ -133,6 +154,19 @@ def _execute_scout_invocation(
         engine=invocation.engine,
         runtime=invocation.runtime,
     )
+    if invocation.profile and registry is None:
+        from code_scout.engines.codescout import CodeScoutEngine
+        from code_scout.runtime.config import load_global_config
+        from scout_core.config import profile_target
+
+        registry = create_engine_registry(
+            engines=[
+                CodeScoutEngine(
+                    profile_target(invocation.profile)[1],
+                    max_turns=load_global_config(require_secrets=False).fast.max_turns,
+                )
+            ]
+        )
     selected_registry = create_engine_registry() if registry is None else registry
     try:
         return selected_registry.execute(request)
@@ -605,7 +639,14 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
     from code_scout.workspace.repo_metadata import repository_metadata
     from code_scout.workspace.repo_walk import discover_repositories
 
-    parser = argparse.ArgumentParser(prog="code-scout repos history" if history else "code-scout repos show" if show else "code-scout repos list", allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        prog="code-scout repos history"
+        if history
+        else "code-scout repos show"
+        if show
+        else "code-scout repos list",
+        allow_abbrev=False,
+    )
     if show:
         parser.add_argument("selector")
     else:
@@ -618,7 +659,12 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
     if history:
         parser.add_argument("--path")
         parser.add_argument("--range", dest="revision", metavar="BASE..TIP")
-        parser.add_argument("--limit", type=int, default=20, help="First-parent commits scanned before filtering (1–100)")
+        parser.add_argument(
+            "--limit",
+            type=int,
+            default=20,
+            help="First-parent commits scanned before filtering (1–100)",
+        )
     parser.add_argument(
         "--max-checkouts",
         *([] if history else ["--limit"]),
@@ -641,9 +687,15 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
     if show:
         matches = [row for row in result.checkouts if row.selector == options.selector]
         if not matches:
-            matches = [row for row in result.checkouts if Path(row.path).name == options.selector]
+            matches = [
+                row
+                for row in result.checkouts
+                if Path(row.path).name == options.selector
+            ]
         if len(matches) != 1 or (truncated and matches[0].selector != options.selector):
-            parser.error("ambiguous or unknown selector, use the selector from repos list")
+            parser.error(
+                "ambiguous or unknown selector, use the selector from repos list"
+            )
         row = matches[0]
         root = options.workspace.resolve() / row.path
         if history:
@@ -657,17 +709,31 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
                 if not base or not tip or tip.startswith(".") or ".." in tip:
                     parser.error("Expected BASE..TIP")
             try:
-                report = read_git_log(root, base=base, tip=tip, paths=() if options.path is None else (options.path,), limit=options.limit)
+                report = read_git_log(
+                    root,
+                    base=base,
+                    tip=tip,
+                    paths=() if options.path is None else (options.path,),
+                    limit=options.limit,
+                )
             except ValueError as exc:
                 parser.error(str(exc))
             except (OSError, subprocess.CalledProcessError):
                 parser.error("Cannot read local Git history")
             report["selector"] = row.selector
-            report["next"] = "code-scout impact --workspace . --base BASE (from checkout, compares to HEAD)"
+            report["next"] = (
+                "code-scout impact --workspace . --base BASE (from checkout, compares to HEAD)"
+            )
             if options.format == "json":
                 print(json.dumps(report, sort_keys=True))
             else:
-                print("Live Git history (first parent)", "shallow", report["shallow"], "truncated", report["truncated"])
+                print(
+                    "Live Git history (first parent)",
+                    "shallow",
+                    report["shallow"],
+                    "truncated",
+                    report["truncated"],
+                )
                 for commit in report["commits"]:
                     print(commit["id"], commit["date"], ascii(commit["subject"]))
                     for change in commit["changes"]:
@@ -676,7 +742,12 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
                         print("  Paths truncated")
                 print(report["next"])
             return 0
-        info = {**asdict(row), "status": checkout_state(root), "root": str(root), **repository_metadata(root)}
+        info = {
+            **asdict(row),
+            "status": checkout_state(root),
+            "root": str(root),
+            **repository_metadata(root),
+        }
         if options.format == "json":
             print(json.dumps(info, sort_keys=True))
         else:
@@ -686,16 +757,34 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
     rows = []
     for checkout in result.checkouts:
         metadata = repository_metadata(options.workspace.resolve() / checkout.path)
-        rows.append({**asdict(checkout), "purpose": metadata["purpose"][:90], "source": "live", "conflict": metadata["conflict"], "citation": metadata["descriptions"][:1]})
+        rows.append(
+            {
+                **asdict(checkout),
+                "purpose": metadata["purpose"][:90],
+                "source": "live",
+                "conflict": metadata["conflict"],
+                "citation": metadata["descriptions"][:1],
+            }
+        )
         if options.status:
-            rows[-1]["status"] = checkout_state(options.workspace.resolve() / checkout.path)
+            rows[-1]["status"] = checkout_state(
+                options.workspace.resolve() / checkout.path
+            )
     if options.format == "json":
-        print(json.dumps({**asdict(result), "checkouts": rows, "truncated": truncated}, sort_keys=True))
+        print(
+            json.dumps(
+                {**asdict(result), "checkouts": rows, "truncated": truncated},
+                sort_keys=True,
+            )
+        )
     else:
         print(f"Checkouts: {len(result.checkouts)}  Truncated: {truncated}")
         print("Selector  Path  Purpose (live)")
         for row in rows:
-            print(f"{row['selector']}  {row['path']}  {row['purpose']}" + (" [conflict]" if row["conflict"] else ""))
+            print(
+                f"{row['selector']}  {row['path']}  {row['purpose']}"
+                + (" [conflict]" if row["conflict"] else "")
+            )
             if options.status:
                 print(json.dumps(row["status"], sort_keys=True))
         for reason in result.reasons:
@@ -703,11 +792,8 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
     return 0
 
 
-def invariant_main() -> int:
-    return _invariant_cli(sys.argv[1:], "invariant-scout")
-
-
-def _invariant_cli(args: Sequence[str], prog: str) -> int:
+def _invariant_cli(args: Sequence[str]) -> int:
+    prog = "code-scout invariant"
     if not args or args[0] not in ("discover", "check", "diff"):
         help_requested = not args or list(args) in (["-h"], ["--help"])
         if not help_requested:
@@ -724,9 +810,7 @@ def _invariant_cli(args: Sequence[str], prog: str) -> int:
 
     command = args[0]
     discover = command == "discover"
-    parser = argparse.ArgumentParser(
-        prog=f"{prog} {command}", allow_abbrev=False
-    )
+    parser = argparse.ArgumentParser(prog=f"{prog} {command}", allow_abbrev=False)
     if command == "diff":
         parser.add_argument("--from", dest="baseline", required=True)
         parser.add_argument("--to", dest="snapshot", required=True)
@@ -739,9 +823,7 @@ def _invariant_cli(args: Sequence[str], prog: str) -> int:
     parser.add_argument("--workspace", default=".")
     parser.add_argument("--format", dest="output_format", default="text")
     try:
-        return (_discover if discover else _check)(
-            **vars(parser.parse_args(args[1:]))
-        )
+        return (_discover if discover else _check)(**vars(parser.parse_args(args[1:])))
     except SystemExit as exc:
         return int(exc.code or 0)
 
@@ -764,7 +846,7 @@ class RootFallbackApp:
             return 0 if args[1:] in (["--help"], ["-h"]) else 2
 
         if args[:1] == ["invariant"]:
-            return _invariant_cli(args[1:], "code-scout invariant")
+            return _invariant_cli(args[1:])
 
         if args in (["--help"], ["-h"]):
             print(_commands.root_help_text())
@@ -887,6 +969,7 @@ if typer is not None:
                 "Overrides the configured model target timeout when set."
             ),
         ),
+        model_profile: str | None = typer.Option(None, "--model-profile"),
         max_turns: int | None = typer.Option(
             None,
             "--max-turns",
@@ -920,6 +1003,8 @@ if typer is not None:
         ]
         if timeout_seconds is not None:
             scout_args.extend(("--timeout-seconds", str(timeout_seconds)))
+        if model_profile is not None:
+            scout_args.extend(("--model-profile", model_profile))
         if max_turns is not None:
             scout_args.extend(("--max-turns", str(max_turns)))
         scout_args.extend(("--format", output_format))
@@ -1520,15 +1605,36 @@ if typer is not None:
     repos_app = typer.Typer(help="Discover local Git checkouts.")
     app.add_typer(repos_app, name="repos")
 
-    @repos_app.command("history", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    @repos_app.command(
+        "history",
+        context_settings={
+            "allow_extra_args": True,
+            "ignore_unknown_options": True,
+            "help_option_names": [],
+        },
+    )
     def repos_history(ctx: typer.Context) -> None:
         raise typer.Exit(_repos(ctx.args, show=True, history=True))
 
-    @repos_app.command("show", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    @repos_app.command(
+        "show",
+        context_settings={
+            "allow_extra_args": True,
+            "ignore_unknown_options": True,
+            "help_option_names": [],
+        },
+    )
     def repos_show(ctx: typer.Context) -> None:
         raise typer.Exit(_repos(ctx.args, show=True))
 
-    @repos_app.command("list", context_settings={"allow_extra_args": True, "ignore_unknown_options": True, "help_option_names": []})
+    @repos_app.command(
+        "list",
+        context_settings={
+            "allow_extra_args": True,
+            "ignore_unknown_options": True,
+            "help_option_names": [],
+        },
+    )
     def repos_list(ctx: typer.Context) -> None:
         raise typer.Exit(_repos(ctx.args))
 

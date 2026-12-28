@@ -263,7 +263,10 @@ print(json.dumps({{"observations": [
     refuse(failed, "not a verified task run")
     artifact = failed["gates"][-1]["behavior_report"]
     retained = (
-        center / ".code-scout/verification/runs" / failed["run_id"] / artifact["name"]
+        center
+        / ".evidence-scout/code-scout/verification/runs"
+        / failed["run_id"]
+        / artifact["name"]
     )
     assert sha(retained.read_bytes()) == artifact["sha256"]
 

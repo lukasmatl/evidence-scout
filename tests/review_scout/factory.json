@@ -1,5 +1,5 @@
 {
-  "help": "Usage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n",
+  "help": "Usage: factory <command> [options]\n\nCommands\n  architecture generateGenerate a validated architecture model and source map\n  architecture diagnoseReport source-linked architecture findings\n  architecture renderRender a standalone HTML or SVG architecture diagram\n  architecture checkCheck scoped dependencies against named forbidden rules using dependency-cruiser\n  architecture dependenciesExport scoped dependency graph source using dependency-cruiser\n  architecture diffCompare two saved architecture models\n  archify require  Check the executable prerequisite for a requested Archify operation\n  dependency-cruiser requireCheck the installed dependency-cruiser version\n  scout require    Check the executable prerequisite for a required Scout operation\n  assess           Inspect repository capabilities and gaps\n  design plan      Preview Command Center options and file changes\n  init plan        Preview files for a new Command Center\n  init apply       Publish an approved Command Center\n  init recover     Resume interrupted publication\n  equip explain    Explain a recommendation\n  equip status     Inspect saved skill drift\n  equip reassess   Review skill changes\n  equip resolve    Resolve dependencies and compatibility\n  equip select     Select skills\n  equip recommend  Recommend skills\n  equip inspect    Inspect project and global skills\n  equip catalog    List bundled skills and metadata\n  equip install    Copy a skill pack or all packs to project or user agent skills\n  equip plan       Preview agents, skills and prerequisites\n  equip apply      Install approved skills\n  equip recover    Recover an interrupted installation\n  equip reverse    Reverse an approved installation\n  preflight        Validate synthetic entry, task readiness, provider qualifications or protected checks\n  freeze           Freeze an approved local fixture candidate\n  verify           Verify an approved frozen fixture candidate\n  batch reserve    Reserve capacity for an approved local fixture attempt\n  batch assign     Persist the next eligible assignment for an approved fixture worker\n  batch reconcile  Reconcile a persisted local fixture attempt\n  batch control    Pause, cancel or recover a local fixture batch\n  batch integrate  Recheck reviewed local fixture returns as one candidate\n  batch compare    Evaluate matched local fixture batch reports\n  batch report     Summarize local fixture batch outcomes by project\n  batch status     Inspect local fixture queue, attempts and budgets\n  batch dispatch   Run the next eligible assignment in an isolated local fixture worker\n  release capacity Evaluate serial evidence for a local fixture trial\n  release evidence Summarize local Phase 2 fixture evidence and release holds\n  status           Inspect ownership, drift and incomplete operations\n  doctor           Validate a Command Center offline\n  update           Update a Command Center\n  remove           Remove a managed component\n  rollback         Restore a previous revision\n\nOptions\n  --json           Print a structured result\n\n\nEach tool owns its directory. Keep private state outside version control.\n\n```text\n<workspace>/.evidence-scout/\n    code-scout/\n    factory/\n~/.evidence-scout/\n    code-scout/\n    scout-runner/<SHA-256 of resolved workspace path>/\n```\n\nExplicit store paths override defaults. Read-only consumers should leave missing\ndirectories absent. Stop writers and preview migration with\n`python -m scout_core.migration --workspace .`, then repeat with `--apply`.\nKeep the reported originals for rollback.\n\nWorkspace indexes can contain source text. Exclude /.evidence-scout/ from Git.\nKeep home state private even when sharing a checkout. CODE_SCOUT_HOME and\nexplicit Runner roots can relocate sensitive data. Read-only lookup should\nreport missing evidence without initializing a store.\n\nFor workspace rollback stop all writers and set originals to the reported\nOriginals directory. Run only the lines for migrated tools from the repository\nroot with vacant .saved destinations and the legacy directories present.\n\n```sh\nmv .evidence-scout/code-scout .code-scout.saved &&\n  mv -n \"${originals:?}/code-scout/\"* .code-scout/\nmv .evidence-scout/factory .factory.saved &&\n  mv -n \"${originals:?}/factory/\"* .factory/\n```\n\nFor a migrated Runner partition set id to the hash shown above and restore\nthe private backup before launching the previous version.\n\n```sh\nmv ~/.evidence-scout/scout-runner/\"${id:?}\" \\\n  ~/.evidence-scout/scout-runner/\"${id:?}\".saved &&\n  mv ~/.local/state/scout-runner/\"${id:?}\".backup ~/.local/state/scout-runner/\"${id:?}\"\n```\n\n  -h, --help       Show help for a command\n\nExample: factory equip plan --help\n",
   "response": {
     "catalog": [
       {
@@ -162,7 +162,22 @@
         "pack": "code_scout"
       },
       {
+        "id": "code-scout-git-history",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
         "id": "code-scout-impact-review",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-invariant-discovery",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-invariant-verification",
         "metadata": null,
         "pack": "code_scout"
       },
@@ -173,6 +188,11 @@
       },
       {
         "id": "code-scout-recommend-collection",
+        "metadata": null,
+        "pack": "code_scout"
+      },
+      {
+        "id": "code-scout-repo-discovery",
         "metadata": null,
         "pack": "code_scout"
       },
@@ -901,6 +921,190 @@
         "pack": "engineering"
       },
       {
+        "id": "ralph-tui-create-beads",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "project"
+            ]
+          },
+          "capabilities": [
+            "planning"
+          ],
+          "description": "\"Convert PRDs to beads for ralph-tui execution. Creates an epic with child beads for each user story. Use when you have a PRD and want to use ralph-tui with beads as the task source. Triggers on: create beads, convert prd to beads, beads for ralph, ralph beads.\"",
+          "id": "ralph-tui-create-beads",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "ralph",
+          "prerequisites": {
+            "optional": [
+              "bd"
+            ],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "ralph-tui-create-beads",
+          "version": "1.0.0",
+          "workflows": [
+            "planning"
+          ]
+        },
+        "pack": "ralph"
+      },
+      {
+        "id": "ralph-tui-create-beads-rust",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "project"
+            ]
+          },
+          "capabilities": [
+            "planning"
+          ],
+          "description": "\"Convert PRDs to beads for ralph-tui execution using beads-rust (br CLI). Creates an epic with child beads for each user story. Use when you have a PRD and want to use ralph-tui with beads-rust as the task source. Triggers on: create beads, convert prd to beads, beads for ralph, ralph beads, br beads.\"",
+          "id": "ralph-tui-create-beads-rust",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "ralph",
+          "prerequisites": {
+            "optional": [
+              "br"
+            ],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "ralph-tui-create-beads-rust",
+          "version": "1.0.0",
+          "workflows": [
+            "planning"
+          ]
+        },
+        "pack": "ralph"
+      },
+      {
+        "id": "ralph-tui-create-json",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "project"
+            ]
+          },
+          "capabilities": [
+            "planning"
+          ],
+          "description": "\"Convert PRDs to prd.json format for ralph-tui execution. Creates JSON task files with user stories, acceptance criteria, and dependencies. Triggers on: create prd.json, convert to json, ralph json, create json tasks.\"",
+          "id": "ralph-tui-create-json",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "ralph",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": false,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "ralph-tui-create-json",
+          "version": "1.0.0",
+          "workflows": [
+            "planning"
+          ]
+        },
+        "pack": "ralph"
+      },
+      {
+        "id": "ralph-tui-prd",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "project"
+            ]
+          },
+          "capabilities": [
+            "planning"
+          ],
+          "description": "\"Generate a Product Requirements Document (PRD) for ralph-tui task orchestration. Creates PRDs with user stories that can be converted to beads issues or prd.json for automated execution. Triggers on: create a prd, write prd for, plan this feature, requirements for, spec out.\"",
+          "id": "ralph-tui-prd",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [],
+          "maintenance": "medium",
+          "pack": "ralph",
+          "prerequisites": {
+            "optional": [],
+            "required": []
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": false,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "ralph-tui-prd",
+          "version": "1.0.0",
+          "workflows": [
+            "planning"
+          ]
+        },
+        "pack": "ralph"
+      },
+      {
         "id": "repository-audit",
         "metadata": null,
         "pack": "verification"
@@ -909,6 +1113,59 @@
         "id": "roadmap",
         "metadata": null,
         "pack": "product"
+      },
+      {
+        "id": "runner-story",
+        "metadata": {
+          "agents": [
+            "codex",
+            "claude-code"
+          ],
+          "applicability": {
+            "any": [
+              "test-script-declared",
+              "ci-definition"
+            ]
+          },
+          "capabilities": [
+            "delivery.implementation"
+          ],
+          "description": "Implement one authorized story within an existing Scout runner attempt.",
+          "id": "runner-story",
+          "installation": {
+            "scopes": [
+              "project",
+              "global"
+            ]
+          },
+          "lifecycle": [
+            "implementation",
+            "maintenance"
+          ],
+          "maintenance": "medium",
+          "pack": "engineering",
+          "prerequisites": {
+            "optional": [
+              "tool.code-scout"
+            ],
+            "required": [
+              "delivery.authorized-assignment"
+            ]
+          },
+          "relationships": {},
+          "risk": {
+            "executesCommands": true,
+            "network": false,
+            "writesFiles": true
+          },
+          "schemaVersion": 1,
+          "title": "Scout runner assignment",
+          "version": "1.0.0",
+          "workflows": [
+            "delivery"
+          ]
+        },
+        "pack": "engineering"
       },
       {
         "id": "runtime-qa",

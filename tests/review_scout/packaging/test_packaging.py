@@ -11,8 +11,8 @@ def test_wheel():
     assert config["project"]["scripts"] == {
         "factory": "ai_factory.commands.cli:main",
         "code-scout": "code_scout.commands.cli:app",
-        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
+        "scout-runner": "scout_runner.commands.cli:main",
     }
     wheel = config["tool"]["hatch"]["build"]["targets"]["wheel"]
     assert wheel["sources"] == ["src"]
@@ -21,6 +21,7 @@ def test_wheel():
         "src/ai_factory",
         "src/review_scout",
         "src/scout_core",
+        "src/scout_runner",
     }
 
 

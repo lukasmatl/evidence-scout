@@ -6,6 +6,7 @@ from pathlib import Path
 
 from code_scout.core.errors import CodeScoutError
 from code_scout.verification.service import inspect_run
+from scout_core.storage import storage_path
 
 
 def inspect_receipt(workspace: Path, run_id: str) -> dict:
@@ -14,7 +15,10 @@ def inspect_receipt(workspace: Path, run_id: str) -> dict:
             workspace_root=workspace, run_id=run_id, include_behavior_reports=True
         )
         data = (
-            workspace / ".code-scout/verification/runs" / run_id / "candidate.json"
+            storage_path("code-scout", workspace=workspace, create=False)
+            / "verification/runs"
+            / run_id
+            / "candidate.json"
         ).read_bytes()
         if run["run_id"] != run_id or not any(
             item["name"] == "candidate.json"

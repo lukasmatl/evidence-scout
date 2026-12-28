@@ -21,8 +21,8 @@ from ..runtime.test_baseline import stage_case
 def test_path(repo, source, expected):
     root, git, _ = repo
     _, template, before, after, diagnostic = stage_case(repo, "T3")
-    (root / ".code-scout").mkdir()
-    (root / ".code-scout/config.yaml").write_text(
+    (root / ".evidence-scout/code-scout").mkdir(parents=True)
+    (root / ".evidence-scout/code-scout/config.yaml").write_text(
         "workspace:\n  id: workspace\n  name: Test\n"
         "repositories:\n  - id: workspace\n    path: .\n"
     )

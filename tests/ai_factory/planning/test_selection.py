@@ -124,8 +124,9 @@ def test_save(tmp_path, monkeypatch, capsys):
     assert main(args + ["--include", "factory-review", "--exclude", "bakeoff"]) == 0
     report = json.loads(capsys.readouterr().out)
     for key in ("selection", "lock"):
-        path = tmp_path / ".factory" / f"skills.{key}.json"
+        path = tmp_path / ".evidence-scout/factory" / f"skills.{key}.json"
         assert json.loads(path.read_bytes()) == report[key]
+    monkeypatch.chdir(tmp_path.parent)
     assert main(args) == 0
     again = json.loads(capsys.readouterr().out)
     assert again["writeSet"] == []
@@ -134,7 +135,7 @@ def test_save(tmp_path, monkeypatch, capsys):
     scope = args[2:-1]
     assert main(["equip", "status", *scope]) == 0
     assert not json.loads(capsys.readouterr().out)["changed"]
-    saved = tmp_path / ".factory" / "skills.selection.json"
+    saved = tmp_path / ".evidence-scout/factory" / "skills.selection.json"
     choices = report["selection"].copy()
     choices["include"] = []
     saved.write_text(json.dumps(choices))
@@ -174,3 +175,43 @@ def test_terminal_selection(tmp_path, monkeypatch, capsys, answer):
     elif answer == "y":
         assert "factory-review" in output
     assert bool(result) == (answer == "n")
+
+
+def test_save_rejects_linked_parent(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (workspace / ".evidence-scout").symlink_to(outside)
+    monkeypatch.chdir(tmp_path)
+    assert main(["equip", "resolve", "--workspace", str(workspace), "--json", "--save"])
+    assert not list(outside.iterdir())
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_architecture_roundtrip(tmp_path, monkeypatch, custom):
+    workspace = tmp_path / "repo"
+    workspace.mkdir()
+    (workspace / "example.py").write_text("pass")
+    args = ["architecture", "generate", "--workspace", str(workspace)]
+    assert main(args + (["--out", "models"] if custom else [])) == 0
+    monkeypatch.chdir(tmp_path)
+    render = [
+        "architecture",
+        "render",
+        "--workspace",
+        str(workspace),
+        "--format",
+        "svg",
+    ]
+    if custom:
+        render.extend(["--input", "models/architecture.json", "--out", "view.svg"])
+    assert main(render) == 0
+    output = (
+        "view.svg"
+        if custom
+        else ".evidence-scout/factory/architecture/architecture.svg"
+    )
+    assert "example.py" in (workspace / output).read_text()
+    assert main(render) != 0

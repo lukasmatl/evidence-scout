@@ -19,8 +19,8 @@ from ..runtime.test_baseline import repo as repo
 def test_join(repo, case, tmp_path):
     root, git, _ = repo
     _, template, before, after, diagnostic = stage_case(repo, case)
-    (root / ".code-scout").mkdir()
-    (root / ".code-scout/config.yaml").write_text(
+    (root / ".evidence-scout/code-scout").mkdir(parents=True)
+    (root / ".evidence-scout/code-scout/config.yaml").write_text(
         "workspace:\n  id: workspace\n  name: Test\n"
         "repositories:\n  - id: workspace\n    path: .\n"
     )

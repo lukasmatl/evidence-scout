@@ -384,3 +384,38 @@ def _invoke(app: RootFallbackApp, args: list[str]) -> tuple[int, str, str]:
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
         exit_code = app(args)
     return exit_code, stdout.getvalue(), stderr.getvalue()
+
+
+@pytest.mark.parametrize("location", ["default", "override", "legacy"])
+def test_shared_model_home(tmp_path, monkeypatch, caplog, location):
+    from review_scout.consent import select
+
+    home = tmp_path / "home"
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    monkeypatch.chdir(workspace)
+    monkeypatch.setenv("HOME", str(home))
+    env = {"FAST_KEY": "private-token"}
+    root = home / ".evidence-scout/code-scout"
+    if location == "override":
+        root = tmp_path / "custom"
+        env["CODE_SCOUT_HOME"] = str(root)
+    if location == "legacy":
+        root = home / ".code-scout"
+    else:
+        assert global_config_path(env) == root / "config.toml"
+        with pytest.raises(ConfigError):
+            load_global_config(environment=env)
+        with pytest.raises(ConfigError):
+            select(profiles=["fast"], environment=env, allow_remote=1)
+        assert not home.exists() and not root.exists()
+
+    path = _write_config(root, _complete_config(fast_model=location))
+    config = load_global_config(environment=env)
+    selected = select(profiles=["fast"], environment=env, allow_remote=1)
+    assert selected.target.model == location
+    assert selected.api_key == env["FAST_KEY"]
+    diagnostics = render_global_config(config, environment=env)
+    assert location in diagnostics
+    assert env["FAST_KEY"] not in diagnostics + caplog.text + path.read_text()
+    assert not list(workspace.iterdir())

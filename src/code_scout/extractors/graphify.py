@@ -26,7 +26,7 @@ from code_scout.workspace.config import ExtractorEntryConfig, ExtractorWatchConf
 GRAPHIFY_SETUP_MESSAGE = "Graphify source is unavailable."
 GRAPHIFY_SETUP_HINT = (
     "Configure `extractors.graphify.command` or `extractors.graphify.json_path` "
-    "in `.code-scout/config.yaml`, then rerun "
+    "in `.evidence-scout/code-scout/config.yaml`, then rerun "
     "`code-scout scan --extractor graphify`."
 )
 
@@ -99,7 +99,8 @@ class GraphifyProcessAdapter:
                 GRAPHIFY_SETUP_MESSAGE,
                 hint=(
                     f"Command `{command[0]}` was not found. "
-                    "Update `extractors.graphify.command` in `.code-scout/config.yaml`."
+                    "Update `extractors.graphify.command` in "
+                    "`.evidence-scout/code-scout/config.yaml`."
                 ),
             ) from error
         except subprocess.CalledProcessError as error:
@@ -128,7 +129,7 @@ class GraphifyProcessAdapter:
                 hint=(
                     f"Graphify JSON file not found at `{json_path}`. "
                     "Update `extractors.graphify.json_path` in "
-                    "`.code-scout/config.yaml`."
+                    "`.evidence-scout/code-scout/config.yaml`."
                 ),
             ) from error
 

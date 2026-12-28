@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from scout_core.storage_help import STORAGE_HELP
+
 POSITIONING_TEXT = (
     "code-scout keeps local-first architecture memory close to your workspace."
 )
@@ -234,9 +236,12 @@ COMMANDS = (
 )
 
 
+
+
 def root_help_text() -> str:
     return "\n".join(
         [
+            STORAGE_HELP,
             POSITIONING_TEXT,
             "",
             "Usage: code-scout -q QUERY [--engine NAME] [--workspace PATH] "

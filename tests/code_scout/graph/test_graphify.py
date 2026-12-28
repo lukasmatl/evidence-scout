@@ -21,8 +21,8 @@ FIXTURES = Path(__file__).parents[1] / "fixtures" / "graphify"
 
 
 def test_graphify_loads_configured_json_file(tmp_path) -> None:
-    graph_file = tmp_path / ".code-scout" / "graphify.json"
-    graph_file.parent.mkdir()
+    graph_file = tmp_path / ".evidence-scout/code-scout" / "graphify.json"
+    graph_file.parent.mkdir(parents=True)
     graph_file.write_text(
         """
 {
@@ -83,7 +83,7 @@ def test_graphify_loads_configured_json_file(tmp_path) -> None:
 
     extraction = extract_graphify(
         workspace,
-        ExtractorEntryConfig(json_path=".code-scout/graphify.json"),
+        ExtractorEntryConfig(json_path=".evidence-scout/code-scout/graphify.json"),
     )
 
     assert extraction.symbols[0].name == "App"
@@ -237,7 +237,9 @@ def test_missing_graphify_file_returns_actionable_setup_error(tmp_path) -> None:
     with pytest.raises(ExtractionError) as error:
         extract_graphify(
             _workspace(tmp_path),
-            ExtractorEntryConfig(json_path=".code-scout/missing-graphify.json"),
+            ExtractorEntryConfig(
+                json_path=".evidence-scout/code-scout/missing-graphify.json"
+            ),
         )
 
     assert "Graphify source is unavailable" in error.value.message

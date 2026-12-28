@@ -108,8 +108,10 @@ def test_native(tmp_path, monkeypatch, mutation):
         session=dict(session_id="session", policy_digest=sha256(policy)),
         request=dict(policy="policy.toml", profile="dev"),
     )
-    (tmp_path / ".code-scout").mkdir()
-    (tmp_path / ".code-scout/colibri-session.json").write_bytes(encode(state))
+    (tmp_path / ".evidence-scout/code-scout").mkdir(parents=True)
+    (tmp_path / ".evidence-scout/code-scout/colibri-session.json").write_bytes(
+        encode(state)
+    )
     capture = tmp_path / "capture.json"
     capture.write_bytes(
         encode(
@@ -233,7 +235,9 @@ def test_mapped_scenario_native_controls(tmp_path, monkeypatch):
         session=session,
         request=dict(policy="behavior-verification.toml", profile="demo"),
     )
-    (workspace / ".code-scout/colibri-session.json").write_bytes(encode(state))
+    (workspace / ".evidence-scout/code-scout/colibri-session.json").write_bytes(
+        encode(state)
+    )
     mapping = dict(
         success_rule='{"kind":"behavior-scenario","scenario_id":"price"}',
         review_requirement="Review observed scenario",

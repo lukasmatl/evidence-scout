@@ -118,7 +118,7 @@ def test_retention_limit_is_configured_and_oversized_sources_are_unavailable(
     tmp_path,
 ) -> None:
     create_workspace_config(tmp_path)
-    config_path = tmp_path / ".code-scout" / "config.yaml"
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
     config_path.write_text(config_path.read_text().replace("1048576", "4"))
     assert load_workspace_config(tmp_path).source_retention.max_bytes == 4
 

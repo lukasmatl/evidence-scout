@@ -6,16 +6,12 @@ description: Trace cross-file behavior or assess a proposed change before a diff
 # Code Scout CLI
 
 Use the `static` engine like semantic `rg`: it returns ranked, scan-backed places
-to inspect. It is deterministic and model-free, but it does not explain code or
-prove behavior, completeness, caller sets, or change impact.
-When this skill is invoked, execute at least one focused `--engine static`
-query. Do not complete a Code Scout request with `rg` alone. If Code Scout is
-unavailable or its index cannot be prepared, state the exact limitation and
-continue with direct inspection without implying that Code Scout ran.
+to inspect. It is deterministic and model-free, but it does not explain code or prove behavior, completeness, caller sets, or change impact.
+When this skill is invoked, execute at least one focused `--engine static` query. Do not complete a Code Scout request with `rg` alone. If Code Scout is
+unavailable or its index cannot be prepared, state the exact limitation and continue with direct inspection without implying that Code Scout ran.
 Before this static-first contract applies, route frozen-profile gates,
 task/session lifecycle requests, and receipt inspection to [change verification](../code-scout-change-verification/SKILL.md).
-It is an alternative top-level route with no scan or model prerequisite, not a
-nested skill call. Its `verify` executes deterministic gates; this skill's
+It is an alternative top-level route with no scan or model prerequisite, not a nested skill call. Its `verify` executes deterministic gates; this skill's
 `verify` assesses an unresolved model-backed claim.
 Route recent commits and checkout status to [Git history](../code-scout-git-history/SKILL.md).
 Route candidate invariant discovery to [Invariant discovery](../code-scout-invariant-discovery/SKILL.md).
@@ -23,11 +19,9 @@ Route approved invariant checks and snapshot diffs to [Invariant verification](.
 Route checkout selection and repository purpose to [repository discovery](../code-scout-repo-discovery/SKILL.md).
 
 Route index freshness and setup to [workspace readiness](../code-scout-workspace-readiness/SKILL.md),
-staged or branch impact to [impact review](../code-scout-impact-review/SKILL.md),
-and repeated broad exact-text search with optional tgrep to
+staged or branch impact to [impact review](../code-scout-impact-review/SKILL.md), and repeated broad exact-text search with optional tgrep to
 [code-scout-text-search](../code-scout-text-search/SKILL.md). These are
-alternative entrypoints, not nested requirements. Keep a simple exact lookup as
-a direct, bounded `rg` search.
+alternative entrypoints, not nested requirements. Keep a simple exact lookup as a direct, bounded `rg` search.
 ## Combine semantic and exact search
 
 - Run static search for the task's intent, domain concept, or behavior.
@@ -37,8 +31,7 @@ a direct, bounded `rg` search.
 - Follow higher-priority search instructions; inspect source after either tool.
 Static and text matches are leads, not conclusions. With a ready tgrep index:
 ```sh
-tgrep status .
-code-scout -q "payment authorization entry point" --engine static
+tgrep status . code-scout -q "payment authorization entry point" --engine static
 tgrep -F --json -g "*.py" -m 20 -- "authorize_payment" src tests
 tgrep -l -F -- "Authorization: Bearer" src tests
 ```
@@ -48,7 +41,7 @@ for literals, `-l` for broad output, and `--no-index` for current-file reads.
 
 Use the installed `code-scout` command, or `uv run code-scout` from a source
 checkout. Confirm uncertain syntax with `code-scout --help`.
-The CLI creates its own workspace state; a missing `.code-scout` directory or
+The CLI creates its own workspace state; a missing `.evidence-scout/code-scout` directory or
 database is a setup step, not an unavailable tool. For an authorized investigation,
 prepare missing state and refresh stale evidence within the user's constraints:
 
@@ -57,8 +50,8 @@ code-scout init --workspace /path/to/repository
 code-scout scan --workspace /path/to/repository
 ```
 
-`init` creates `.code-scout/config.yaml`; run it only when configuration is
-missing. `scan` creates or refreshes `.code-scout/code-scout.db`. Preserve config;
+`init` creates `.evidence-scout/code-scout/config.yaml`; run it only when configuration is
+missing. `scan` creates or refreshes `.evidence-scout/code-scout/code-scout.db`. Preserve config;
 avoid `init --force`. Run the pending query after scanning succeeds. Do not
 hand-create SQLite tables or stop merely because the database is absent. Respect
 read-only requests and configured external extractors; report actual setup
@@ -109,7 +102,9 @@ send prompts or repository evidence to configured endpoints. `--max-turns`
 applies to model-backed work, not static retrieval.
 
 Preserve relevant warnings and resolved engine/provider metadata when reporting
-model-backed results. Treat `.code-scout` as project-sensitive and do not expose
+model-backed results. Treat `.evidence-scout/code-scout` as project-sensitive and do not expose
 raw trajectory contents.
 Report cited file ranges for each confirmed edge and name any unresolved links.
 Read [REFERENCE.md](REFERENCE.md) when syntax, configuration, or engine choice is unclear.
+
+See Shared storage in `REFERENCE.md` for privacy, overrides, migration and rollback.

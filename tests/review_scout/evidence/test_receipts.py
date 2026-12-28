@@ -15,8 +15,8 @@ def test_store(repo, tmp_path):
     case = "T2"
     root, git, _ = repo
     stage_case(repo, case)
-    (root / ".code-scout").mkdir()
-    (root / ".code-scout/config.yaml").write_text(
+    (root / ".evidence-scout/code-scout").mkdir(parents=True)
+    (root / ".evidence-scout/code-scout/config.yaml").write_text(
         "workspace:\n  id: workspace\n  name: Test\n"
         "repositories:\n  - id: workspace\n    path: .\n"
     )
@@ -35,9 +35,23 @@ def test_store(repo, tmp_path):
     assert "argv" not in json.dumps(receipt)
     (root / "pricing.ts").write_text("changed")
     assert inspect_receipt(tmp_path, run["run_id"])["applicability"] == "historical"
-    (
-        tmp_path / ".code-scout/verification/runs" / run["run_id"] / "candidate.json"
-    ).unlink()
+    candidate = (
+        tmp_path
+        / ".evidence-scout/code-scout/verification/runs"
+        / run["run_id"]
+        / "candidate.json"
+    )
+    original = candidate.read_bytes()
+    candidate.write_bytes(original + b" ")
+    assert inspect_receipt(tmp_path, run["run_id"])["status"] == "incomplete"
+    candidate.unlink()
+    legacy = tmp_path / ".code-scout/verification/runs" / run["run_id"]
+    legacy.mkdir(parents=True)
+    source = legacy / "candidate.json"
+    source.write_bytes(original)
+    candidate.symlink_to(source)
+    assert inspect_receipt(tmp_path, run["run_id"])["status"] == "incomplete"
+    candidate.unlink()
     assert inspect_receipt(tmp_path, run["run_id"])["gates"] == []
 
 

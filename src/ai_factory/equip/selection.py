@@ -5,6 +5,8 @@ import re
 import sys
 from pathlib import Path
 
+from scout_core.storage import storage_path
+
 from ..planning.assessment import Inspection
 from ..utils.diagnostics import diagnostic
 from ..utils.scope import Boundaries, ScopeError
@@ -105,9 +107,12 @@ def read_selection(values, skills, installed):
             root = stack.open_workspace(workspace, depth_limit=True)
             inspection = Inspection(stack, root, [])
             saved = inspection.owner_intent("skills.selection.json")
-            parent = inspection.directory((".factory",))
+            folder = storage_path("factory", workspace=root.path)
+            parent = inspection.directory(
+                folder.relative_to(root.path).parts, internal=True
+            )
             if saved is None:
-                if root.entry(".factory") is not None and (
+                if folder.exists() and (
                     not parent or parent.entry("skills.selection.json") is not None
                 ):
                     raise ValueError("Cannot read saved selection")

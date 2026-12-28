@@ -53,7 +53,7 @@ Staged/base impact remains the impact-review route. An invoked
 
 ## What static search does
 
-The static engine queries `.code-scout/code-scout.db` without an LLM. It ranks a
+The static engine queries `.evidence-scout/code-scout/code-scout.db` without an LLM. It ranks a
 hybrid of semantic embedding matches and weighted lexical matches from scanned
 files, symbols, services, contracts, concepts, decisions, and graph context.
 Results are limited ranked candidates, not an exhaustive grep or a generated
@@ -150,14 +150,54 @@ when fallback occurs; never assume a failed engine silently escalated.
 
 ## Configuration and privacy
 
-- `~/.code-scout/config.toml`: global model routing, endpoints, budgets, and
+- `~/.evidence-scout/code-scout/config.toml`: global model routing, endpoints, budgets, and
   environment-variable references for credentials.
-- `.code-scout/config.yaml`: workspace repositories, extractors, navigation,
+- `.evidence-scout/code-scout/config.yaml`: workspace repositories, extractors, navigation,
   enrichment, and output settings.
-- `.code-scout/code-scout.db`: local scan-backed architecture index.
-- `.code-scout/trajectories/`: provider activity that can contain sensitive
+- `.evidence-scout/code-scout/code-scout.db`: local scan-backed architecture index.
+- `.evidence-scout/code-scout/trajectories/`: provider activity that can contain sensitive
   project-derived material.
 
 Code Scout does not start model servers or download weights. Model-backed
 endpoints may receive prompts or evidence. Do not expose credentials or raw
 trajectory content.
+
+## Shared storage
+
+Each tool owns its directory. Keep private state outside version control.
+
+```text
+<workspace>/.evidence-scout/
+    code-scout/
+    factory/
+~/.evidence-scout/
+    code-scout/
+    scout-runner/<SHA-256 of resolved workspace path>/
+```
+
+Explicit store paths override defaults. Read-only consumers should leave missing
+directories absent. Stop writers and preview migration with
+`python -m scout_core.migration --workspace .`, then repeat with `--apply`.
+Keep the reported originals for rollback.
+
+Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
+Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
+explicit Runner roots can relocate sensitive data. Read-only lookup should
+report missing evidence without initializing a store.
+
+For workspace rollback stop all writers and set originals to the reported
+Originals directory. Run only the lines for migrated tools from the repository
+root with vacant .saved destinations and the legacy directories present.
+
+```sh
+mv .evidence-scout/code-scout .code-scout.saved && mv -n "${originals:?}/code-scout/"* .code-scout/
+mv .evidence-scout/factory .factory.saved && mv -n "${originals:?}/factory/"* .factory/
+```
+
+For a migrated Runner partition set id to the hash shown above and restore
+the private backup before launching the previous version.
+
+```sh
+mv ~/.evidence-scout/scout-runner/"${id:?}" ~/.evidence-scout/scout-runner/"${id:?}".saved &&
+  mv ~/.local/state/scout-runner/"${id:?}".backup ~/.local/state/scout-runner/"${id:?}"
+```

@@ -15,6 +15,9 @@ def test_file_discovery_walks_configured_repository_paths(tmp_path) -> None:
     backend = tmp_path / "services" / "backend"
     unconfigured = tmp_path / "unconfigured"
     frontend.mkdir(parents=True)
+    cache = frontend / ".evidence-scout/code-scout/cache"
+    cache.mkdir(parents=True)
+    (cache / "copy.ts").write_text("generated")
     backend.mkdir(parents=True)
     unconfigured.mkdir()
     (frontend / "index.ts").write_text("export const app = true;\n", encoding="utf-8")
@@ -287,7 +290,7 @@ def test_file_discovery_excludes_generated_and_cache_directories(tmp_path) -> No
     for directory_name in (
         ".git",
         RETIRED_STATE_DIRECTORY,
-        ".code-scout",
+        ".evidence-scout/code-scout",
         ".venv",
         "__pycache__",
         ".pytest_cache",
@@ -342,7 +345,7 @@ def test_scan_counts_discovered_files(tmp_path) -> None:
 
     create_workspace_config(tmp_path)
     _write_file(tmp_path / "src" / "app.ts")
-    _write_file(tmp_path / ".code-scout" / "ignored.ts")
+    _write_file(tmp_path / ".evidence-scout/code-scout" / "ignored.ts")
 
     result = scan_workspace(
         str(tmp_path),
@@ -359,3 +362,27 @@ def _write_file(path, *, content: str = "content\n") -> None:
 
 def _sha256(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def test_generated_state_boundaries(tmp_path):
+    import subprocess
+
+    from code_scout.workspace.git_status import read_git_status
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+
+    git("init")
+    state = tmp_path / ".evidence-scout/code-scout/cache"
+    state.mkdir(parents=True)
+    artifact = state / "copy.py"
+    artifact.write_text("x = 1")
+    assert read_git_status(tmp_path).untracked == 0
+    (tmp_path / ".evidence-scout.py").write_text("x = 2")
+    workspace = default_single_repository_workspace(tmp_path, config=WorkspaceConfig())
+    assert [file.path for file in discover_workspace_files(workspace)] == [
+        ".evidence-scout.py"
+    ]
+    assert read_git_status(tmp_path).untracked == 1
+    git("add", "-f", str(artifact))
+    assert read_git_status(tmp_path).staged == 1

@@ -225,14 +225,14 @@ def test_scanned_staged_report_includes_contract_consumers_without_writes(
     tmp_path: Path,
 ) -> None:
     repository = _repository(tmp_path)
-    (repository / ".gitignore").write_text(".code-scout/\n", encoding="utf-8")
+    (repository / ".gitignore").write_text(".evidence-scout/\n", encoding="utf-8")
     changed = repository / "contract.py"
     changed.write_text("ORDER_VERSION = 1\n", encoding="utf-8")
     (repository / "client.py").write_text("ORDER_CLIENT = True\n", encoding="utf-8")
     _commit(repository, "initial")
 
-    config_path = repository / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = repository / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -248,7 +248,7 @@ extractors:
     enabled: false
   graphify:
     enabled: true
-    json_path: .code-scout/impact-graph.json
+    json_path: .evidence-scout/code-scout/impact-graph.json
   adr:
     enabled: false
   docs:
@@ -349,7 +349,7 @@ extractors:
             },
         ],
     }
-    (repository / ".code-scout" / "impact-graph.json").write_text(
+    (repository / ".evidence-scout/code-scout" / "impact-graph.json").write_text(
         json.dumps(graph), encoding="utf-8"
     )
     scan_workspace(str(repository))

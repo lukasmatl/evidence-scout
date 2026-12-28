@@ -50,7 +50,7 @@ extractors:
     result = watch_workspace(
         str(tmp_path),
         adapter=WatchAdapter(),
-        log=".code-scout/watch.log",
+        log=".evidence-scout/code-scout/watch.log",
     )
 
     with open_storage(tmp_path) as connection:
@@ -62,9 +62,9 @@ extractors:
     assert "Routes: package_json" in summary
     assert "Extractors run: package_metadata" in summary
     assert "Graph: rebuilt" in summary
-    assert (tmp_path / ".code-scout" / "watch.log").read_text(encoding="utf-8") == (
-        summary + "\n"
-    )
+    assert (tmp_path / ".evidence-scout/code-scout" / "watch.log").read_text(
+        encoding="utf-8"
+    ) == (summary + "\n")
     assert len(change_events) == 1
     assert change_events[0].file == "package.json"
     assert change_events[0].extractors_run == ("package_metadata",)
@@ -481,8 +481,8 @@ extractors:
 
 
 def _write_config(tmp_path, text: str) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(text.lstrip(), encoding="utf-8")
 
 

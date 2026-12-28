@@ -287,7 +287,7 @@ def test_init_creates_default_workspace_config(tmp_path) -> None:
 
 def test_init_refuses_to_overwrite_existing_config_without_force(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text("sentinel: keep\n", encoding="utf-8")
 
     exit_code, stdout, stderr = invoke_app(["init", "--workspace", str(tmp_path)])
@@ -301,7 +301,7 @@ def test_init_refuses_to_overwrite_existing_config_without_force(tmp_path) -> No
 
 def test_init_force_overwrites_existing_config(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text("sentinel: replace\n", encoding="utf-8")
 
     exit_code, output, stderr = invoke_app(
@@ -1008,11 +1008,11 @@ def test_watch_dry_run_parses_repo_and_log_options(
             "--repo",
             "workspace",
             "--log",
-            ".code-scout/watch.log",
+            ".evidence-scout/code-scout/watch.log",
         ],
     )
 
-    log_path = tmp_path / ".code-scout/watch.log"
+    log_path = tmp_path / ".evidence-scout/code-scout/watch.log"
     assert exit_code == 0
     assert stderr == ""
     assert "Repository: workspace" in output

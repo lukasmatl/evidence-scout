@@ -9,6 +9,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from code_scout.core.errors import ConfigError
+from code_scout.engines.contracts import OpenAIModelTarget
 from scout_core.config import (
     CODE_SCOUT_HOME_ENVIRONMENT_VARIABLE as CODE_SCOUT_HOME_ENVIRONMENT_VARIABLE,
 )
@@ -36,9 +38,6 @@ from scout_core.config import (
 from scout_core.config import (
     resolve_model_target as resolve_model_target,
 )
-
-from code_scout.core.errors import ConfigError
-from code_scout.engines.contracts import OpenAIModelTarget
 
 _ENGINE_NAMES = ("fast", "verify")
 _FALLBACK_ENGINE_NAMES = (*_ENGINE_NAMES, "static")
@@ -127,7 +126,7 @@ def create_global_config(
     force: bool = False,
     environment: Mapping[str, str] | None = None,
 ) -> Path:
-    path = global_config_path(environment)
+    path = global_config_path(environment, create=True)
     if path.exists() and not force:
         raise ConfigError(
             f"Global code-scout config already exists at {path}.",

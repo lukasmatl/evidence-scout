@@ -1,9 +1,13 @@
-"""Read-only Review Scout command line."""
+
+"""Review Scout command line."""
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 from code_scout.core.errors import CodeScoutError
@@ -16,11 +20,19 @@ from review_scout.planning.context import EvidencePackLimits, budget, context
 from review_scout.planning.impact import inspect_impact
 from review_scout.planning.receipts import inspect_receipt
 from review_scout.planning.rules import load_rules
+from scout_core.storage_help import STORAGE_HELP
 
 
 def parse(argv):
-    parser = argparse.ArgumentParser(prog="review-scout")
+    parser = argparse.ArgumentParser(
+        prog="review-scout", formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=STORAGE_HELP,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
+    show = commands.add_parser("show", allow_abbrev=False)
+    show.add_argument("report_id")
+    show.add_argument("--workspace", default=".")
+    show.add_argument("--format", choices=("text", "json"), default="text")
     for name in ("plan", "context", "review"):
         command = commands.add_parser(name, allow_abbrev=False)
         selector = command.add_mutually_exclusive_group(required=True)
@@ -32,14 +44,33 @@ def parse(argv):
         command.add_argument("--format", choices=("text", "json"), default="text")
         if name == "context":
             command.add_argument("--bundle", required=True)
-            command.add_argument("--max-characters", type=int, default=16000)
+            command.add_argument("--max-characters", type=int)
         if name == "review":
+            command.add_argument("--save", action="store_true")
             command.add_argument("--claims", type=Path)
             command.add_argument("--llm", action="count", default=0)
             command.add_argument("--profile", action="append", default=[])
             command.add_argument("--allow-remote", action="count", default=0)
             command.add_argument("--spec", type=Path)
     args = parser.parse_args(argv)
+    if args.command in ("review", "context"):
+        from scout_core.config import ConfigError, profile_target, resolve_config
+
+        try:
+            settings = resolve_config(
+                "review-scout", {"timeout_seconds": 3600, "profile": "reasoning",
+                                 "max_characters": 16000},
+                workspace=Path(args.workspace).expanduser(),
+            ).values
+            if args.command == "context":
+                if args.max_characters is None:
+                    args.max_characters = settings["max_characters"]
+            elif not args.profile and (args.llm or settings["profile"] != "reasoning"):
+                profile_target(settings["profile"])
+                if args.llm:
+                    args.profile = [settings["profile"]]
+        except ConfigError:
+            parser.error("Invalid review preferences")
     if args.command == "review":
         if (
             args.llm > 1
@@ -55,6 +86,8 @@ def parse(argv):
                 profile_target(args.profile[0])
             except ConfigError:
                 parser.error("Unknown or invalid profile")
+    if args.command == "show":
+        return args
     values = args.base or args.run_id or [True] * args.staged
     if len(values) != 1 or not values[0] or getattr(args, "max_characters", 1) <= 0:
         parser.error("expected a single selector and positive budget")
@@ -97,6 +130,11 @@ def inspect(args, root):
     elif args.claims is not None:
         report = validate_claims(report, root, args.claims, selection)
     if args.command == "review" and (args.llm or args.profile):
+        from scout_core.config import resolve_config
+
+        args.timeout_seconds = resolve_config(
+            "review-scout", {"timeout_seconds": 3600}, workspace=root
+        ).values["timeout_seconds"]
         report = run_model(report, plan, selection, spec if args.spec else None, args)
     if getattr(args, "spec", None):
         try:
@@ -120,13 +158,72 @@ def inspect(args, root):
     return report
 
 
+def archive(root, report_id, report=None):
+    directory = root
+    for part in (".evidence-scout", "review-scout", "reports"):
+        directory /= part
+        if directory.is_symlink():
+            raise ValueError
+        if report is not None:
+            directory.mkdir(exist_ok=True, mode=0o700)
+    workspace = hashlib.sha256(os.fsencode(root)).hexdigest()
+    if report is None:
+        if not re.fullmatch("[a-f0-9]{64}", report_id):
+            raise ValueError
+        path = directory / f"{report_id}.json"
+        if path.is_symlink() or not path.is_file():
+            raise ValueError
+        data = path.read_bytes()
+        record = json.loads(data)
+        if (
+            hashlib.sha256(data).hexdigest() != report_id
+            or not isinstance(record, dict)
+            or record.get("schema") != "saved-review/1"
+            or record.get("workspace") != workspace
+            or record.get("status") not in ("complete", "incomplete")
+            or not isinstance(record.get("scope"), dict)
+            or not record["scope"].get("id")
+        ):
+            raise ValueError
+        return dict(
+            record, historical=True, report_id=report_id, acceptance_evidence=False
+        )
+
+    if not report["scope"].get("id"):
+        raise ValueError
+    record = dict(schema="saved-review/1", workspace=workspace)
+    for key in (
+        "scope", "status", "coverage", "observations", "findings", "limitations"
+    ):
+        record[key] = report[key]
+    data = json.dumps(record, sort_keys=True).encode()
+    report_id = hashlib.sha256(data).hexdigest()
+    path = directory / f"{report_id}.json"
+    with tempfile.NamedTemporaryFile(dir=directory) as stream:
+        stream.write(data)
+        stream.flush()
+        try:
+            os.link(stream.name, path)
+        except FileExistsError:
+            if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
+                raise ValueError from None
+    return report_id
+
+
 def main(argv=None):
     try:
         args = parse(argv)
         root = Path(args.workspace).expanduser().resolve()
         if not root.is_dir():
             raise ValueError("invalid workspace")
-        report = inspect(args, root)
+        if args.command == "show":
+            try:
+                report = archive(root, args.report_id)
+            except (ValueError, OSError, RecursionError):
+                print("Invalid or unavailable report", file=sys.stderr)
+                return 2
+        else:
+            report = inspect(args, root)
     except SystemExit as error:
         return error.code
     except ValueError as error:
@@ -160,6 +257,12 @@ def main(argv=None):
             )
     if args.command == "review" and (args.llm or args.profile):
         report.setdefault("investigation", metadata(args))
+    if args.command == "review" and args.save:
+        try:
+            report["report_id"] = archive(root, None, report)
+        except (ValueError, OSError):
+            print("Cannot save report", file=sys.stderr)
+            return 2
     if args.format == "json":
         print(json.dumps(report, sort_keys=True))
     else:

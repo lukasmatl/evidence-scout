@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-WORKSPACE_STATE_DIRECTORY = ".code-scout"
+from scout_core.storage import components, storage_path
+
+WORKSPACE_STATE_DIRECTORY = "/".join(components("code-scout"))
 
 CONFIG_PATH = f"{WORKSPACE_STATE_DIRECTORY}/config.yaml"
 DATABASE_PATH = f"{WORKSPACE_STATE_DIRECTORY}/code-scout.db"
@@ -19,7 +21,10 @@ GRAPHIFY_OUTPUT_DIRECTORY = f"{WORKSPACE_STATE_DIRECTORY}/graphify-out"
 GRAPHIFY_JSON_PATH = f"{GRAPHIFY_OUTPUT_DIRECTORY}/graph.json"
 GRAPHIFY_INPUT_PATH = f"{WORKSPACE_STATE_DIRECTORY}/graphify.json"
 
+DEDE_GRAPH_PATH = f"{WORKSPACE_STATE_DIRECTORY}/dede-graph.json"
+
 WORKSPACE_STATE_PATHS = (
+    DEDE_GRAPH_PATH,
     CONFIG_PATH,
     DATABASE_PATH,
     CACHE_DIRECTORY,
@@ -35,9 +40,16 @@ WORKSPACE_STATE_PATHS = (
 )
 
 
-def workspace_state_path(workspace: str | Path, relative_path: str) -> Path:
+def workspace_state_path(
+    workspace: str | Path, relative_path: str, *, create: bool = False
+) -> Path:
     """Resolve a canonical state path beneath a workspace root."""
-    return Path(workspace) / relative_path
+    return storage_path(
+        "code-scout",
+        *Path(relative_path).relative_to(WORKSPACE_STATE_DIRECTORY).parts,
+        workspace=Path(workspace),
+        create=create,
+    )
 
 
 __all__ = [
@@ -45,6 +57,7 @@ __all__ = [
     "CODESCOUT_TRAJECTORY_DIRECTORY",
     "CONFIG_PATH",
     "DATABASE_PATH",
+    "DEDE_GRAPH_PATH",
     "FASTCONTEXT_TRAJECTORY_DIRECTORY",
     "GRAPHIFY_JSON_PATH",
     "GRAPHIFY_INPUT_PATH",

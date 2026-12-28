@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from scout_core.storage_help import STORAGE_HELP
+
 from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
@@ -159,6 +161,8 @@ def parse_invocation(args):
     return None
 
 
+
+
 def command_help(args):
     if args and args[-1] not in ("--help", "-h"):
         return None
@@ -216,6 +220,7 @@ def command_help(args):
             "",
             "Options",
             "  --json           Print a structured result",
+            STORAGE_HELP,
             "  -h, --help       Show help for a command",
             "",
             f"Example: factory {names[0] if topic else 'equip plan'} --help",

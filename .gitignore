@@ -35,6 +35,7 @@ junit.xml
 .hypothesis/
 
 # code-scout workspace state and generated artifacts
+.evidence-scout/
 .code-scout/
 .code-scout.*
 .idea/

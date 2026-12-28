@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from scout_core.errors import ConfigError
 from scout_core.model_types import OpenAIModelTarget
+from scout_core.storage import storage_path
 
 CODE_SCOUT_HOME_ENVIRONMENT_VARIABLE = "CODE_SCOUT_HOME"
 GLOBAL_CONFIG_FILENAME = "config.toml"
@@ -33,21 +34,25 @@ class ResolvedModelTarget:
     api_key: str | None
 
 
-def code_scout_home(environment: Mapping[str, str] | None = None) -> Path:
+def code_scout_home(
+    environment: Mapping[str, str] | None = None, *, create: bool = False
+) -> Path:
     env = os.environ if environment is None else environment
     override = env.get(CODE_SCOUT_HOME_ENVIRONMENT_VARIABLE)
     if override is not None:
         if not override.strip():
             raise ConfigError(
                 "CODE_SCOUT_HOME is empty.",
-                "Set it to a directory or remove it to use ~/.code-scout.",
+                "Set a directory or unset it to use ~/.evidence-scout/code-scout.",
             )
         return Path(override).expanduser()
-    return Path.home() / ".code-scout"
+    return storage_path("code-scout", create=create)
 
 
-def global_config_path(environment: Mapping[str, str] | None = None) -> Path:
-    return code_scout_home(environment) / GLOBAL_CONFIG_FILENAME
+def global_config_path(
+    environment: Mapping[str, str] | None = None, *, create: bool = False
+) -> Path:
+    return code_scout_home(environment, create=create) / GLOBAL_CONFIG_FILENAME
 
 
 def load_config_toml(path: Path) -> dict[str, Any]:
@@ -292,3 +297,162 @@ def list_profiles(environment: Mapping[str, str] | None = None) -> list[dict[str
             )
         )
     return rows
+
+
+@dataclass(frozen=True)
+class ResolvedConfig:
+    workspace: Path
+    values: dict[str, Any]
+    provenance: dict[str, str]
+
+
+# Only keys listed here may be declared by an untrusted checkout.
+_FOLDER_KEYS = {
+    "code-scout": {"profile", "engines.fast.max_turns"},
+    "review-scout": {"timeout_seconds", "profile", "max_characters"},
+    "factory": {"exclude", "dependencies_format"},
+    "scout-runner": {"timeout_seconds", "iterations", "agent", "model", "variant"},
+}
+
+
+def _read_layer(path: Path) -> dict[str, Any]:
+    import stat
+
+    try:
+        for parent in reversed(path.parents):
+            if parent.is_symlink():
+                raise ValueError
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+            return tomllib.load(stream)
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError, RecursionError):
+        raise ConfigError(
+            f"{path}: <file>", "Check TOML syntax and file safety."
+        ) from None
+
+
+def resolve_config(
+    tool: str,
+    defaults: Mapping[str, Any],
+    *,
+    workspace: Path | None = None,
+    explicit: Path | None = None,
+    environment: Mapping[str, str] | None = None,
+    env_keys: Mapping[str, str] | None = None,
+    flags: Mapping[str, Any] | None = None,
+    global_loaded: bool = False,
+) -> ResolvedConfig:
+    """Defaults define the nested schema. Use Path defaults for path options."""
+    from scout_core.storage import components
+
+    root = (workspace or Path.cwd()).resolve()
+    env = os.environ if environment is None else environment
+    folder = root.joinpath(*components(tool, GLOBAL_CONFIG_FILENAME))
+    selector = tool.upper().replace("-", "_") + "_HOME"
+    if selector in env:
+        if not env[selector].strip():
+            raise ConfigError(selector, "Expected a directory.")
+        global_file = (
+            Path(env[selector]).expanduser().absolute() / GLOBAL_CONFIG_FILENAME
+        )
+    else:
+        global_file = (
+            Path.home().resolve().joinpath(*components(tool, GLOBAL_CONFIG_FILENAME))
+        )
+    values: dict[str, Any] = {}
+    sources: dict[str, str] = {}
+
+    def merge(
+        data: Mapping[str, Any],
+        source: str,
+        base: Path,
+        local: bool = False,
+        schema: Mapping[str, Any] = defaults,
+        output: dict[str, Any] = values,
+        prefix: str = "",
+    ) -> None:
+        for name, value in data.items():
+            key = prefix + name
+            error = ConfigError(
+                f"{source}: {key}", "Unknown, protected or invalid option."
+            )
+            if name not in schema or "." in name:
+                raise error
+            default = schema[name]
+            if local and not any(
+                allowed == key or allowed.startswith(key + ".")
+                for allowed in _FOLDER_KEYS.get(tool, ())
+            ):
+                raise error
+            if isinstance(default, Mapping):
+                if not isinstance(value, Mapping):
+                    raise error
+                merge(
+                    value,
+                    source,
+                    base,
+                    local,
+                    default,
+                    output.setdefault(name, {}),
+                    key + ".",
+                )
+                continue
+            if local and key not in _FOLDER_KEYS.get(tool, ()):
+                raise error
+            if isinstance(default, Path):
+                if (
+                    not isinstance(value, (Path, str))
+                    or not str(value).strip()
+                    or "\0" in str(value)
+                ):
+                    raise error
+                value = base / value
+            elif type(value) is not type(default):
+                raise error
+            if tool == "review-scout" and key == "timeout_seconds":
+                if not 1 <= value <= 3600:
+                    raise error
+            if global_loaded and key == "engines.fast.max_turns":
+                if not 1 <= value <= 100:
+                    raise error
+            if isinstance(value, list):
+                if any(
+                    type(item) is not (type(default[0]) if default else str)
+                    for item in value
+                ):
+                    raise error
+                value = value.copy()
+            output[name] = value
+            sources[key] = source
+
+    merge(defaults, "built-in", root)
+    for path in (None if global_loaded else global_file, folder, explicit):
+        if path is not None:
+            merge(_read_layer(path), str(path), path.absolute().parent, path == folder)
+    for key, variable in (env_keys or {}).items():
+        if variable not in env:
+            continue
+        parts = key.split(".")
+        option: Any = defaults
+        for part in parts:
+            option = option[part]
+        raw = env[variable]
+        if isinstance(option, (str, Path)):
+            parsed: Any = raw
+        else:
+            try:
+                table = tomllib.loads("value = " + raw)
+                if len(table) != 1:
+                    raise ValueError
+                parsed = table["value"]
+            except ValueError:
+                raise ConfigError(f"{variable}: {key}", "Invalid override.") from None
+        for part in reversed(parts):
+            parsed = {part: parsed}
+        merge(parsed, variable, root)
+    merge(flags or {}, "CLI", root)
+    return ResolvedConfig(root, values, sources)

@@ -29,7 +29,7 @@ def test_config_models_are_typed_dataclasses() -> None:
 def test_default_workspace_config_values() -> None:
     config = WorkspaceConfig()
 
-    assert DEFAULT_CONFIG_PATH == ".code-scout/config.yaml"
+    assert DEFAULT_CONFIG_PATH == ".evidence-scout/code-scout/config.yaml"
     assert config.id == "workspace"
     assert config.name == "Workspace"
     assert config.repositories == (RepositoryConfig(),)
@@ -104,7 +104,7 @@ def test_load_workspace_config_reads_selected_workspace_config(
     tmp_path,
 ) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -125,7 +125,7 @@ extractors:
       - --stdio
   graphify:
     enabled: true
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
   symbol_extraction: false
 paths:
   docs:
@@ -160,7 +160,10 @@ paths:
         "--stdio",
     )
     assert config.extractors.graphify.enabled is True
-    assert config.extractors.graphify.json_path == ".code-scout/graphify.json"
+    assert (
+        config.extractors.graphify.json_path
+        == ".evidence-scout/code-scout/graphify.json"
+    )
     assert config.extractors.symbol_extraction.enabled is False
     assert config.paths.docs == ("./docs",)
     assert config.paths.adr == ("./docs/adr",)
@@ -170,7 +173,7 @@ paths:
 
 def test_load_workspace_config_reads_graphify_watch_config(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -184,13 +187,13 @@ extractors:
       - graphify
       - scan
       - --json
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
     watch:
       command:
         - graphify
         - watch
         - --jsonl
-      output_path: .code-scout/graphify-watch.jsonl
+      output_path: .evidence-scout/code-scout/graphify-watch.jsonl
 """,
         encoding="utf-8",
     )
@@ -198,16 +201,19 @@ extractors:
     config = load_workspace_config(tmp_path)
 
     assert config.extractors.graphify.command == ("graphify", "scan", "--json")
-    assert config.extractors.graphify.json_path == ".code-scout/graphify.json"
+    assert (
+        config.extractors.graphify.json_path
+        == ".evidence-scout/code-scout/graphify.json"
+    )
     assert config.extractors.graphify.watch == ExtractorWatchConfig(
         command=("graphify", "watch", "--jsonl"),
-        output_path=".code-scout/graphify-watch.jsonl",
+        output_path=".evidence-scout/code-scout/graphify-watch.jsonl",
     )
 
 
 def test_load_workspace_config_accepts_graphify_watch_output_only(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -217,7 +223,7 @@ repositories:
 extractors:
   graphify:
     watch:
-      output_path: .code-scout/graphify-watch.jsonl
+      output_path: .evidence-scout/code-scout/graphify-watch.jsonl
 """,
         encoding="utf-8",
     )
@@ -225,13 +231,13 @@ extractors:
     config = load_workspace_config(tmp_path)
 
     assert config.extractors.graphify.watch == ExtractorWatchConfig(
-        output_path=".code-scout/graphify-watch.jsonl",
+        output_path=".evidence-scout/code-scout/graphify-watch.jsonl",
     )
 
 
 def test_load_workspace_config_keeps_legacy_graphify_config(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -244,7 +250,7 @@ extractors:
     command:
       - graphify
       - scan
-    json_path: .code-scout/graphify.json
+    json_path: .evidence-scout/code-scout/graphify.json
 """,
         encoding="utf-8",
     )
@@ -252,13 +258,16 @@ extractors:
     config = load_workspace_config(tmp_path)
 
     assert config.extractors.graphify.command == ("graphify", "scan")
-    assert config.extractors.graphify.json_path == ".code-scout/graphify.json"
+    assert (
+        config.extractors.graphify.json_path
+        == ".evidence-scout/code-scout/graphify.json"
+    )
     assert config.extractors.graphify.watch is None
 
 
 def test_load_workspace_config_defaults_omitted_symbol_extraction(tmp_path) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -281,7 +290,7 @@ def test_load_workspace_config_generates_missing_ids_from_slugs(
     tmp_path,
 ) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -314,7 +323,7 @@ def test_load_workspace_config_missing_config_returns_actionable_error(
         load_workspace_config(tmp_path)
 
     assert "code-scout config not found" in error.value.message
-    assert ".code-scout/config.yaml" in error.value.message
+    assert ".evidence-scout/code-scout/config.yaml" in error.value.message
     assert "code-scout init --workspace" in (error.value.hint or "")
 
 
@@ -322,7 +331,7 @@ def test_load_workspace_config_invalid_yaml_returns_actionable_error(
     tmp_path,
 ) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace: [
@@ -341,7 +350,7 @@ def test_load_workspace_config_invalid_schema_returns_actionable_error(
     tmp_path,
 ) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:
@@ -368,7 +377,7 @@ def test_load_workspace_config_invalid_graphify_watch_returns_actionable_error(
     tmp_path,
 ) -> None:
     config_path = tmp_path / DEFAULT_CONFIG_PATH
-    config_path.parent.mkdir()
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:

@@ -290,8 +290,8 @@ def test_serena_config_requires_exactly_one_local_process_or_url() -> None:
 
 
 def test_workspace_configuration_selects_optional_serena_provider(tmp_path) -> None:
-    state = tmp_path / ".code-scout"
-    state.mkdir()
+    state = tmp_path / ".evidence-scout/code-scout"
+    state.mkdir(parents=True)
     (state / "config.yaml").write_text(
         """workspace:
   id: test

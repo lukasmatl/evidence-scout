@@ -11,10 +11,10 @@ from pathlib import Path
 
 from code_scout.core.errors import GitChangeError
 from code_scout.workspace.config import (
-    DEFAULT_CONFIG_PATH,
     WorkspaceConfig,
     load_workspace_config,
 )
+from scout_core.storage import storage_path
 
 _HUNK_HEADER = re.compile(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
@@ -189,7 +189,7 @@ def _resolve_repository(
             "Pass an existing workspace directory.",
         )
 
-    config_path = root / DEFAULT_CONFIG_PATH
+    config_path = storage_path("code-scout", "config.yaml", workspace=root)
     config = load_workspace_config(root) if config_path.exists() else WorkspaceConfig()
     if len(config.repositories) != 1:
         raise GitChangeError(
@@ -214,7 +214,8 @@ def _resolve_repository(
     if not repository_path.is_dir():
         raise GitChangeError(
             f"Configured repository path does not exist: {selected.path}.",
-            "Create the repository directory or correct `.code-scout/config.yaml`.",
+            "Create the repository directory or correct "
+            "`.evidence-scout/code-scout/config.yaml`.",
         )
     return (
         GitRepositoryIdentity(

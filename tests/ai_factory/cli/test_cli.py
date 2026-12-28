@@ -10,6 +10,7 @@ import pytest
 
 from ai_factory.commands.options import parse_invocation
 from ai_factory.utils.diagnostics import command_result, diagnostic
+from scout_core.storage_help import STORAGE_HELP
 
 RAW = json.loads(
     (Path(__file__).parents[1] / "fixtures" / "baseline" / "raw.json").read_text()
@@ -30,7 +31,8 @@ def test_help(name, tmp_path):
     result = run(RAW[name]["argv"], tmp_path)
     assert result.returncode == 0
     assert (
-        result.stdout.replace("  [--dry-run]\n", "").replace(
+        result.stdout.replace(STORAGE_HELP + "\n", "")
+        .replace("  [--dry-run]\n", "").replace(
             "  [--behavior-sample]\n", ""
         )
         == RAW[name]["stdout"]
@@ -55,7 +57,7 @@ def test_diagnostics(name, tmp_path):
     fixture = RAW[name]
     result = run(fixture["argv"], tmp_path)
     assert result.returncode == fixture["exit"]
-    assert result.stderr == fixture["stderr"]
+    assert result.stderr.replace(STORAGE_HELP + "\n", "") == fixture["stderr"]
     if fixture["stdout"]:
         assert json.loads(result.stdout) == json.loads(fixture["stdout"])
     else:
@@ -136,7 +138,7 @@ assert not any(
     for name in sys.modules
 )
 assert {path.name for path in Path(ai_factory.__file__).parent.glob("*.py")} == {
-    "__init__.py", "asset_store.py", "effectiveness.py", "skill_tools.py",
+    "__init__.py", "asset_store.py", "skill_tools.py",
 }
 from ai_factory.diagnostics import diagnostic
 from ai_factory import diagnostics

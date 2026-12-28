@@ -50,7 +50,7 @@ workspace files and configured external sources
    paths.
 2. Extractors emit `ActiveFact` rows directly or emit graph objects that are
    normalized into active facts.
-3. Active facts are stored in `.code-scout/code-scout.db` in the `facts` table.
+3. Active facts are stored in `.evidence-scout/code-scout/code-scout.db` in the `facts` table.
 4. The resolver reads all active facts and resolves them into normalized graph
    objects: repositories, files, symbols, services, contracts, concepts,
    decisions, and edges.
@@ -312,3 +312,43 @@ configured. Graphify watch events can provide a graph payload directly or a
 payload under `graph`; code-scout converts those events through the same Graphify JSON
 adapter used by scan. Watch events are cached per watch update so multiple
 changed code files do not repeatedly invoke the same Graphify watch source.
+
+## Shared storage
+
+Each tool owns its directory. Keep private state outside version control.
+
+```text
+<workspace>/.evidence-scout/
+    code-scout/
+    factory/
+~/.evidence-scout/
+    code-scout/
+    scout-runner/<SHA-256 of resolved workspace path>/
+```
+
+Explicit store paths override defaults. Read-only consumers should leave missing
+directories absent. Stop writers and preview migration with
+`python -m scout_core.migration --workspace .`, then repeat with `--apply`.
+Keep the reported originals for rollback.
+
+Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
+Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
+explicit Runner roots can relocate sensitive data. Read-only lookup should
+report missing evidence without initializing a store.
+
+For workspace rollback stop all writers and set originals to the reported
+Originals directory. Run only the lines for migrated tools from the repository
+root with vacant .saved destinations and the legacy directories present.
+
+```sh
+mv .evidence-scout/code-scout .code-scout.saved && mv -n "${originals:?}/code-scout/"* .code-scout/
+mv .evidence-scout/factory .factory.saved && mv -n "${originals:?}/factory/"* .factory/
+```
+
+For a migrated Runner partition set id to the hash shown above and restore
+the private backup before launching the previous version.
+
+```sh
+mv ~/.evidence-scout/scout-runner/"${id:?}" ~/.evidence-scout/scout-runner/"${id:?}".saved &&
+  mv ~/.local/state/scout-runner/"${id:?}".backup ~/.local/state/scout-runner/"${id:?}"
+```

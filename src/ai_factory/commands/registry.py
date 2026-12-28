@@ -22,7 +22,8 @@ COMMANDS = {
         "Generate a validated architecture model and source map",
         allowed=("out",),
         help_notes=(
-            "Defaults to the current directory and .factory/architecture within the "
+            "Defaults to the current directory and "
+            ".evidence-scout/factory/architecture within the "
             "workspace.",
             "Output must be a new directory within the workspace. Relative output "
             "paths are workspace-relative.",
@@ -43,9 +44,10 @@ COMMANDS = {
         required=("format",),
         help_notes=(
             "Use --format html or --format svg. Default input is "
-            ".factory/architecture/architecture.json.",
-            "Default output is .factory/architecture/architecture.html or "
-            ".factory/architecture/architecture.svg (light theme).",
+            ".evidence-scout/factory/architecture/architecture.json.",
+            "Default output is "
+            ".evidence-scout/factory/architecture/architecture.html or "
+            ".evidence-scout/factory/architecture/architecture.svg (light theme).",
             "Paths are workspace-relative or scoped absolute paths. Output must be a "
             "new file.",
         ),
@@ -68,7 +70,8 @@ COMMANDS = {
         help_notes=(
             "Use --format mermaid|dot|d2|json (default mermaid). Defaults to the "
             "current workspace. Requires dependency-cruiser 18.9.1.",
-            "Default output is .factory/architecture/dependencies.mmd, .dot, .d2 or "
+            "Default output is "
+            ".evidence-scout/factory/architecture/dependencies.mmd, .dot, .d2 or "
             ".json respectively.",
             "Output must be a new workspace-relative or scoped absolute file. --json "
             "prints command status.",
@@ -81,7 +84,8 @@ COMMANDS = {
         allowed=("base", "head", "out"),
         required=("base", "head"),
         help_notes=(
-            "Default output is .factory/architecture/diff.html with a companion "
+            "Default output is "
+            ".evidence-scout/factory/architecture/diff.html with a companion "
             "diff.receipt.json.",
             "Paths are workspace-relative or scoped absolute paths. Both output files "
             "must be new.",
@@ -191,7 +195,8 @@ COMMANDS = {
         required=("pack", "scope"),
         help_notes=(
             "Packs: factory, code_scout, engineering, product, specialists, "
-            "verification, communication, founder, all.",
+            "verification, communication, founder, ralph, all.",
+            "Ralph Beads conversion requires bd (Go) or br (Rust). JSON needs neither.",
             "Use --scope project --workspace PATH or --scope global. "
             "Preview with --dry-run.",
         ),

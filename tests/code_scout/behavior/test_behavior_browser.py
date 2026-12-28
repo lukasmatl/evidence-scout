@@ -224,7 +224,7 @@ print(json.dumps({{'observations': [{{'scenario_id': 'price',
         artifact = gate["behavior_report"]
         artifact_file = (
             workspace
-            / ".code-scout/verification/runs"
+            / ".evidence-scout/code-scout/verification/runs"
             / run["run_id"]
             / artifact["name"]
         )
@@ -242,7 +242,8 @@ def test_launch_failure_is_sanitized(monkeypatch):
     chromium.launch.side_effect = OSError("private fixture path")
     monkeypatch.setattr(browser, "version", lambda _: browser.PLAYWRIGHT_VERSION)
     monkeypatch.setitem(
-        __import__("sys").modules, "playwright.sync_api",
+        __import__("sys").modules,
+        "playwright.sync_api",
         SimpleNamespace(Error=OSError, sync_playwright=driver),
     )
     with pytest.raises(InvalidObservation) as caught:

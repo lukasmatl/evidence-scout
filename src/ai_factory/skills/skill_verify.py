@@ -323,7 +323,10 @@ def scenario_evidence(entry, scenario, observation, steps, gates, artifacts, rec
 def native_assess(
     workspace, story, entries, map_digest, capture, review, review_digest, report
 ):
-    state = decode(scoped_read(workspace, ".code-scout/colibri-session.json"))
+    from scout_core.storage import components
+
+    name = "/".join(components("code-scout", "colibri-session.json"))
+    state = decode(scoped_read(workspace, name))
     change, session, request = (
         object_row(state.get(key)) for key in ("change", "session", "request")
     )

@@ -41,6 +41,7 @@ from code_scout.verification.sessions import (
     _session_locks,
 )
 from code_scout.verification.store import RunEvidenceError, RunEvidenceStore, _safe_name
+from scout_core.storage import storage_path
 
 
 class VerificationServiceError(ConfigError):
@@ -48,7 +49,11 @@ class VerificationServiceError(ConfigError):
 
 
 def verify(
-    *, workspace_root: Path, session_id: str, attempt_id: str | None = None
+    *,
+    workspace_root: Path,
+    session_id: str,
+    attempt_id: str | None = None,
+    expected_digest: str | None = None,
 ) -> dict[str, Any]:
     """Capture one candidate, execute the frozen profile, and publish one receipt."""
 
@@ -90,6 +95,11 @@ def verify(
             profile,
             _scope_from_checkpoints([initial, before]),
         )
+        if (
+            expected_digest is not None
+            and candidate.workspace_digest != expected_digest
+        ):
+            raise ValueError("stale candidate")
         candidate = replace(candidate, id=f"checkpoint-{uuid.uuid4().hex}")
         _recheck_members(session.members)
         run_id = f"run-{uuid.uuid4().hex}"
@@ -505,7 +515,11 @@ def _session_lifecycle_digest(workspace: Path, session_id: str) -> str:
 def _session_completion_receipt(
     workspace: Path, session_id: str
 ) -> CompletionReceipt | None:
-    path = workspace / ".code-scout/verification/sessions" / f"{session_id}.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/sessions"
+        / f"{session_id}.json"
+    )
     try:
         value = json.loads(path.read_text()).get("completion_receipt")
     except (OSError, json.JSONDecodeError) as error:
@@ -520,7 +534,11 @@ def _session_completion_receipt(
 def _replace_session_completion_receipt(
     workspace: Path, session_id: str, receipt: CompletionReceipt
 ) -> None:
-    path = workspace / ".code-scout/verification/sessions" / f"{session_id}.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/sessions"
+        / f"{session_id}.json"
+    )
     try:
         payload = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as error:
@@ -537,9 +555,10 @@ def _runs_for(
     workspace: Path, session_id: str, attempt_id: str | None
 ) -> list[dict[str, Any]]:
     runs: list[dict[str, Any]] = []
-    for manifest in (workspace / ".code-scout/verification/runs").glob(
-        "*/manifest.json"
-    ):
+    for manifest in (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/runs"
+    ).glob("*/manifest.json"):
         try:
             value = json.loads(manifest.read_text())
         except (OSError, json.JSONDecodeError):
@@ -572,7 +591,12 @@ def _runs_for(
 
 def _run_session_id(workspace: Path, run_id: str) -> str:
     _safe_name(run_id, "run ID")
-    path = workspace / ".code-scout/verification/runs" / run_id / "manifest.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/runs"
+        / run_id
+        / "manifest.json"
+    )
     try:
         session_id = json.loads(path.read_text())["session_id"]
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
@@ -585,7 +609,12 @@ def _run_session_id(workspace: Path, run_id: str) -> str:
 
 
 def _candidate_from_run(workspace: Path, run_id: str) -> WorkspaceCheckpoint:
-    path = workspace / ".code-scout/verification/runs" / run_id / "candidate.json"
+    path = (
+        storage_path("code-scout", workspace=workspace, create=False)
+        / "verification/runs"
+        / run_id
+        / "candidate.json"
+    )
     try:
         value = json.loads(path.read_text())
         return _checkpoint_from_payload(value, value["id"])

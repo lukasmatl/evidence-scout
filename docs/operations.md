@@ -15,7 +15,7 @@ installation assembled another way.
 
 `code-scout change ...` is a separate local executable-verification workflow,
 not the model-backed `--engine verify` query engine. It can run with no
-`.code-scout` index, no scan, no configured model provider, and no network
+`.evidence-scout/code-scout` index, no scan, no configured model provider, and no network
 service. It uses an explicitly selected frozen TOML profile and selected Git
 worktrees; it does not discover repositories or infer commands from task prose.
 
@@ -76,7 +76,7 @@ not tested.
 Concrete remediation:
 
 - `index.state: missing`: run `code-scout init --workspace .`, review the new
-  `.code-scout/config.yaml`, then scan.
+  `.evidence-scout/code-scout/config.yaml`, then scan.
 - `unscanned`, `unreadable`, `incompatible`, `stale`, or freshness `unknown`: run
   `code-scout scan --workspace .` and rerun status. For unknown freshness, also
   inspect `coverage_reasons`; a deliberately scoped extractor/profile scan may
@@ -169,7 +169,7 @@ and `hint` on stderr.
 ## Create the global configuration
 
 Model routing is machine-wide and never comes from a repository. Create
-`~/.code-scout/config.toml`, inspect the normalized redacted view, and validate
+`~/.evidence-scout/code-scout/config.toml`, inspect the normalized redacted view, and validate
 referenced environment secrets with:
 
 ```sh
@@ -316,7 +316,7 @@ controller boundaries can still use code-scout's bounded evidence tools.
 Serena is an optional decorator over frozen symbol navigation, not an exploration
 engine or model route. Operate a Serena MCP server separately and select exactly
 one local stdio command or Streamable HTTP URL in the workspace
-`.code-scout/config.yaml`:
+`.evidence-scout/code-scout/config.yaml`:
 
 ```yaml
 navigation:
@@ -341,7 +341,7 @@ its workspace-relative artifact:
 enrichment:
   dede:
     enabled: true
-    graph_path: .code-scout/dede-graph.json
+    graph_path: .evidence-scout/code-scout/dede-graph.json
     executable: dede
     max_age_seconds: 86400
 ```
@@ -366,7 +366,7 @@ warnings.
   and apply the endpoint operator's retention and access policy.
 - Trajectories redact known secrets and provider exception text, but can still
   contain queries, source-derived evidence, model output, paths, and commands.
-  Protect `.code-scout` as project-sensitive data.
+  Protect `.evidence-scout/code-scout` as project-sensitive data.
 - Budgets and timeouts bound model and tool activity. They are resource controls,
   not a substitute for container isolation or endpoint access control.
 
@@ -374,19 +374,19 @@ warnings.
 
 Per-workspace redacted JSONL trajectories are stored beneath:
 
-- `.code-scout/trajectories/codescout`
-- `.code-scout/trajectories/verify`
+- `.evidence-scout/code-scout/trajectories/codescout`
+- `.evidence-scout/code-scout/trajectories/verify`
 
 Back up anything needed for audit, then remove only regenerable artifacts:
 
 ```sh
-rm -rf .code-scout/trajectories
+rm -rf .evidence-scout/code-scout/trajectories
 ```
 
-Removing the whole `.code-scout` directory also deletes workspace configuration,
+Removing the whole `.evidence-scout/code-scout` directory also deletes workspace configuration,
 the scan database, imported enrichment data, and trajectories; run
 `code-scout init --workspace .` and `code-scout scan --workspace .` to rebuild it.
-Global routing and secret references remain in `~/.code-scout/config.toml` and
+Global routing and secret references remain in `~/.evidence-scout/code-scout/config.toml` and
 must be removed separately if the machine configuration should also be retired.
 
 ## Design references that are not runtime dependencies
@@ -475,7 +475,7 @@ Set the bounded local capture limit before scanning when the default 1 MiB per
 source is unsuitable:
 
 ```yaml
-# .code-scout/config.yaml
+# .evidence-scout/code-scout/config.yaml
 source_retention:
   max_bytes: 1048576
 ```
@@ -506,3 +506,43 @@ through `evidence show`. There is no automatic pruning policy, historical query
 replay, or full event sourcing yet. Finally, these labels establish source
 identity and freshness—not behavioral truth. A valid, intact citation and even
 high confidence require separate corroboration before treating a claim as true.
+
+## Shared storage
+
+Each tool owns its directory. Keep private state outside version control.
+
+```text
+<workspace>/.evidence-scout/
+    code-scout/
+    factory/
+~/.evidence-scout/
+    code-scout/
+    scout-runner/<SHA-256 of resolved workspace path>/
+```
+
+Explicit store paths override defaults. Read-only consumers should leave missing
+directories absent. Stop writers and preview migration with
+`python -m scout_core.migration --workspace .`, then repeat with `--apply`.
+Keep the reported originals for rollback.
+
+Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
+Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
+explicit Runner roots can relocate sensitive data. Read-only lookup should
+report missing evidence without initializing a store.
+
+For workspace rollback stop all writers and set originals to the reported
+Originals directory. Run only the lines for migrated tools from the repository
+root with vacant .saved destinations and the legacy directories present.
+
+```sh
+mv .evidence-scout/code-scout .code-scout.saved && mv -n "${originals:?}/code-scout/"* .code-scout/
+mv .evidence-scout/factory .factory.saved && mv -n "${originals:?}/factory/"* .factory/
+```
+
+For a migrated Runner partition set id to the hash shown above and restore
+the private backup before launching the previous version.
+
+```sh
+mv ~/.evidence-scout/scout-runner/"${id:?}" ~/.evidence-scout/scout-runner/"${id:?}".saved &&
+  mv ~/.local/state/scout-runner/"${id:?}".backup ~/.local/state/scout-runner/"${id:?}"
+```

@@ -121,7 +121,15 @@ def main(argv=None):
         result = command_result(None, "parse", diagnostics)
         use_json = "--json" in args
     else:
-        if invocation.command in ("equip status", "equip reassess"):
+        if invocation.command in (
+            "architecture generate", "architecture render", "architecture dependencies"
+        ):
+            from .architecture import architecture
+
+            diagnostics, report = architecture(invocation.command, invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            result.update(report)
+        elif invocation.command in ("equip status", "equip reassess"):
             diagnostics, report = resolve_skills(invocation.values, reassessing=True)
             result = command_result(invocation.command, invocation.phase, diagnostics)
             result.update(report)

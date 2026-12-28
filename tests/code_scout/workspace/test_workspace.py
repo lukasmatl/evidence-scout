@@ -185,7 +185,7 @@ def test_workspace_rejects_missing_repository_paths(tmp_path) -> None:
 
     assert "path does not exist" in error.value.message
     assert "apps/missing" in error.value.message
-    assert ".code-scout/config.yaml" in (error.value.hint or "")
+    assert ".evidence-scout/code-scout/config.yaml" in (error.value.hint or "")
 
 
 def test_workspace_serialization_includes_generated_at(tmp_path) -> None:

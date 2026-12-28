@@ -24,6 +24,8 @@ def test_capture_retains_dirty_unborn_bytes_modes_and_ignored_exclusions(
     _git(repo, "add", "tracked.txt")
     _write(repo / "tracked.txt", b"unstaged")
     _write(repo / "new.txt", b"untracked")
+    (repo / ".evidence-scout/code-scout/cache").mkdir(parents=True)
+    _write(repo / ".evidence-scout/code-scout/cache/copy.py", b"generated")
     _write(repo / ".gitignore", b"ignored.txt\nalso-ignored.txt\n")
     _write(repo / "ignored.txt", b"secret")
     _write(repo / "also-ignored.txt", b"excluded")
@@ -205,3 +207,32 @@ def _blob(repo: Path, digest: str) -> bytes:
 
 def _git(repo: Path, *arguments: str) -> None:
     subprocess.run(["git", *arguments], cwd=repo, check=True, capture_output=True)
+
+
+def test_ignored_receipt_drift(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "repo")
+    _write(repo / ".gitignore", b".evidence-scout/\n")
+    receipt = repo / ".evidence-scout/scout-runner/receipt.json"
+    receipt.parent.mkdir(parents=True)
+    _write(receipt, b"before")
+    first = _capture(repo)
+    _write(receipt, b"after")
+    second = _capture(repo)
+    assert first.members[0].files != second.members[0].files
+
+
+def test_tracked_cache_content_and_similar_source(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "repo")
+    cache = repo / ".evidence-scout/code-scout/cache"
+    cache.mkdir(parents=True)
+    tracked = cache / "user.py"
+    _write(tracked, b"initial")
+    _git(repo, "add", "-f", str(tracked))
+    before = _capture(repo)
+    _write(cache / "generated.py", b"copy")
+    assert _capture(repo).workspace_digest == before.workspace_digest
+    for path in (tracked, repo / ".evidence-scout.py"):
+        _write(path, b"changed")
+        after = _capture(repo)
+        assert before.workspace_digest != after.workspace_digest
+        before = after

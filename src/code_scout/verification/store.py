@@ -15,6 +15,7 @@ from code_scout.core.errors import StorageError
 from code_scout.verification.checkpoints import ContentAddressedBlobStore
 from code_scout.verification.contracts import WorkspaceCheckpoint
 from code_scout.verification.policy import VerificationLimits
+from scout_core.storage import storage_path
 
 _SAFE_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")
 
@@ -194,7 +195,7 @@ class RunArtifactWriter:
 
 
 class RunEvidenceStore:
-    """Owner-only append-only run evidence rooted in ``.code-scout/verification``."""
+    """Run evidence in ``.evidence-scout/code-scout/verification``."""
 
     def __init__(
         self,
@@ -203,10 +204,16 @@ class RunEvidenceStore:
         *,
         read_only: bool = False,
     ) -> None:
-        self.root = workspace_root.resolve() / ".code-scout/verification"
+        self.root = (
+            storage_path("code-scout", workspace=workspace_root.resolve())
+            / "verification"
+        )
         self.limits = limits
         if read_only:
             return
+        storage_path(
+            "code-scout", workspace=self.root.parent.parent.parent, create=True
+        )
         self.runs_root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._temporary_root.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(self.root, 0o700)

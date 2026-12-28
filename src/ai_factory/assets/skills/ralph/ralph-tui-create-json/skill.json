@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "ralph-tui-create-json",
+  "version": "1.0.0",
+  "pack": "ralph",
+  "title": "ralph-tui-create-json",
+  "description": "\"Convert PRDs to prd.json format for ralph-tui execution. Creates JSON task files with user stories, acceptance criteria, and dependencies. Triggers on: create prd.json, convert to json, ralph json, create json tasks.\"",
+  "capabilities": [
+    "planning"
+  ],
+  "workflows": [
+    "planning"
+  ],
+  "lifecycle": [],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "project"
+    ]
+  },
+  "prerequisites": {
+    "required": [],
+    "optional": []
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": false,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

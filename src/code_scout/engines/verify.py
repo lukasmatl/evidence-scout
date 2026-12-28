@@ -1304,7 +1304,9 @@ def _route_metadata(route: RLMModelRoute) -> dict[str, object]:
 
 
 def _trajectory_path(workspace: Path, started_at: datetime) -> Path:
-    directory = workspace_state_path(workspace, VERIFY_TRAJECTORY_DIRECTORY)
+    directory = workspace_state_path(
+        workspace, VERIFY_TRAJECTORY_DIRECTORY, create=True
+    )
     directory.mkdir(parents=True, exist_ok=True)
     stamp = started_at.strftime("%Y%m%dT%H%M%S.%fZ")
     return directory / f"{stamp}-{uuid4().hex}.jsonl"

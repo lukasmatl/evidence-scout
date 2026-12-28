@@ -25,8 +25,8 @@ def test_walkthrough(repo, monkeypatch, capsys):
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("CODE_SCOUT_HOME", str(home))
     (home / "config.toml").write_text(guide.split("```toml\n")[1].split("```")[0])
-    (root / ".code-scout").mkdir()
-    (root / ".code-scout/config.yaml").write_text(
+    (root / ".evidence-scout/code-scout").mkdir(parents=True)
+    (root / ".evidence-scout/code-scout/config.yaml").write_text(
         "workspace:\n  id: workspace\n  name: Test\n"
         "repositories:\n  - id: workspace\n    path: .\n"
     )

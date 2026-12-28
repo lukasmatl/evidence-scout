@@ -5,23 +5,27 @@ from ai_factory.resources.asset_store import verify_assets
 
 
 @pytest.mark.parametrize("scope", ["project", "global"])
-def test_install_scout_pack(tmp_path, monkeypatch, scope):
+@pytest.mark.parametrize(("pack", "count", "sample"), [
+    ("code_scout", 14, "code-scout-cli"),
+    ("ralph", 4, "ralph-tui-prd"),
+])
+def test_install_pack(tmp_path, monkeypatch, scope, pack, count, sample):
     monkeypatch.setenv("HOME", str(tmp_path))
-    args = ["equip", "install", "--pack", "code_scout", "--scope", scope]
+    args = ["equip", "install", "--pack", pack, "--scope", scope]
     if scope == "project":
         args.extend(["--workspace", str(tmp_path)])
     target = tmp_path / ".agents/skills"
     assert main([*args, "--dry-run"]) == 0
     assert not target.exists()
     assert main(args) == 0
-    assert len(list(target.iterdir())) == 14
+    assert len(list(target.iterdir())) == count
     for path, content in verify_assets().items():
-        if path.startswith("assets/skills/code_scout/"):
-            installed = target / path.removeprefix("assets/skills/code_scout/")
+        if path.startswith(f"assets/skills/{pack}/"):
+            installed = target / path.removeprefix(f"assets/skills/{pack}/")
             assert installed.read_bytes() == content
     assert all(not path.is_symlink() for path in target.rglob("*"))
     assert main(args) == 0
-    local = target / "code-scout-cli/SKILL.md"
+    local = target / sample / "SKILL.md"
     local.write_text("custom")
     assert main(args) == 2
     assert local.read_text() == "custom"
@@ -60,7 +64,9 @@ def test_global_factory_then_all(tmp_path, monkeypatch):
     }
     assert (target / "command-center-design/references/options.md").is_file()
     assert main([*args, "all"]) == 0
-    assert len(list(target.glob("*/SKILL.md"))) == 86
+    assert len(list(target.glob("*/SKILL.md"))) == 91
+    assert (target / "runner-story/SKILL.md").is_file()
+    assert (target / "ralph-tui-prd/SKILL.md").is_file()
     assert main([*args, "all"]) == 0
     assert not any(path.is_symlink() for path in target.rglob("*"))
 

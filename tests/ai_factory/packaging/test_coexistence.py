@@ -104,7 +104,7 @@ for d in m.distributions():
         'license_files': [str(f) for f in d.files or () if 'license' in str(f).lower()],
     }
 modules = {}
-for name in ('ai_factory', 'code_scout', 'review_scout', 'scout_core'):
+for name in ('ai_factory', 'code_scout', 'review_scout', 'scout_core', 'scout_runner'):
     spec = importlib.util.find_spec(name)
     if spec:
         module = __import__(name)
@@ -203,7 +203,10 @@ def verification(root, env):
     assert deletion["after_source"]["sha256"] == hashlib.sha256(original).hexdigest()
     assert deletion["before_source"] is None
     assert not legacy.exists()
-    retained = workspace / ".code-scout/verification" / deletion["after_source"]["blob"]
+    retained = (
+        workspace / ".evidence-scout/code-scout/verification"
+        / deletion["after_source"]["blob"]
+    )
     assert retained.read_bytes() == original
     final = successful("session", "verify", session)
     assert final["outcome"] == "VERIFIED"
@@ -389,7 +392,9 @@ def combined_wheel(tmp_path):
     with zipfile.ZipFile(wheel) as archive:
         sources = {
             file.relative_to(checkout / "src").as_posix(): file
-            for package in ("ai_factory", "code_scout", "review_scout", "scout_core")
+            for package in (
+                "ai_factory", "code_scout", "review_scout", "scout_core", "scout_runner"
+            )
             for file in (checkout / "src" / package).rglob("*")
             if file.is_file()
             and "assets" not in file.relative_to(checkout / "src").parts
@@ -411,20 +416,22 @@ def combined_wheel(tmp_path):
         )
 
     root, python, env = install(tmp_path, "combined", checkout, wheel)
+    check_defaults(root, env)
     installed = inventory(root, python, env)
     assert set(installed["modules"]) == {
         "ai_factory",
         "code_scout",
         "review_scout",
         "scout_core",
+        "scout_runner",
     }
     packages = installed["packages"]
     assert "ai-factory" not in packages
     assert packages["code-scout"]["entry_points"] == {
         "code-scout": "code_scout.commands.cli:app",
         "factory": "ai_factory.commands.cli:main",
-        "invariant-scout": "code_scout.commands.cli:invariant_main",
         "review-scout": "review_scout.commands.cli:main",
+        "scout-runner": "scout_runner.commands.cli:main",
     }
     locked = {
         row["name"]: row["version"]
@@ -443,3 +450,92 @@ def combined_wheel(tmp_path):
     setup_recovery(root, python, env)
     verification(root, env)
     return python
+
+
+
+def check_defaults(root, env):
+    state = Path(env["HOME"]) / ".evidence-scout/scout-runner"
+    state.mkdir(parents=True, exist_ok=True)
+    config = state / "config.toml"
+    config.write_text("iterations=70\ntimeout_seconds=600")
+    original = config.read_bytes(), config.stat().st_mtime_ns
+    a, b = root / "first", root / "second"
+    for workspace in (a, b):
+        workspace.mkdir()
+        (workspace / "runner.toml").write_text("""
+version = 1
+provider = "codex"
+workers = 1
+max_turns = 3
+
+run_timeout_seconds = 5400
+skills = ["runner-story"]
+
+[verification]
+policy = "verification.toml"
+profile = "backend"
+review = "advisory"
+
+[repositories]
+app = "."
+
+[providers.codex]
+executable = "codex"
+
+[providers.claude]
+executable = "claude"
+
+[providers.dsh]
+executable = "dsh"
+
+[stories.US-001]
+editable = ["src/pricing/", "tests/pricing/"]
+providers = ["codex", "dsh", "claude"]
+criteria = [["pricing-regression"], ["typecheck"]]
+""")
+        (workspace / "verification.toml").write_text("""
+schema_version = 1
+[profiles.backend.repositories.app]
+[[profiles.backend.steps]]
+id = "pricing-regression"
+scope = "repository"
+repository = "app"
+argv = ["pytest"]
+[[profiles.backend.steps]]
+id = "typecheck"
+scope = "repository"
+repository = "app"
+argv = ["mypy"]
+""")
+        (workspace / "plan.json").write_text(
+            '{"name":"App","userStories":[{"id":"US-001","title":"Pricing",'
+            '"description":"Check","priority":1,"passes":false,'
+            '"acceptanceCriteria":["Pricing","Types"]}]}'
+        )
+
+    local = a / ".evidence-scout/scout-runner/config.toml"
+    local.parent.mkdir(parents=True)
+    local.write_text("iterations=20")
+
+    def check(workspace, expected, *flags):
+        result = subprocess.run(
+            ["scout-runner", "plan", "plan.json", "--config", "runner.toml",
+             "--json", *flags],
+            cwd=workspace,
+            env={**env, "OPENAI_API_KEY": "secret-canary"},
+            capture_output=True,
+            text=True,
+        )
+        assert "secret-canary" not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+        report = json.loads(result.stdout)
+        assert report["iterations"] == expected
+        assert report["budgets"]["timeout_seconds"] == 600
+        assert original == (config.read_bytes(), config.stat().st_mtime_ns)
+        assert not list(workspace.rglob("*.sqlite*"))
+
+    check(a, 20)
+    check(b, 70)
+    check(a, 10, "--iterations", "10")
+    local.unlink()
+    check(a, 70)

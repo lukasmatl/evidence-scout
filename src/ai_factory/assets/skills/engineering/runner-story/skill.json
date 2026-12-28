@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "runner-story",
+  "version": "1.0.0",
+  "pack": "engineering",
+  "title": "Scout runner assignment",
+  "description": "Implement one authorized story within an existing Scout runner attempt.",
+  "capabilities": [
+    "delivery.implementation"
+  ],
+  "workflows": [
+    "delivery"
+  ],
+  "lifecycle": [
+    "implementation",
+    "maintenance"
+  ],
+  "agents": [
+    "codex",
+    "claude-code"
+  ],
+  "applicability": {
+    "any": [
+      "test-script-declared",
+      "ci-definition"
+    ]
+  },
+  "prerequisites": {
+    "required": [
+      "delivery.authorized-assignment"
+    ],
+    "optional": [
+      "tool.code-scout"
+    ]
+  },
+  "relationships": {},
+  "installation": {
+    "scopes": [
+      "project",
+      "global"
+    ]
+  },
+  "risk": {
+    "network": false,
+    "executesCommands": true,
+    "writesFiles": true
+  },
+  "maintenance": "medium"
+}

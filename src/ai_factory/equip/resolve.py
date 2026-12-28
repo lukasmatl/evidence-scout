@@ -2,6 +2,8 @@
 
 import sys
 
+from scout_core.storage import storage_path
+
 from ..resources.asset_store import AssetError, verify_assets
 from ..utils.diagnostics import diagnostic
 from ..utils.scope import Boundaries, ScopeError, digest
@@ -288,9 +290,8 @@ def persist(values, selection, result, manifests, assets):
     }
     with Boundaries() as stack:
         root = stack.open_workspace(values.get("workspace", "."), depth_limit=True)
-        if root.entry(".factory") is None:
-            root.mkdir(".factory")
-        parent = stack.directory(root, ".factory")
+        folder = storage_path("factory", workspace=root.path, create=True)
+        parent = stack.directory(stack.directory(root, folder.parent.name), folder.name)
         pending = {}
         for name, data in documents.items():
             if parent.entry(name) is None:
@@ -303,7 +304,7 @@ def persist(values, selection, result, manifests, assets):
         selection=selection,
         resolution=result,
         lock=lock,
-        writeSet=[".factory/" + name for name in pending],
+        writeSet=[str(folder.relative_to(root.path) / name) for name in pending],
     )
 
 
@@ -315,7 +316,11 @@ def reassess(values, selection, result, errors, manifests, assets):
 
     with Boundaries() as stack:
         root = stack.open_workspace(values.get("workspace", "."), depth_limit=True)
-        parent = stack.directory(root, ".factory")
+        parent = root
+        for part in (
+            storage_path("factory", workspace=root.path).relative_to(root.path).parts
+        ):
+            parent = stack.directory(parent, part)
         lock = json.loads(parent.read("skills.lock.json", 4194304, single_link=True)[0])
     previous = lock["resolution"]
     if lock["schemaVersion"] != 1 or any(

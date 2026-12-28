@@ -31,7 +31,7 @@ def test_status_reports_missing_without_creating_workspace_state(
     assert report["index"]["latest_scan_at"] is None
     assert report["freshness"]["state"] == "unknown"
     assert report["recommendations"] == [f"code-scout init --workspace {tmp_path}"]
-    assert not (tmp_path / ".code-scout").exists()
+    assert not (tmp_path / ".evidence-scout/code-scout").exists()
 
 
 def test_status_reports_initialized_workspace_as_unscanned(tmp_path: Path) -> None:
@@ -396,7 +396,7 @@ def test_status_reports_missing_grammar_as_unavailable_with_remediation(
 
 def test_status_reports_disabled_symbol_extractors(tmp_path: Path) -> None:
     create_workspace_config(tmp_path)
-    config_path = tmp_path / ".code-scout" / "config.yaml"
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
     config_text = config_path.read_text(encoding="utf-8")
     config_path.write_text(
         config_text.replace(
@@ -471,8 +471,8 @@ def test_status_reports_empty_scanned_workspace_without_implying_extraction(
 
 
 def _write_multi_repository_config(tmp_path: Path) -> None:
-    config_path = tmp_path / ".code-scout" / "config.yaml"
-    config_path.parent.mkdir()
+    config_path = tmp_path / ".evidence-scout/code-scout" / "config.yaml"
+    config_path.parent.mkdir(parents=True)
     config_path.write_text(
         """
 workspace:

@@ -23,7 +23,6 @@ from code_scout.runtime.config import (
     resolve_model_target,
 )
 from code_scout.workspace.config import (
-    DEFAULT_CONFIG_PATH,
     ExtractorConfig,
     ExtractorEntryConfig,
     WorkspaceConfig,
@@ -33,6 +32,7 @@ from code_scout.workspace.status import (
     WorkspaceStatusReport,
     workspace_status,
 )
+from scout_core.storage import storage_path
 
 DOCTOR_REPORT_SCHEMA_VERSION = "1"
 
@@ -129,7 +129,7 @@ def _workspace_configuration_check(
     checks: list[DoctorCheck],
     environment: Mapping[str, str],
 ) -> WorkspaceConfig | None:
-    path = root / DEFAULT_CONFIG_PATH
+    path = storage_path("code-scout", "config.yaml", workspace=root)
     try:
         config = load_workspace_config(root)
     except ConfigError as error:
