@@ -1,4 +1,0 @@
-interface:
-  display_name: "Git History"
-  short_description: "Inspect recent local commits and checkout status"
-  default_prompt: "Use $code-scout-git-history to summarize recent local commits and checkout status offline."

@@ -8,6 +8,8 @@ from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
 SWITCHES = {
+    "all",
+    "tui",
     "save",
     "interactive",
     "json",

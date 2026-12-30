@@ -97,6 +97,11 @@ def execute_frozen_profile(
             results.append(_not_run(gate, candidate.workspace_digest))
             stopped = True
             continue
+        pause = getattr(activity_listener.get(), "pause", None)
+        if pause and not pause.before_launch():
+            results.append(_not_run(gate, candidate.workspace_digest))
+            stopped = True
+            continue
         result = _execute_gate(
             gate=gate,
             roots=roots,
@@ -307,14 +312,24 @@ def _wait(
     process: subprocess.Popen[bytes], timeout: int, cancel: threading.Event | None
 ) -> tuple[GateOutcome, int | None]:
     deadline = time.monotonic() + timeout
-    while process.poll() is None:
-        if cancel is not None and cancel.is_set():
-            _stop_process_group(process)
-            return GateOutcome.CANCELLED, process.returncode
-        if time.monotonic() >= deadline:
-            _stop_process_group(process)
-            return GateOutcome.TIMEOUT, process.returncode
-        time.sleep(_POLL_SECONDS)
+    pause = getattr(activity_listener.get(), "pause", None)
+    try:
+        while process.poll() is None:
+            if (cancel is not None and cancel.is_set()) or (
+                pause and pause.poll(process) == "cancelled"
+            ):
+                _stop_process_group(process)
+                return GateOutcome.CANCELLED, process.returncode
+            if time.monotonic() >= deadline:
+                _stop_process_group(process)
+                return GateOutcome.TIMEOUT, process.returncode
+            time.sleep(_POLL_SECONDS)
+    except BaseException:
+        _stop_process_group(process)
+        raise
+    finally:
+        if pause:
+            pause.release()
     return (
         GateOutcome.PASS if process.returncode == 0 else GateOutcome.FAIL,
         process.returncode,

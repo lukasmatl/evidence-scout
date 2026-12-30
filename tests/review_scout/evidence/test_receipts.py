@@ -1,4 +1,8 @@
 import json
+import shutil
+from uuid import uuid4
+
+from scout_core.storage import run_directory
 
 import pytest
 
@@ -11,7 +15,8 @@ from ..runtime.test_baseline import repo as repo
 from ..runtime.test_baseline import stage_case
 
 
-def test_store(repo, tmp_path):
+def test_store(repo, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
     case = "T2"
     root, git, _ = repo
     stage_case(repo, case)
@@ -42,6 +47,15 @@ def test_store(repo, tmp_path):
         / "candidate.json"
     )
     original = candidate.read_bytes()
+    runner = uuid4()
+    store = run_directory(tmp_path, runner, create=True) / "verification"
+    shutil.copytree(candidate.parents[2], store)
+    retained = store / "runs" / run["run_id"] / "candidate.json"
+    assert inspect_receipt(tmp_path, run["run_id"], runner) == inspect_receipt(tmp_path, run["run_id"])
+    retained.write_bytes(original + b" ")
+    assert inspect_receipt(tmp_path, run["run_id"], runner)["status"] == "incomplete"
+    retained.unlink()
+    assert inspect_receipt(tmp_path, run["run_id"], runner)["status"] == "incomplete"
     candidate.write_bytes(original + b" ")
     assert inspect_receipt(tmp_path, run["run_id"])["status"] == "incomplete"
     candidate.unlink()

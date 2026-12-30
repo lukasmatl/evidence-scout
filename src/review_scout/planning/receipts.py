@@ -3,21 +3,25 @@
 import hashlib
 import json
 from pathlib import Path
+from uuid import UUID
 
 from code_scout.core.errors import CodeScoutError
 from code_scout.verification.service import inspect_run
-from scout_core.storage import storage_path
+from code_scout.verification.roots import verification_path
+from scout_core.storage import run_directory
 
 
-def inspect_receipt(workspace: Path, run_id: str) -> dict:
+def inspect_receipt(workspace: Path, run_id: str, runner_id: UUID | None = None) -> dict:
     try:
+        store = (
+            run_directory(workspace, str(runner_id)) / "verification"
+            if runner_id is not None else None
+        )
         run = inspect_run(
-            workspace_root=workspace, run_id=run_id, include_behavior_reports=True
+            workspace_root=workspace, verification_dir=store, run_id=run_id, include_behavior_reports=True
         )
         data = (
-            storage_path("code-scout", workspace=workspace, create=False)
-            / "verification/runs"
-            / run_id
+            verification_path(workspace, store, "runs", run_id)
             / "candidate.json"
         ).read_bytes()
         if run["run_id"] != run_id or not any(

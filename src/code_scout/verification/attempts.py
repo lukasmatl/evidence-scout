@@ -28,29 +28,39 @@ from code_scout.verification.contracts import (
     WorkspaceMember,
 )
 from code_scout.verification.policy import parse_verification_policy
+from code_scout.verification.roots import verification_path
 from code_scout.verification.sessions import (
     _capture_stably,
     _recheck_members,
     _session_locks,
     policy_matches_session,
 )
-from scout_core.storage import storage_path
 
 
 class AttemptLifecycleError(ConfigError):
     """A requested task transition is incompatible with the saved session."""
 
 
-def begin_attempt(*, workspace_root: Path, session_id: str, label: str) -> TaskAttempt:
+def begin_attempt(
+    *,
+    workspace_root: Path,
+    session_id: str,
+    label: str,
+    verification_dir: Path | None = None,
+) -> TaskAttempt:
     """Capture the real current files as a new attempt's before checkpoint."""
 
     if not label or label.startswith("-"):
         raise AttemptLifecycleError("change begin requires a non-empty task label")
     workspace = workspace_root.resolve()
-    session, initial, policy = _load_session(workspace, session_id)
-    if _session_is_finished(workspace, session_id):
+    session, initial, policy = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
+    if _session_is_finished(workspace, session_id, verification_dir=verification_dir):
         raise AttemptLifecycleError("finished session rejects new task attempts")
-    attempts = _attempt_records(workspace, session_id)
+    attempts = _attempt_records(
+        workspace, session_id, verification_dir=verification_dir
+    )
     if any(
         record["attempt"]["lifecycle"] == AttemptLifecycle.ACTIVE.value
         for record in attempts
@@ -68,15 +78,23 @@ def begin_attempt(*, workspace_root: Path, session_id: str, label: str) -> TaskA
             ),
         ]
     )
-    with _session_locks(workspace, session.members):
+    with _session_locks(workspace, session.members, verification_dir=verification_dir):
         _recheck_members(session.members)
-        if _session_is_finished(workspace, session_id):
+        if _session_is_finished(
+            workspace, session_id, verification_dir=verification_dir
+        ):
             raise AttemptLifecycleError("finished session rejects new task attempts")
         if not policy_matches_session(session):
             raise AttemptLifecycleError(
                 "session policy source changed since admission; start a new session"
             )
-        checkpoint = _capture_stably(workspace, session.members, policy, prior_scope)
+        checkpoint = _capture_stably(
+            workspace,
+            session.members,
+            policy,
+            prior_scope,
+            verification_dir=verification_dir,
+        )
         _recheck_members(session.members)
         checkpoint = replace(checkpoint, id=f"checkpoint-{uuid.uuid4().hex}")
         attempt = TaskAttempt(
@@ -91,19 +109,30 @@ def begin_attempt(*, workspace_root: Path, session_id: str, label: str) -> TaskA
             "attempt": _json_value(attempt),
             "before_checkpoint": _json_value(checkpoint),
             "comparisons": _comparisons(
-                workspace, session, initial, checkpoint, checkpoint
+                workspace,
+                session,
+                initial,
+                checkpoint,
+                checkpoint,
+                verification_dir=verification_dir,
             ),
             "created_at": datetime.now(UTC).isoformat(),
         }
-        _publish_attempt(workspace, attempt.id, payload)
+        _publish_attempt(
+            workspace, attempt.id, payload, verification_dir=verification_dir
+        )
     return attempt
 
 
-def abandon_attempt(*, workspace_root: Path, attempt_id: str) -> TaskAttempt:
+def abandon_attempt(
+    *, workspace_root: Path, attempt_id: str, verification_dir: Path | None = None
+) -> TaskAttempt:
     """Close an active attempt while retaining its captured bytes and edits."""
 
     workspace = workspace_root.resolve()
-    path, payload = _load_attempt(workspace, attempt_id)
+    path, payload = _load_attempt(
+        workspace, attempt_id, verification_dir=verification_dir
+    )
     attempt = _attempt_from_payload(payload["attempt"])
     if attempt.lifecycle is not AttemptLifecycle.ACTIVE:
         raise AttemptLifecycleError(f"task attempt is not active: {attempt_id}")
@@ -115,10 +144,11 @@ def abandon_attempt(*, workspace_root: Path, attempt_id: str) -> TaskAttempt:
     return replace(attempt, lifecycle=AttemptLifecycle.ABANDONED)
 
 
-def _session_is_finished(workspace: Path, session_id: str) -> bool:
+def _session_is_finished(
+    workspace: Path, session_id: str, *, verification_dir: Path | None = None
+) -> bool:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/sessions"
+        verification_path(workspace, verification_dir, "sessions")
         / f"{session_id}.json"
     )
     try:
@@ -130,11 +160,10 @@ def _session_is_finished(workspace: Path, session_id: str) -> bool:
 
 
 def _load_session(
-    workspace: Path, session_id: str
+    workspace: Path, session_id: str, *, verification_dir: Path | None = None
 ) -> tuple[VerificationSession, WorkspaceCheckpoint, Any]:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/sessions"
+        verification_path(workspace, verification_dir, "sessions")
         / f"{session_id}.json"
     )
     try:
@@ -186,11 +215,10 @@ def _load_session(
     return session, initial, matching[0]
 
 
-def _attempt_records(workspace: Path, session_id: str) -> list[dict[str, Any]]:
-    root = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/attempts"
-    )
+def _attempt_records(
+    workspace: Path, session_id: str, *, verification_dir: Path | None = None
+) -> list[dict[str, Any]]:
+    root = verification_path(workspace, verification_dir, "attempts")
     records: list[dict[str, Any]] = []
     if not root.exists():
         return records
@@ -208,10 +236,11 @@ def _attempt_records(workspace: Path, session_id: str) -> list[dict[str, Any]]:
     return records
 
 
-def _load_attempt(workspace: Path, attempt_id: str) -> tuple[Path, dict[str, Any]]:
+def _load_attempt(
+    workspace: Path, attempt_id: str, *, verification_dir: Path | None = None
+) -> tuple[Path, dict[str, Any]]:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/attempts"
+        verification_path(workspace, verification_dir, "attempts")
         / f"{attempt_id}.json"
     )
     try:
@@ -295,12 +324,17 @@ def _comparisons(
     initial: WorkspaceCheckpoint,
     before: WorkspaceCheckpoint,
     current: WorkspaceCheckpoint,
+    *,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     return {
         "task_window": _comparison("task-window", before, current),
         "cumulative_session": _comparison("cumulative-session", initial, current),
         "recorded_head": [
-            _head_comparison(workspace, member, current) for member in session.members
+            _head_comparison(
+                workspace, member, current, verification_dir=verification_dir
+            )
+            for member in session.members
         ],
     }
 
@@ -359,7 +393,11 @@ def _source(entry: CapturedFile | None) -> dict[str, Any] | None:
 
 
 def _head_comparison(
-    workspace: Path, member: WorkspaceMember, current: WorkspaceCheckpoint
+    workspace: Path,
+    member: WorkspaceMember,
+    current: WorkspaceCheckpoint,
+    *,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     result = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=member.root, capture_output=True, check=False
@@ -370,8 +408,7 @@ def _head_comparison(
         Path(member.root),
         head,
         ContentAddressedBlobStore(
-            storage_path("code-scout", workspace=workspace, create=False)
-            / "verification/blobs"
+            verification_path(workspace, verification_dir, "blobs")
         ),
     )
     return {
@@ -419,11 +456,14 @@ def _head_files(
     return tuple(sorted(entries, key=lambda item: item.path))
 
 
-def _publish_attempt(workspace: Path, attempt_id: str, payload: dict[str, Any]) -> None:
-    root = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/attempts"
-    )
+def _publish_attempt(
+    workspace: Path,
+    attempt_id: str,
+    payload: dict[str, Any],
+    *,
+    verification_dir: Path | None = None,
+) -> None:
+    root = verification_path(workspace, verification_dir, "attempts", create=True)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = root / f"{attempt_id}.json"
     if target.exists():

@@ -361,10 +361,264 @@ def test_shared_runner_authority(tmp_path, monkeypatch):
     run = Run("i", "c", "start", "end", "blocked")
     with open_journal(repo, run, root=legacy) as writer:
         read_status(repo, writer.run_id)
-        with pytest.raises(ValueError, match="migrate"), open_journal(repo, run):
+        with pytest.raises(BlockingIOError), open_journal(repo, run):
             pass
         with open_journal(sibling, run) as other:
-            assert (shared / storage_path(
-                "scout-runner", private_workspace=sibling
-            ).name / f"{other.run_id}.sqlite").exists()
+            runs = sibling / ".evidence-scout/scout-runner/runs"
+            assert (runs / other.run_id / "journal.sqlite").exists()
     assert not target.exists()
+
+
+@pytest.mark.parametrize("action", ["stop", "restart", "quit"])
+def test_active_run_prompt(tmp_path, monkeypatch, action):
+    import sys
+    from argparse import Namespace
+
+    from scout_runner.commands.cli import handle_active_run
+    from scout_runner.storage.journal import active_run, read_status
+
+    workspace = tmp_path / "repo"
+    workspace.mkdir()
+    monkeypatch.chdir(workspace)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda prompt: action)
+    run = Run("input", "config", "start", "deadline", "active")
+    from contextlib import ExitStack
+
+    with ExitStack() as journal_context:
+        journal = journal_context.enter_context(open_journal(workspace, run))
+        identifier = UUID(journal.run_id)
+        assert active_run(workspace) == identifier
+        if action != "quit":
+            monkeypatch.setattr("time.sleep", lambda delay: journal_context.close())
+        result = handle_active_run(Namespace(headless=False, json=False))
+        assert result == (None if action == "restart" else 0)
+        cancelled = read_status(workspace, identifier)["cancel_requested"]
+        assert bool(cancelled) == (action != "quit")
+    assert active_run(workspace) is None
+
+
+def test_crashed_controller(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+
+    from scout_runner.storage.journal import active_run
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    workspace = tmp_path / "repo"
+    workspace.mkdir()
+    assert active_run(workspace) is None
+    assert not list(workspace.iterdir())
+    child = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import os, sys
+from pathlib import Path
+from scout_runner.storage.journal import Run, open_journal
+with open_journal(Path(sys.argv[1]), Run("i", "c", "s", "d", "active")) as journal:
+    print(journal.run_id, flush=True)
+    os._exit(0)
+""",
+            str(workspace),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+    local = workspace / ".evidence-scout/scout-runner"
+    marker = local / "active-run"
+    assert marker.read_text() == child.stdout.strip()
+    assert active_run(workspace) is None
+    with open_journal(workspace, UUID(child.stdout.strip())) as successor:
+        assert active_run(workspace) == UUID(successor.run_id)
+    assert not marker.exists()
+    assert (local / "writer.lock").exists()
+    assert not list((tmp_path / ".evidence-scout").rglob("*.lock"))
+
+
+def test_probe_during_writer_startup(tmp_path, monkeypatch):
+    from scout_runner.storage import journal
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    workspace = tmp_path / "repo"
+    workspace.mkdir()
+    run = Run("i", "c", "s", "d", "active")
+    with open_journal(workspace, run) as previous:
+        stale = previous.run_id
+    marker = workspace / ".evidence-scout/scout-runner/active-run"
+    marker.write_text(stale)
+    connect = sqlite3.connect
+
+    def probe_before_schema(*args, **kwargs):
+        assert journal.active_run(workspace) is None
+        return connect(*args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", probe_before_schema)
+    with open_journal(workspace, run) as writer:
+        assert marker.read_text() == writer.run_id
+
+
+def test_workspace_history(tmp_path, monkeypatch):
+    from scout_runner.storage.journal import read_status, request_cancel, request_pause
+
+    home = tmp_path / "home"
+    home.mkdir(mode=0o500)
+    monkeypatch.setenv("HOME", str(home))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    try:
+        with open_journal(repo, Run("i", "c", "s", "d", "active")) as writer:
+            identifier = UUID(writer.run_id)
+            assert read_status(repo, identifier)["status"] == "active"
+            request_pause(repo, identifier)
+            request_cancel(repo, identifier)
+        with open_journal(repo, identifier) as reopened:
+            assert reopened.snapshot()["runs"][0]["cancel_requested"]
+        assert not list(home.iterdir())
+    finally:
+        home.chmod(0o700)
+
+
+def test_historical_sources(tmp_path, monkeypatch):
+    from shutil import copyfile
+
+    from scout_core.storage import run_directory, storage_path
+    from scout_runner.storage.journal import read_status, request_cancel
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    with open_journal(repo, Run("i", "c", "s", "d", "active")) as writer:
+        identifier = UUID(writer.run_id)
+    local = run_directory(repo, str(identifier)) / "journal.sqlite"
+    current = (
+        storage_path("scout-runner", private_workspace=repo) / f"{identifier}.sqlite"
+    )
+    current.parent.mkdir(parents=True, mode=0o700)
+    copyfile(local, current)
+    current.chmod(0o600)
+    with sqlite3.connect(current) as db:
+        db.execute("UPDATE runs SET workspace='other'")
+    assert read_status(repo, identifier)["status"] == "active"
+    local.rename(tmp_path / "saved")
+    with pytest.raises(FileNotFoundError):
+        read_status(repo, identifier)
+    local.parent.rmdir()
+    with pytest.raises(ValueError, match="workspace"):
+        read_status(repo, identifier)
+    copyfile(tmp_path / "saved", current)
+    with pytest.raises(ValueError, match="import"):
+        request_cancel(repo, identifier)
+    legacy = tmp_path / ".local/state/scout-runner" / current.parent.name / current.name
+    legacy.parent.mkdir(parents=True, mode=0o700)
+    legacy.touch(mode=0o600)
+    with pytest.raises(ValueError, match="ambiguous"):
+        read_status(repo, identifier)
+
+
+def test_migrate_run(tmp_path, monkeypatch):
+    from scout_core.storage import run_directory
+    from scout_runner.commands.cli import main
+    from scout_runner.storage import journal
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.chdir(repo)
+    with open_journal(repo, Run("i", "c", "s", "d", "active")) as writer:
+        run = UUID(writer.run_id)
+        assert main(["migrate-run", str(run)]) == 1
+    directory = run_directory(repo, run)
+    source = (
+        tmp_path
+        / ".local/state/scout-runner"
+        / journal.sha256(bytes(repo.resolve())).hexdigest()
+        / f"{run}.sqlite"
+    )
+    source.parent.mkdir(parents=True, mode=0o700)
+    (directory / "journal.sqlite").rename(source)
+    directory.rmdir()
+    original = source.read_bytes()
+    args = ["migrate-run", str(run)]
+    assert main(args) == 0
+    assert not directory.exists()
+    args.append("--apply")
+    with (source.parent / "writer.lock").open("w") as lock:
+        journal.fcntl.flock(lock, journal.fcntl.LOCK_EX)
+        assert main(args) == 1
+    with monkeypatch.context() as patch:
+
+        def interrupt(*args):
+            raise OSError("interrupted")
+
+        patch.setattr(Path, "rename", interrupt)
+        assert main(args) == 1
+        assert not directory.exists()
+    assert main(args) == main(args) == 0
+    with open_journal(repo, run):
+        pass
+    assert main(args) == 1
+    assert source.read_bytes() == original
+
+
+def test_owner_prompt(tmp_path, monkeypatch, capsys):
+    import sys
+    from argparse import Namespace
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from scout_runner.commands.cli import handle_active_run
+    from scout_runner.storage import journal
+    from scout_runner.tui import app
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for stream in (sys.stdin, sys.stdout):
+        monkeypatch.setattr(stream, "isatty", lambda: True)
+    owner = uuid4()
+    current = owner
+    opened = []
+    cancelled = []
+    args = Namespace(headless=False, json=False, prd="other.md")
+    monkeypatch.setattr(journal, "active_run", lambda root: current)
+    monkeypatch.setattr(journal, "request_cancel", lambda root, run: cancelled.append(run))
+    monkeypatch.setattr(journal, "query", lambda root, run, story: {
+        "prd_path": "owner.md", "queue": [["US-1", "Owner title"]],
+        "stories": [{"state": "active", "story_id": "US-1"}],
+    })
+    monkeypatch.setattr(app, "QueueApp", lambda root, run: SimpleNamespace(
+        run=lambda: opened.append(run)))
+    monkeypatch.setattr("builtins.input", lambda prompt: "")
+    assert handle_active_run(args) == 0
+    assert opened == [owner]
+    output = capsys.readouterr().out
+    assert all(value in output for value in ("owner.md", "Owner title", str(owner)))
+    args.headless = True
+    with pytest.raises(ValueError, match="already active"):
+        handle_active_run(args)
+    args.headless = False
+
+    def replace(prompt):
+        nonlocal current
+        current = uuid4()
+        return "restart"
+
+    monkeypatch.setattr("builtins.input", replace)
+    with pytest.raises(ValueError, match="changed"):
+        handle_active_run(args)
+    assert not cancelled
+    current = owner
+    monkeypatch.setattr("builtins.input", lambda prompt: "restart")
+    monkeypatch.setattr("time.sleep", lambda delay: None)
+    ticks = iter([0, 31])
+    monkeypatch.setattr("time.monotonic", lambda: next(ticks))
+    with pytest.raises(ValueError, match="Still stopping"):
+        handle_active_run(args)
+    assert cancelled == [owner]
+    current = None
+    assert handle_active_run(args) is None

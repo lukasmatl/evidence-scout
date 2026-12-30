@@ -791,12 +791,55 @@ scout-runner resume RUN
 For detached execution add --managed-worktree to run. For multiple
 workspaces use `scout-runner batch manifest.json --workers 2`.
 
+### Reviewing the queue and provider prompt
+
+Interactive Textual runs wait for **s** before creating the controller. Press
+**q** to leave the preview without launching work. Headless, JSON and batch
+runs keep their automatic behavior. During a run, **O** shows each iteration's
+rendered instructions and redacted JSON stdin. Press **o** to cycle views.
+Output includes agent messages, commands, bounded command results and file
+changes. The journal keeps the latest 256 provider fragments per launch.
+The story header sums input, output and total tokens across attempts. Press
+**v** for individual iterations or **d** for run totals. Counts update when the
+provider reports them. For Codex, Runner also reads cumulative token counts
+from the matching local exec session under `$CODEX_HOME/sessions` (default
+`~/.codex/sessions`). If unavailable, counts may arrive only at turn end. Partial totals omit missing
+reports. Claude’s separate cache reads and writes count toward the total.
+Codex cached input is already included. JSON status exposes `story_tokens`.
+Treat journals as sensitive because prompts include skill text and task data.
+
+Runner adapts the Ralph TUI JSON tracker template for Factory. To customize it,
+copy [json.hbs](src/scout_runner/json.hbs) to
+`.evidence-scout/scout-runner/templates/json.hbs` in the workspace or
+`~/.config/scout-runner/templates/json.hbs` globally. Workspace takes priority.
+The renderer supports the bundled variables, comments and `#if` with optional
+`else`. Project context comes from the plan name and description. Recent progress
+lists inherited and accepted stories. Scout supplies gate mappings, policy
+constraints, skills and repair evidence separately in the same JSON packet.
+Only Scout verification can accept a story.
+
 ### Terminal recovery and keyboard reference
 
 Run `scout-runner run plan.json --config runner.toml --iterations 1` to
 limit the whole queue to one provider launch. Zero means unlimited.
-Repairs consume additional iterations for the same story. A decrease
-respects launches already reserved. A pause takes effect at a boundary.
+Repairs consume additional iterations for the same story.
+
+In the preview or live queue, use **+** and **-** to change the limit by ten.
+Press **i** to enter an exact total, **Enter** to save or **Esc** to cancel.
+With an unlimited budget, either adjustment opens the editor first. The limit
+cannot drop below the number of launches already reserved. Live changes persist
+in the run journal, including while paused. Editing the preview leaves the
+policy file unchanged and waits for **s** to start.
+
+Press **p** to pause. The controller
+suspends its local provider or verification process group and shows **⏸ Paused**.
+Press **p** again to continue the same process. Between stories the controller
+may exit at a checkpoint. In that case review the resume prompt and press **y**.
+Remote inference already submitted can finish while local work is suspended.
+The run clock, story duration and dashboard count agent runtime only. Pauses,
+verification and gaps between attempts are excluded, including after reattaching.
+Start and end timestamps still show local wall time. Wall-clock deadlines still
+apply. Keep the controller running during a live pause.
 
 Use `scout-runner resume RUN --preview` to inspect the pending action.
 For an exhausted run use `scout-runner budget RUN +10 --delivery 00000000-0000-4000-8000-000000000001`.
@@ -810,7 +853,8 @@ automatically. A pending pause can require another resume after it settles.
 | v h d r ? | Toggle iterations, toggle closed stories, dashboard, refresh, help |
 | o O t T | Cycle, prompt, trace, tree |
 | f a comma | Failed checks, agent/model, settings |
-| p + - s | Pause/resume, add ten, subtract ten, recover |
+| + - i | Add ten iterations, subtract ten, set the exact limit |
+| p s | Pause/resume, recover |
 | q | Detach. Reattach with `scout-runner tui RUN` |
 | c or Ctrl+C, then y or n | Request cancellation and confirm or decline |
 
@@ -847,20 +891,57 @@ Each tool owns its directory. Keep private state outside version control.
 <workspace>/.evidence-scout/
     code-scout/
     factory/
+    review-scout/
+    scout-runner/
 ~/.evidence-scout/
     code-scout/
     scout-runner/<SHA-256 of resolved workspace path>/
 ```
 
-Explicit store paths override defaults. Read-only consumers should leave missing
-directories absent. Stop writers and preview migration with
+Explicit store paths override defaults. Ordinary workspace reads create only the
+calling tool's folder under the shared parent. Empty folders supply no config,
+index or journal. Help creates nothing. Reads can use legacy paths until migration.
+Stop writers and preview migration with
 `python -m scout_core.migration --workspace .`, then repeat with `--apply`.
 Keep the reported originals for rollback.
 
-Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
+New Runner journals live in the resolved workspace. Home supplies global
+config.toml defaults for each tool. Per key, built-ins < home < workspace <
+explicit config < mapped environment < CLI (where supported).
+
+```text
+.evidence-scout/
+    scout-runner/runs/<journal-uuid>/
+        journal.sqlite
+        verification/runs/<verification-id>/
+    code-scout/verification/    # standalone checks
+```
+
+Start directly with `scout-runner run plan.json` in an interactive terminal
+or attach with `scout-runner tui <journal-uuid>`. For example, US-01 attempt
+1 can fail and attempt 2 pass. Inspect the accepted receipt's verification
+ID for the final gate and the recorded attempt for its launch trace.
+Historical journals may lack trace details. Stop writers, preview with
+`scout-runner migrate-run <journal-uuid>`, then run
+`scout-runner migrate-run <journal-uuid> --apply` to copy the journal.
+Legacy evidence stays in its original store.
+
+Indexes can contain source text. Track shared config.toml and scan config.yaml
+without credentials. Ignore generated files selectively in .gitignore:
+
+```gitignore
+/.evidence-scout/scout-runner/runs/
+/.evidence-scout/code-scout/verification/
+/.evidence-scout/code-scout/code-scout.db*
+/.evidence-scout/code-scout/graphify-out/
+/.evidence-scout/*/cache/
+/.evidence-scout/*/logs/
+/.evidence-scout/*/locks/
+/.evidence-scout/*/trajectories/
+```
 Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
-explicit Runner roots can relocate sensitive data. Read-only lookup should
-report missing evidence without initializing a store.
+explicit Runner roots can relocate sensitive data.
+Home Runner partitions hold legacy history.
 
 For workspace rollback stop all writers and set originals to the reported
 Originals directory. Run only the lines for migrated tools from the repository
@@ -926,3 +1007,66 @@ Inspect iterations and sources.iterations for the limit and its origin.
 Other keys inherit independently. Omit timeout_seconds in runner.toml to
 inherit 600 seconds. Add --iterations 10 for one invocation. Delete the
 folder iterations line or remove that single-setting file to restore 70.
+
+### Commercial evidence handoff
+
+Run from implementation/evidence-scout with a local file.
+
+```sh
+echo '{"schemaVersion":1,"accountId":"sample-001","runId":"run-1","offerId":"quote-intake","payload":{"notes":"Synthetic enquiry"}}' > sample-input.json
+.venv/bin/python -m ai_factory.skills.skill_tools commercial validate --run-id run-1 sample-input.json
+```
+
+IDs use 1–128 ASCII letters, digits, underscores or hyphens. Supply nonblank notes and an optional public source label (string or null). Stdout includes the computed source and a versioned fingerprint for ready inputs. Missing required fields block processing. Blocked and invalid results exit nonzero. Keep drafts in separate files.
+
+## Set up an existing project
+
+Run `factory setup --all` in the project or specify its directory.
+
+```sh
+factory setup --all --workspace ./project --dry-run --json
+factory setup --all --workspace ./project --prd tasks/prd.json
+factory setup --all --workspace ./project --prd tasks/prd.json --runner-draft input.json --json
+```
+
+Preview writes nothing. JSON reports each tool's path, actions, status and missing inputs. Exit zero can include Runner status `needs_configuration`. A PRD alone supplies stories. Setup leaves execution policy undecided until you provide bindings. No run starts.
+
+Under `.evidence-scout/` each CLI owns its directory.
+
+- **factory/** starts empty. Review the initialization plan before applying project choices.
+- **code-scout/config.yaml** indexes the workspace root as `workspace` with a 1 MiB source retention limit.
+- **review-scout/** uses built-in deterministic review with remote access disabled. LLM availability depends on local consent.
+- **scout-runner/** discovers installed skills and an available provider (fallback codex), suggesting four iterations. A valid draft generates runner.toml and verification.toml. An existing root runner.toml takes precedence.
+
+Save this workspace-relative input.json for a project with repo/src, .agents/skills/local/SKILL.md and story US-001 with one criterion. Choose editable paths and check argument arrays for your own project. Each criterion lists its check IDs in story order. Workers default to one and timeout to 1200 seconds.
+
+```json
+{
+  "schemaVersion": 1,
+  "provider": "codex",
+  "iterations": 2,
+  "repository": "repo",
+  "skills": ["local"],
+  "editable": {"US-001": ["repo/src/file.py"]},
+  "checks": {"test": ["pytest", "-q"]},
+  "criteria": {"US-001": [["test"]]}
+}
+```
+
+After interruption, preview again and repeat the same command. Setup preserves existing settings and unrelated files. Resolve incomplete policy pairs or unsafe links before retrying.
+
+### Interactive workspace setup
+
+Install the optional UI with `pip install 'code-scout[tui]'`.
+Run `factory setup` or `factory setup --tui --workspace . --prd tasks/prd.json`.
+Add `--dry-run` for preview only. For Runner alone use
+`scout-runner setup --tui --cwd . --prd tasks/prd.json`. Runner setup and init
+default to line prompts.
+
+The heading shows the current step above a menu or text field. Hints appear
+below. Use arrows or type a choice number, Enter to continue, Esc to go back
+and Ctrl+C to quit. Start in the current directory with native tool defaults
+(deterministic Review, remote access off). Review planned changes before Apply.
+
+For unattended use run `factory setup --all --dry-run --json`, then remove
+`--dry-run` to apply. JSON and Runner draft input require `--all`.

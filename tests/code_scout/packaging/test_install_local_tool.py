@@ -29,7 +29,7 @@ def _run_installer(
     )
     tool_bin = tmp_path / "uv tools"
     tool_bin.mkdir()
-    for name in ("factory", "review-scout", "code-scout"):
+    for name in ("factory", "review-scout", "code-scout", "scout-runner"):
         executable = tool_bin / name
         executable.write_text("#!/bin/sh\nexit 0\n")
         executable.chmod(0o755)
@@ -86,7 +86,7 @@ def test_installer_adds_all_engine_providers_to_the_code_scout_tool_environment(
             "3.12",
             "--with",
             RLM_REQUIREMENT,
-            str(PROJECT_ROOT),
+            f"{PROJECT_ROOT}[tui]",
         ],
     ]
 

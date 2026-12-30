@@ -11,7 +11,7 @@ from ..utils.scope import Boundaries, ScopeError, relative
 
 ASSET_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assets/manifest.json"
-MANIFEST_SHA256 = "faa2cfe65eb9333552612fa21294c2d80e82b29dcd27f55890f84ab4f375c01e"
+MANIFEST_SHA256 = "ec680241701fde6a7cd0288f9bc232ff7f9259da3d0bfc640a059f08a356d852"
 ASSET_PATH = re.compile(
     r"assets/(?:skills|agents|prompts|templates|profiles|schemas|licenses|references)"
     r"/[a-z0-9][a-z0-9_-]*(?:/[a-zA-Z0-9_-]+)*(?:\.[a-z0-9_-]+)*\.[a-z]+"
@@ -76,7 +76,14 @@ def verify_assets(root: Path = ASSET_ROOT) -> dict[str, bytes]:
 
     assets = {}
     for path, digest in pins.items():
-        data = _read_file(root, path)
+        try:
+            data = _read_file(root, path)
+        except AssetError as exc:
+            if exc.code == "missing-asset" and re.fullmatch(
+                r"assets/skills/[^/]+/[^/]+/agents/openai[.]yaml", path
+            ):
+                continue
+            raise
         if hashlib.sha256(data).hexdigest() != digest:
             raise AssetError("asset-digest-mismatch", path)
         assets[path] = data

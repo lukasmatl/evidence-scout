@@ -80,3 +80,61 @@ def test_ready():
 def test_invalid_edge(parent):
     with pytest.raises(ValueError, match=r"userStories\[\d\].dependsOn\[0\]"):
         _plan(("a", 1, [parent], False), ("b", 2, ["a"], True))
+
+
+def test_dispatch_prd_identity(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from uuid import UUID
+
+    from scout_runner.commands import cli
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    root = tmp_path / "workspace"
+    root.mkdir()
+    monkeypatch.chdir(root)
+    (root / "config").write_text("")
+    policy = SimpleNamespace(
+        workers=1,
+        max_turns=1,
+        timeout_seconds=1,
+        run_timeout_seconds=5,
+        sources=[],
+        iterations=1,
+        provider="local",
+        choice=None,
+        repositories=[],
+        stories=[],
+    )
+    monkeypatch.setattr(
+        "scout_runner.coverage.selected_profile", lambda _: SimpleNamespace(gates=[])
+    )
+    runs = {}
+
+    def capture(journal, *args):
+        event = next(e for e in journal.snapshot()["events"] if e["type"] == "inputs")
+        runs[UUID(journal.run_id)] = json.loads(event["payload"])
+        return 0
+
+    monkeypatch.setattr(cli, "drive", capture)
+    data = json.loads(PLAN.read_bytes())
+    rows = data["userStories"][:2]
+    data["userStories"] = rows
+    rows[1]["passes"] = False
+    rows[1]["dependsOn"] = []
+    for name in ("alpha", "beta", "alpha"):
+        rows[0]["title"] = name
+        path = Path(name + ".json")
+        path.write_text(json.dumps(data))
+        plan = read_plan(path)
+        assert cli.dispatch([(root, plan, Path("config"), policy, path)], 1) == 0
+        payload = list(runs.values())[-1]
+        assert payload["prd_path"] == str(path)
+        assert payload["plan"] == str(root / path)
+        assert payload["source_hash"] == plan.source_hash
+        assert payload["stories"] == [
+            {"id": r["id"], "title": r["title"]} for r in rows
+        ]
+        assert "US-001" in payload["inherited"]
+    assert len(runs) == 3
+    first, second, repeat = runs.values()
+    assert first["source_hash"] == repeat["source_hash"] != second["source_hash"]

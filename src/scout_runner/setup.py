@@ -128,3 +128,73 @@ def render_policy(draft: SetupDraft) -> str:
             ]
         )
     return "\n".join(lines) + "\n"
+
+
+def load_setup_draft(workspace: Path, plan: Plan, file: str | Path) -> SetupDraft:
+    """Read only the explicitly selected workspace-relative JSON file."""
+    from json import loads
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate key {key}")
+            result[key] = value
+        return result
+
+    def strings(values, field):
+        if not isinstance(values, list):
+            raise ValueError(f"Expected array for {field}")
+        return tuple(string(value, field) for value in values)
+
+    root = workspace.resolve()
+    path = resolve(root, str(file), "draft")
+    if not path.is_file():
+        raise ValueError("Expected draft file")
+    data = loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    fields = {
+        "schemaVersion",
+        "provider",
+        "iterations",
+        "repository",
+        "skills",
+        "editable",
+        "checks",
+        "criteria",
+    }
+    if not isinstance(data, dict) or data.keys() != fields:
+        raise ValueError("Invalid draft fields")
+    if type(data["schemaVersion"]) is not int or data["schemaVersion"] != 1:
+        raise ValueError("Expected schemaVersion 1")
+    pending = {story.id for story in plan.stories if not story.inherited}
+    for field in ("editable", "criteria", "checks"):
+        mapping = data[field]
+        if not isinstance(mapping, dict) or (
+            field != "checks" and mapping.keys() != pending
+        ):
+            raise ValueError(f"Invalid {field} mapping")
+
+    criteria = {}
+    for story, groups in data["criteria"].items():
+        if not isinstance(groups, list):
+            raise ValueError("Expected criterion array")
+        bindings = tuple(strings(group, "criterion") for group in groups)
+        if any(len(group) != len(set(group)) for group in bindings):
+            raise ValueError("Duplicate criterion check")
+        criteria[story] = bindings
+
+    draft = SetupDraft(
+        workspace=root,
+        plan=plan,
+        provider=string(data["provider"], "provider"),
+        iterations=data["iterations"],
+        repository=string(data["repository"], "repository"),
+        skills=strings(data["skills"], "skills"),
+        editable={
+            key: strings(paths, "editable") for key, paths in data["editable"].items()
+        },
+        checks={key: strings(argv, "argv") for key, argv in data["checks"].items()},
+        criteria=criteria,
+    )
+    render_policy(draft)
+    return draft

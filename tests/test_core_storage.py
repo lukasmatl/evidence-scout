@@ -127,3 +127,157 @@ def test_unrelated_factory_and_home_override(tmp_path, monkeypatch):
         global_config_path({"CODE_SCOUT_HOME": str(old)}, create=True)
         == old / "config.toml"
     )
+
+
+def test_workspace_runs(tmp_path, monkeypatch):
+    from uuid import UUID
+
+    from scout_core.storage import run_directory
+    from scout_runner.storage import report
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    for workspace in (tmp_path / "one", tmp_path / "two"):
+        workspace.mkdir()
+        for number in (1, 2):
+            run_id = UUID(int=number)
+            expected = workspace / ".evidence-scout/scout-runner/runs" / str(run_id)
+            assert run_directory(workspace, run_id) == expected
+            assert not expected.exists()
+            assert (
+                report.run_directory(str(run_id), workspace=workspace, create=True)
+                == expected
+            )
+            assert expected.stat().st_mode & 0o777 == 0o700
+    assert report.run_directory(
+        run_id, create=False
+    ) == tmp_path / expected.relative_to(workspace)
+    assert not (tmp_path / "home").exists()
+
+
+@pytest.mark.parametrize("create", [False, True])
+def test_run_boundaries(tmp_path, monkeypatch, create):
+    from uuid import UUID
+
+    from scout_core.storage import run_directory
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    for name in ("bad", "../outside", str(tmp_path), "a" * 32):
+        with pytest.raises(ValueError):
+            run_directory(workspace, name, create=create)
+    assert not list(workspace.iterdir())
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    run_id = UUID(int=1)
+    directory = workspace
+    for part in (".evidence-scout", "scout-runner", "runs", str(run_id)):
+        directory /= part
+        directory.symlink_to(outside)
+        with pytest.raises((ValueError, OSError)):
+            run_directory(workspace, run_id, create=create)
+        assert not list(outside.iterdir())
+        directory.unlink()
+        directory.mkdir()
+
+
+@pytest.mark.parametrize(
+    ("tool", "defaults", "key", "personal", "project", "cli"),
+    [
+        (
+            "code-scout",
+            {"profile": "", "engines": {"fast": {"max_turns": 8}}},
+            "profile",
+            "fast",
+            "sub",
+            "reasoning",
+        ),
+        (
+            "scout-runner",
+            dict(timeout_seconds=1200, iterations=4, agent="", model="", variant=""),
+            "iterations",
+            9,
+            3,
+            1,
+        ),
+    ],
+)
+@pytest.mark.parametrize("selected", [False, True])
+def test_workspace_preferences(
+    tmp_path, monkeypatch, tool, defaults, key, personal, project, cli, selected
+):
+    from scout_core.config import ConfigError, resolve_config
+
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    directory = home / ".evidence-scout" / tool
+    env = {}
+    if selected:
+        directory = tmp_path / "selected"
+        env[tool.upper().replace("-", "_") + "_HOME"] = str(directory)
+    directory.mkdir(parents=True)
+    global_file = directory / "config.toml"
+    content = f"{key} = {personal!r}\n"
+    global_file.write_text(content)
+    workspace = tmp_path / "project"
+    local = workspace / ".evidence-scout" / tool / "config.toml"
+    local.parent.mkdir(parents=True)
+    sibling = tmp_path / "other"
+    sibling.mkdir()
+
+    def resolve(root, **flags):
+        return resolve_config(
+            tool, defaults, workspace=root, environment=env, flags=flags
+        )
+
+    assert resolve(workspace).values[key] == personal
+    local.write_text(f"{key} = {project!r}")
+    settings = resolve(workspace)
+    assert settings.values == {**defaults, key: project}
+    assert settings.provenance[key] == str(local)
+    override = resolve(workspace, **{key: cli})
+    assert override.values[key] == cli
+    assert override.provenance[key] == "CLI"
+    assert resolve(sibling).values == {**defaults, key: personal}
+    for invalid in ("[", f"{key} = true", 'runs = "generated"'):
+        local.write_text(invalid)
+        with pytest.raises(ConfigError, match="config.toml"):
+            resolve(workspace)
+    assert global_file.read_text() == content
+    assert list(directory.iterdir()) == [global_file]
+
+
+def test_preloaded_code_scout_defaults(tmp_path, monkeypatch):
+    from scout_core.config import ConfigError, resolve_config
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    workspace = tmp_path / "repo"
+    local = workspace / ".evidence-scout/code-scout/config.toml"
+    local.parent.mkdir(parents=True)
+    defaults = {"profile": "fast", "engines": {"fast": {"max_turns": 8}}}
+
+    def resolve(**flags):
+        return resolve_config(
+            "code-scout",
+            defaults,
+            workspace=workspace,
+            environment={},
+            global_loaded=True,
+            flags=flags,
+        )
+
+    local.write_text("engines.fast.max_turns = 12")
+    assert resolve().values == {
+        "profile": "fast",
+        "engines": {"fast": {"max_turns": 12}},
+    }
+    assert (
+        resolve(engines={"fast": {"max_turns": 6}}).values["engines"]["fast"][
+            "max_turns"
+        ]
+        == 6
+    )
+    local.write_text("engines.fast.max_turns = 101")
+    with pytest.raises(ConfigError, match="max_turns"):
+        resolve()

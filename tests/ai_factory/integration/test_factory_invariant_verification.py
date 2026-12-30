@@ -34,7 +34,9 @@ def test_invariant_verification(tmp_path, monkeypatch):
     ]:
         assert f"{command} --rules invariants.json --format json" in content
     assert "code-scout-change-verification" in content
-    assert f"${name}" in (skill.parent / "agents/openai.yaml").read_text()
+    metadata = skill.parent / "agents/openai.yaml"
+    if metadata.exists():
+        assert f"${name}" in metadata.read_text()
     assert main(args) == 0
     skill.write_text("custom")
     assert main(args) == 2

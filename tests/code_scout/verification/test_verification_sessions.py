@@ -735,3 +735,97 @@ def _write(path: Path, text: str) -> None:
 
 def _git(repo: Path, *arguments: str) -> None:
     subprocess.run(["git", *arguments], cwd=repo, check=True, capture_output=True)
+
+
+def test_selected_sessions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from code_scout.verification.service import show_attempt
+    from scout_core.storage import storage_path
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    _repo(workspace / "api")
+    policy = _policy(workspace / "policy.toml", repositories=("api",), protected=False)
+    base = storage_path("code-scout", workspace=workspace)
+    records = []
+    for directory in (base / "one", base / "two", None):
+        options = dict(workspace_root=workspace, verification_dir=directory)
+        session = begin_session(
+            **options,
+            repositories=(("api", "api", MemberRole.EDITABLE),),
+            policy_path=policy,
+            profile_id="default",
+        )
+        attempt = begin_attempt(**options, session_id=session.id, label="edit")
+        records.append((options, session.id, attempt.id))
+    for options, sid, aid in records:
+        assert [
+            a["id"] for a in show_session(**options, session_id=sid)["attempts"]
+        ] == [aid]
+        assert show_attempt(**options, attempt_id=aid)["attempt"]["session_id"] == sid
+        for other, foreign, task in records:
+            if other != options:
+                with pytest.raises(AttemptLifecycleError):
+                    show_session(**options, session_id=foreign)
+                with pytest.raises(AttemptLifecycleError):
+                    show_attempt(**options, attempt_id=task)
+
+
+def test_selected_gate_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from code_scout.verification.service import inspect_run
+    from scout_core.storage import storage_path
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    repo = _repo(workspace / "api")
+    policy = _policy(workspace / "policy.toml", repositories=("api",), protected=False)
+    policy.write_text(policy.read_text().replace('argv = ["true"]', 'argv = ["pwd"]'))
+    base = storage_path("code-scout", workspace=workspace)
+    from uuid import uuid4
+
+    from scout_runner.storage.journal import verification_directory
+
+    snapshot = {
+        "runs": [{"workspace": str(workspace), "id": str(uuid4())}],
+        "events": [{"payload": b"{}"}],
+    }
+    assert verification_directory(snapshot) is None
+    snapshot["events"][0]["payload"] = b'{"verification_store":1}'
+    directory = verification_directory(snapshot)
+    assert directory.parent.name == snapshot["runs"][0]["id"]
+    options = dict(workspace_root=workspace, verification_dir=directory)
+    session = begin_session(
+        **options,
+        repositories=(("api", "api", MemberRole.EDITABLE),),
+        policy_path=policy,
+        profile_id="default",
+    )
+    attempt = begin_attempt(**options, session_id=session.id, label="edit")
+    task = verify(**options, session_id=session.id, attempt_id=attempt.id)
+    run_id = task["run_id"]
+    assert inspect_run(**options, run_id=run_id)["outcome"] == "VERIFIED"
+    log = directory / "runs" / run_id / "gates/api-check.stdout.log"
+    assert log.read_text().strip() == str(repo.resolve())
+    assert (
+        finish_attempt(**options, attempt_id=attempt.id, run_id=run_id)["receipt"][
+            "run_id"
+        ]
+        == run_id
+    )
+    second = begin_attempt(**options, session_id=session.id, label="review")
+    assert second.id != attempt.id
+    with pytest.raises(VerificationServiceError, match="this attempt"):
+        finish_attempt(**options, attempt_id=second.id, run_id=run_id)
+    fresh = verify(**options, session_id=session.id, attempt_id=second.id)
+    finish_attempt(**options, attempt_id=second.id, run_id=fresh["run_id"])
+    final = verify(**options, session_id=session.id)
+    finish_session(**options, session_id=session.id, run_id=final["run_id"])
+    assert (
+        show_session(**options, session_id=session.id)["completion_receipt"]["run_id"]
+        == final["run_id"]
+    )
+    assert not any((directory / "tmp").iterdir())
+    assert not (base / "verification").exists()

@@ -5,7 +5,8 @@ from hashlib import sha256
 from pathlib import Path
 
 from scout_runner.policy import Policy, resolve
-from scout_runner.stories import Story
+from scout_runner.prompt import instructions, load_template
+from scout_runner.stories import Plan, Story
 
 
 def render_assignment(
@@ -20,6 +21,9 @@ def render_assignment(
     remaining_seconds: int,
     max_bytes: int,
     repair: dict | None = None,
+    plan: Plan | None = None,
+    accepted=(),
+    template: str | None = None,
 ) -> bytes:
     scope = dict(policy.stories)[story.id]
     skills = []
@@ -39,7 +43,17 @@ def render_assignment(
             )
         )
     packet = dict(
+        instructions=instructions(
+            story,
+            scope,
+            template
+            if template is not None
+            else load_template(skill_root.parent.parent),
+            plan,
+            accepted,
+        ),
         task=dict(
+            depends_on=story.depends_on,
             id=story.id,
             title=story.title,
             description=story.description,

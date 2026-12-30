@@ -81,7 +81,14 @@ def decode(turn: Turn, line: str) -> tuple[Turn, Observation | None]:
         usage={
             key: value
             for key, value in event["usage"].items()
-            if key in ("input_tokens", "output_tokens", "total_tokens")
+            if key
+            in (
+                "input_tokens",
+                "output_tokens",
+                "total_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
             and type(value) is int
             and value >= 0
         }

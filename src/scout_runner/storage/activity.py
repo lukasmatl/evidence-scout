@@ -6,6 +6,7 @@ import re
 import sqlite3
 import time
 import unicodedata
+from collections import deque
 from contextlib import closing
 from threading import Event, RLock, Thread
 
@@ -16,8 +17,10 @@ from code_scout.verification.store import StreamingRedactor
 def observe(row, status, now, connected=True):
     data = json.loads(row[0]) if row else {}
     beat = data.get("heartbeat")
-    if status != "active":
+    if status not in ("active", "pause.requested", "suspended"):
         health = "finished"
+    elif data.get("phase") == "stopped":
+        health = "stopped"
     elif not connected or beat is None:
         health = "disconnected"
     elif now - beat > 15:
@@ -38,11 +41,15 @@ def observe(row, status, now, connected=True):
 
 class Activity:
     def __init__(self, journal, clock=time.time):
+        from scout_runner.execution.pause import LivePause
+
+        self.pause = LivePause(journal)
         self.path = journal._db.execute("PRAGMA database_list").fetchone()[2]
         self.generation = journal.generation
         self.clock = clock
         self.lock = RLock()
         self.pending = []
+        self.provider = deque(maxlen=256)
         self.launch = None
         self.hidden = tuple(
             value
@@ -61,12 +68,14 @@ class Activity:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS fragments("
                 "sequence INTEGER PRIMARY KEY AUTOINCREMENT, launch TEXT, "
-                    "stream TEXT, fragment TEXT, truncated INTEGER)"
+                "stream TEXT, fragment TEXT, truncated INTEGER)"
             )
         self.set("controller")
 
     def begin(self, launch):
         with self.lock:
+            self.pending.extend(self.provider)
+            self.provider.clear()
             self.launch = str(launch)
             self.remaining = 128
             self.cut = False
@@ -79,7 +88,7 @@ class Activity:
         def write(chunk):
             nonlocal escape
             self.output()
-            if not launch or self.cut:
+            if not launch or (self.cut and name != "provider"):
                 return
             clean = bytearray()
             for byte in chunk:
@@ -99,10 +108,14 @@ class Activity:
                     escape = "start"
                 elif byte >= 32 or byte in (9, 10):
                     clean.append(byte)
-            for i in range(0, len(clean), 1024):
-                safe = redactor.feed(bytes(clean[i : i + 1024])).decode(
-                    errors="replace"
-                )
+            # A prompt is one complete, bounded stdin packet. Keep UTF-8 and
+            # credential matches intact without consuming the output budget.
+            size = max(1, len(clean)) if name == "prompt" else 1024
+            for i in range(0, len(clean), size):
+                raw = redactor.feed(bytes(clean[i : i + size]))
+                if name == "prompt":
+                    raw += redactor.finish()
+                safe = raw.decode(errors="replace")
                 safe = "".join(
                     c
                     for c in safe
@@ -115,9 +128,15 @@ class Activity:
                     safe,
                 )
                 with self.lock:
-                    if launch != self.launch or self.cut:
+                    if launch != self.launch or (self.cut and name != "provider"):
                         return
                     if safe:
+                        if name == "provider":
+                            self.provider.append((launch, name, safe, 0))
+                            continue
+                        if name == "prompt":
+                            self.pending.append((launch, name, safe, 0))
+                            continue
                         self.cut = self.remaining == 0
                         self.pending.append(
                             (launch, name, "" if self.cut else safe, int(self.cut))
@@ -129,6 +148,8 @@ class Activity:
     def publish(self):
         with self.lock:
             batch, self.pending = self.pending, []
+            batch.extend(self.provider)
+            self.provider.clear()
         with closing(sqlite3.connect(self.path)) as db, db:
             if batch:
                 db.executemany(
@@ -136,6 +157,15 @@ class Activity:
                     "SELECT ?,?,?,? FROM runs WHERE generation=?",
                     [(*item, self.generation) for item in batch],
                 )
+                for launch in {item[0] for item in batch if item[1] == "provider"}:
+                    # Keep following live output even after a noisy tool call.
+                    db.execute(
+                        "DELETE FROM fragments WHERE launch=? AND stream='provider' "
+                        "AND sequence < (SELECT sequence FROM fragments WHERE "
+                        "launch=? AND stream='provider' ORDER BY sequence DESC "
+                        "LIMIT 1 OFFSET 255)",
+                        (launch, launch),
+                    )
                 db.commit()
 
             db.execute(

@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from uuid import UUID
 
 from code_scout.core.errors import CodeScoutError
 from review_scout.findings.claims import validate_claims
@@ -20,7 +21,10 @@ from review_scout.planning.context import EvidencePackLimits, budget, context
 from review_scout.planning.impact import inspect_impact
 from review_scout.planning.receipts import inspect_receipt
 from review_scout.planning.rules import load_rules
+from scout_core.storage import initialize_workspace_directory
 from scout_core.storage_help import STORAGE_HELP
+
+
 
 
 def parse(argv):
@@ -39,6 +43,7 @@ def parse(argv):
         selector.add_argument("--staged", action="count", default=0)
         selector.add_argument("--base", action="append")
         selector.add_argument("--run-id", action="append")
+        command.add_argument("--runner-id", type=UUID)
         command.add_argument("--workspace", default=".")
         command.add_argument("--rules", type=Path)
         command.add_argument("--format", choices=("text", "json"), default="text")
@@ -88,6 +93,8 @@ def parse(argv):
                 parser.error("Unknown or invalid profile")
     if args.command == "show":
         return args
+    if args.runner_id and not args.run_id:
+        parser.error("--runner-id requires --run-id")
     values = args.base or args.run_id or [True] * args.staged
     if len(values) != 1 or not values[0] or getattr(args, "max_characters", 1) <= 0:
         parser.error("expected a single selector and positive budget")
@@ -102,7 +109,7 @@ def inspect(args, root):
     manifest = load_rules(root, args.rules)
     selection = None
     if args.run_id:
-        receipt = inspect_receipt(root, args.run_id[0])
+        receipt = inspect_receipt(root, args.run_id[0], args.runner_id)
         plan = plan_run(receipt, manifest[0])
         report = review_run(receipt, manifest[0])
     else:
@@ -142,7 +149,7 @@ def inspect(args, root):
                 raise ValueError
         except ValueError as error:
             raise CodeScoutError("Spec changed during inspection") from error
-    if args.run_id and inspect_receipt(root, args.run_id[0]) != receipt:
+    if args.run_id and inspect_receipt(root, args.run_id[0], args.runner_id) != receipt:
         raise CodeScoutError("Retained evidence changed during inspection")
     if args.rules:
         try:
@@ -216,6 +223,7 @@ def main(argv=None):
         root = Path(args.workspace).expanduser().resolve()
         if not root.is_dir():
             raise ValueError("invalid workspace")
+        initialize_workspace_directory("review-scout", root)
         if args.command == "show":
             try:
                 report = archive(root, args.report_id)

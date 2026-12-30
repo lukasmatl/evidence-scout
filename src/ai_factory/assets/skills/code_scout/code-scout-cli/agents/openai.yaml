@@ -1,4 +1,0 @@
-interface:
-  display_name: "Code Scout Cli"
-  short_description: "Code Scout Cli for standalone repositories"
-  default_prompt: "Use $code-scout-cli to assess the supplied repository evidence."

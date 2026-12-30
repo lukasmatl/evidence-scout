@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
+from scout_core.storage import initialize_workspace_directory
 from scout_core.storage_help import STORAGE_HELP
 from scout_runner.policy import launch_command, resolve_job
 from scout_runner.providers import claude, codex, dsh
@@ -108,15 +109,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     command.add_argument("--no-setup", action="store_true")
     command.add_argument("--controller", action="store_true", help=argparse.SUPPRESS)
     command.description = (
-        "Interactive terminals with Textual open a ready preview. "
-        "s starts once, q exits before start or detaches with a reattach command. "
+        "Interactive terminals with Textual wait for s to start or q to quit. "
+        "Use --prd, --task-range, --agent, --model, --variant "
+        "and --iterations before launch. q detaches with a reattach command. "
         "JSON, noninteractive and core-only runs are headless."
     )
     command.add_argument(
         "--headless",
         "--no-tui",
         action="store_true",
-        help="start immediately without the preview",
+        help="run without the live queue",
     )
     batch = commands.add_parser("batch")
     batch.add_argument("manifest", type=Path)
@@ -156,14 +158,37 @@ def main(argv: Sequence[str] | None = None) -> int:
             command.add_argument("story")
         command.add_argument("--json", action="store_true")
     setup = commands.add_parser("setup", aliases=["init"])
+    setup.add_argument("--tui", action="store_true", help="Open Runner setup wizard")
     setup.add_argument("--force", action="store_true")
     setup.add_argument("--cwd", type=Path, default=Path.cwd())
-    setup.add_argument("--prd", default="tasks/prd.json")
+    setup.add_argument("--prd")
+    migrate = commands.add_parser(
+        "migrate-run",
+        description="Stop old controllers before upgrading. Defaults to dry run.",
+    )
+    migrate.add_argument("run_id", type=UUID)
+    migrate.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "migrate-run":
+        from scout_runner.storage.journal import migrate_run
+
+        print("Stop old controllers before switching versions.")
+        try:
+            print(migrate_run(Path.cwd(), args.run_id, apply=args.apply))
+            return 0
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            print(exc)
+            return 1
     if args.command in ("setup", "init"):
+        if args.tui:
+            from ai_factory.setup_all import launch_wizard
+
+            return launch_wizard(args.cwd, args.prd, runner_only=True)
         from scout_runner.wizard import review, select_defaults, select_prd
 
-        prd = select_prd(args.cwd, args.prd)
+        prd = select_prd(
+            args.cwd, args.prd if args.prd is not None else "tasks/prd.json"
+        )
         if prd is None:
             return 1
         defaults = select_defaults(args.cwd)
@@ -186,6 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
                 BatchApp(args.batch).run()
             else:
+                initialize_workspace_directory("scout-runner", Path.cwd())
                 QueueApp(Path.cwd(), args.run_id).run()
         except (ValueError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
@@ -194,10 +220,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         from scout_runner.execution.reconcile import export_plan
 
         try:
-            from scout_runner.storage.report import run_directory
-
-            out = args.out or run_directory(args.run_id, create=True) / "evidence.json"
-            export_plan(Path.cwd(), args.run_id, out)
+            initialize_workspace_directory("scout-runner", Path.cwd())
+            export_plan(Path.cwd(), args.run_id, args.out)
         except Exception as exc:
             print(f"Export blocked: {exc}", file=sys.stderr)
             return 3
@@ -228,6 +252,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 3
     if args.command in ("report", "status", "inspect", "pause", "cancel"):
         try:
+            initialize_workspace_directory("scout-runner", Path.cwd())
             if args.command == "pause":
                 request_pause(Path.cwd(), args.run_id)
             if args.command == "cancel":
@@ -243,7 +268,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
                 result = summarize(result)
                 if args.save or args.read:
-                    result = local_report(args.run_id, result, save=args.save)
+                    result = local_report(
+                        args.run_id, result, save=args.save, workspace=Path.cwd()
+                    )
         except (ValueError, OSError, sqlite3.Error) as exc:
             parser.error(str(exc))
         print(json.dumps(result, indent=None if args.json else 2))
@@ -339,8 +366,11 @@ def execute_plan(args, parser):
                     from scout_runner import wizard
 
                     root = Path.cwd()
-                    prd = wizard.select_prd(root, str(args.prd))
-                    defaults = prd and wizard.select_defaults(root)
+                    prd = args.prd
+                    defaults = wizard.quick_draft(root, prd)
+                    if defaults is None:
+                        prd = wizard.select_prd(root, str(args.prd))
+                        defaults = prd and wizard.select_defaults(root)
                     saved = defaults and wizard.review(root, prd, defaults, False)
                     if not saved:
                         return 1
@@ -354,7 +384,12 @@ def execute_plan(args, parser):
             and not args.config
         ):
             parser.error("Agent options require --config")
-        if args.prd and not args.config and args.command != "validate":
+        if args.command == "plan" and args.config:
+            initialize_workspace_directory("scout-runner", Path.cwd())
+        if (args.prd and not args.config and args.command != "validate") or (
+            args.command == "run"
+            and not any(not story.inherited for story in plan.stories)
+        ):
             import shlex
 
             passed = sum(story.inherited for story in plan.stories)
@@ -399,6 +434,10 @@ def execute_plan(args, parser):
             report["choice"] = policy.choice
             report["iterations"] = policy.iterations
             if args.command == "run":
+                if not args.controller:
+                    outcome = handle_active_run(args)
+                    if outcome is not None:
+                        return outcome
                 if (
                     not (args.headless or args.json)
                     and sys.stdin.isatty()
@@ -407,12 +446,12 @@ def execute_plan(args, parser):
                     try:
                         import textual  # noqa: F401
 
-                        from scout_runner.tui.app import Preview
+                        from scout_runner.tui.app import QueueApp  # noqa: F401
                     except ModuleNotFoundError as exc:
                         if exc.name != "textual":
                             raise
                     else:
-                        return interactive(args, plan, policy, Preview)
+                        return interactive(args, plan, policy)
                     if configured:
                         try:
                             answer = input("Start now? [y/N] ")
@@ -443,6 +482,10 @@ def execute_plan(args, parser):
                         run_timeout_seconds=policy.run_timeout_seconds,
                     ),
                 )
+    except BlockingIOError:
+        parser.error(
+            "Workspace busy. Check for a Runner in this or a nested workspace."
+        )
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     if args.json or args.command == "plan":
@@ -452,13 +495,69 @@ def execute_plan(args, parser):
     return 0
 
 
-def interactive(args, plan, policy, preview):
+def handle_active_run(args):
+    import time
+
+    from scout_runner.storage.journal import active_run, query, request_cancel
+
+    root = Path.cwd()
+    run = active_run(root)
+    if run is None:
+        return None
+    command = f"scout-runner tui {run}"
+    if args.headless or args.json or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise ValueError(f"Run {run} already active. Use {command}")
+    owner = query(root, run, None)
+    titles = dict(owner.get("queue", []))
+    title = next(
+        (
+            titles.get(row["story_id"])
+            for row in owner["stories"]
+            if row["state"] == "active"
+        ),
+        None,
+    )
+    print(f"PRD {owner.get('prd_path') or 'unknown'} | Story {title or 'unknown'}")
+    print(f"Active run {run} in {root}")
+    try:
+        action = (
+            input("Open / stop / restart (stop and start fresh) / quit [open] ")
+            .strip()
+            .lower()
+        )
+    except (EOFError, KeyboardInterrupt):
+        return 1
+    if action in ("", "open"):
+        try:
+            from scout_runner.tui.app import QueueApp
+        except ModuleNotFoundError:
+            print(f"TUI unavailable. Use scout-runner status {run}")
+            return 1
+        QueueApp(root, run).run()
+        return 0
+    if action not in ("stop", "restart"):
+        return 0
+    if active_run(root) != run:
+        raise ValueError("Active run changed. Retry to see the current run.")
+    request_cancel(root, run)
+    print(f"Cancellation requested for {run}. Waiting for shutdown.")
+    deadline = time.monotonic() + 30
+    while active_run(root) == run:
+        if time.monotonic() >= deadline:
+            raise ValueError(f"Still stopping. Check scout-runner status {run}")
+        time.sleep(0.25)
+    if active_run(root) is not None:
+        raise ValueError("Another run started during shutdown.")
+    return None if action == "restart" else 0
+
+
+def interactive(args, plan, policy):
     import shlex
     from uuid import UUID
 
-    from scout_runner.tui.app import QueueApp
+    from scout_runner.tui.app import Preview, QueueApp
 
-    screen = preview(plan, policy)
+    screen = Preview(plan, policy)
     screen.base_policy = getattr(args, "base_policy", policy)
     if getattr(policy, "sources", None):
         screen.origin = str(policy.sources)
@@ -651,13 +750,16 @@ def dispatch(queues, workers, budget=None, *, announce=False, started=None):
         journal, (root, plan, config, policy, plan_path) = pair
         if stop.is_set():
             return 130
-        plan_path = root / plan_path
+        original_path = plan_path
+        plan_path = root / original_path
         with journal.transition(
             "inputs",
             "inputs",
             json.dumps(
                 dict(
                     plan=str(plan_path.absolute()),
+                    prd_path=str(original_path),
+                    stories=[dict(id=s.id, title=s.title) for s in plan.stories],
                     config=str(root / config),
                     timeout_seconds=policy.timeout_seconds,
                     sources=policy.sources,
@@ -705,6 +807,8 @@ def dispatch(queues, workers, budget=None, *, announce=False, started=None):
         budget = sum(turns for _, _, turns in assignments)
     if type(budget) is not int:
         raise ValueError("expected integer turn budget")
+    for root, *_ in queues:
+        initialize_workspace_directory("scout-runner", root)
     with schedule_runs(
         tuple(assignments), workers=len(queues), turn_budget=budget
     ) as journals:
@@ -770,11 +874,16 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
     from scout_runner.evidence.admission import admit
     from scout_runner.evidence.completion import complete
     from scout_runner.execution.supervisor import Observation, supervise
+    from scout_runner.prompt import load_template
+    from scout_runner.providers.codex_usage import SessionUsage
+    from scout_runner.providers.display import transcript
     from scout_runner.runtime.decisions import Turn
     from scout_runner.runtime.events import Checks
     from scout_runner.storage.journal import IterationExhausted, read_status
+    from scout_runner.tokens import counts
 
     root = Path(journal.snapshot()["runs"][0]["workspace"])
+    template = load_template(root)
     ready = plan.ready(frozenset(accepted), frozenset())
 
     def cancelled():
@@ -787,12 +896,23 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
     activity = None
 
     async def watch(command, **kwargs):
+        nonlocal meter
+        loop = asyncio.get_running_loop()
+        next_poll = 0
         task = asyncio.create_task(supervise(command, **kwargs))
         try:
             while not task.done():
                 if cancelled():
                     task.cancel()
                     break
+                if adapter is codex and state.session and loop.time() >= next_poll:
+                    meter = meter or SessionUsage(state.session, root)
+                    usage = await asyncio.to_thread(meter.poll)
+                    if usage and not state.usage:
+                        activity.data.update(
+                            token_launch=activity.launch, tokens=counts(usage)
+                        )
+                    next_poll = loop.time() + 0.5
                 await asyncio.wait([task], timeout=0.1)
             return await task
         finally:
@@ -837,6 +957,11 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                 session, attempt = admit(journal, config, plan)
             scope = dict(policy.stories)[story.id]
             for index in range(len(history), policy.max_turns):
+                # A repair has its own resumable checkpoint before the next launch.
+                if index > len(history):
+                    state = pause_control(journal, "boundary")
+                    if state != "active":
+                        return 130 if state == "cancelled" else 0
                 if cancelled():
                     return 130
                 limit = persisted_iterations(journal.snapshot())
@@ -861,6 +986,9 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                     repair=repair,
                     remaining_seconds=policy.timeout_seconds,
                     max_bytes=131072,
+                    plan=plan,
+                    accepted=accepted,
+                    template=template,
                 )
                 launch = uuid4()
                 turn = Turn(
@@ -884,14 +1012,19 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                 if provider != name:
                     raise ValueError("provider mismatch")
                 state = adapter.Turn()
+                meter = None
                 activity.begin(launch)
-                activity.stream("prompt")(prompt[:4096])
+                activity.stream("prompt")(prompt)
                 display = activity.stream("provider")
 
                 def decode(line, adapter=adapter, activity=activity, display=display):
                     nonlocal state
                     activity.output()
                     state, event = adapter.decode(state, line)
+                    if getattr(state, "usage", None):
+                        activity.data.update(
+                            token_launch=activity.launch, tokens=counts(state.usage)
+                        )
                     if event is not None:
                         record = json.loads(line)
                         item = record.get("item")
@@ -904,24 +1037,12 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                                         [
                                             node[:80],
                                             str(parent or "")[:80],
-                                            event.value[:80],
+                                            str(item.get("type") or event.value)[:80],
                                         ]
                                     ).encode()
                                 )
-                        if isinstance(item, dict) and isinstance(item.get("text"), str):
-                            display(item["text"].encode())
-                        elif record.get("type") == "assistant" and isinstance(
-                            record.get("message"), dict
-                        ):
-                            blocks = record["message"].get("content")
-                            if isinstance(blocks, list):
-                                for block in blocks:
-                                    if isinstance(block, dict) and isinstance(
-                                        block.get("text"), str
-                                    ):
-                                        display(block["text"].encode())
-                        else:
-                            display((event.value + "\n").encode())
+                        for fragment in transcript(record, event):
+                            display(fragment.encode())
                     return event
 
                 activity.set("provider", story.id, name, "unknown")
@@ -930,6 +1051,8 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                         launch_command(adapter.command(executable), policy.choice),
                         cwd=root,
                         member_roots=tuple(dict(policy.repositories).values()),
+                        journal=Path(activity.path),
+                        pause=activity.pause,
                         env=dict(os.environ),
                         prompt=prompt,
                         timeout=(deadline - datetime.now(UTC)).total_seconds(),
@@ -938,7 +1061,9 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                         dispatched=lambda pid, key=launch: journal.dispatched(key, pid),
                     )
                 )
-                activity.set("verification", story.id)
+                usage = getattr(state, "usage", None)
+                if adapter is codex and state.session and not usage:
+                    usage = (meter or SessionUsage(state.session, root)).poll()
                 outcome = adapter.classify(state, code)
                 with journal.transition(f"exit.{launch}", "turn.result") as cursor:
                     cursor.execute(
@@ -949,10 +1074,11 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                             datetime.now(UTC).isoformat(),
                             state.session,
                             getattr(state, "cost_usd", None),
-                            json.dumps(getattr(state, "usage", None)),
+                            json.dumps(usage),
                             str(launch),
                         ),
                     )
+                activity.set("verification", story.id)
                 if cancelled():
                     return 130
                 if outcome is not Observation.COMPLETED:

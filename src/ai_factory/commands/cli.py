@@ -18,6 +18,7 @@ from ..lifecycle.inspection import inspect_status
 from ..lifecycle.maintenance import update
 from ..planning.assessment import assess
 from ..planning.design import plan_design
+from ..setup_all import setup_command
 from ..skills.tool_prerequisites import prerequisite
 from ..utils.diagnostics import command_result, diagnostic
 from .options import command_help, parse_invocation
@@ -114,15 +115,63 @@ def main(argv=None):
         print(help_text)
         return 0
     invocation = parse_invocation(args)
-    if invocation is None:
+    if invocation is None or (
+        invocation.command == "setup"
+        and invocation.values.keys() & {"json", "runner-draft"}
+        and not invocation.values.get("all")
+    ):
         diagnostics = [
             diagnostic("invalid-invocation", "Invalid command, scope or options.", 64)
         ]
         result = command_result(None, "parse", diagnostics)
         use_json = "--json" in args
     else:
-        if invocation.command in (
-            "architecture generate", "architecture render", "architecture dependencies"
+        values = invocation.values
+        if invocation.command == "setup":
+            if values.get("tui") and values.keys() & {"all", "json", "runner-draft"}:
+                print("--tui conflicts with --all, --json and --runner-draft")
+                return 2
+            if not values.get("all"):
+                from ..setup_all import launch_wizard
+
+                return launch_wizard(
+                    Path(values.get("workspace", ".")),
+                    values.get("prd"),
+                    dry_run=values.get("dry-run", False),
+                )
+            return setup_command(values)
+        storage_error = None
+        if invocation.command in {
+            "equip status",
+            "equip reassess",
+            "equip inspect",
+            "equip recommend",
+            "equip explain",
+            "equip resolve",
+            "equip select",
+            "assess",
+        } and not values.get("dry-run"):
+            from scout_core.storage import initialize_workspace_directory
+
+            from ..utils.scope import Boundaries, ScopeError
+
+            try:
+                with Boundaries() as stack:
+                    root = stack.open_workspace(
+                        values.get("workspace", "."), depth_limit=True
+                    )
+                    initialize_workspace_directory("factory", root.path)
+            except ScopeError as error:
+                storage_error = error.diagnostic
+            except (ValueError, OSError) as error:
+                storage_error = diagnostic("factory-storage", str(error), 2)
+        if storage_error:
+            diagnostics = [storage_error]
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+        elif invocation.command in (
+            "architecture generate",
+            "architecture render",
+            "architecture dependencies",
         ):
             from .architecture import architecture
 

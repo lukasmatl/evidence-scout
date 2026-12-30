@@ -44,6 +44,10 @@ def install_skills(options):
                     path.is_symlink()
                     or (
                         path.is_file()
+                        and not (
+                            path.relative_to(target) == Path("agents/openai.yaml")
+                            and "agents/openai.yaml" not in files
+                        )
                         and files.get(str(path.relative_to(target)))
                         != path.read_bytes()
                     )
@@ -53,6 +57,10 @@ def install_skills(options):
             ):
                 raise ValueError(f"Existing skill differs: {target}")
 
+        if options.get("scope") == "project" and not options.get("dry-run"):
+            from scout_core.storage import initialize_workspace_directory
+
+            initialize_workspace_directory("factory", root)
         if pending and not options.get("dry-run"):
             destination.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(dir=destination) as staging:
@@ -71,6 +79,7 @@ def install_skills(options):
         return [], dict(
             destination=str(destination),
             skills=pending,
+            bundleNames=list(bundles),
             dryRun=bool(options.get("dry-run")),
         )
     except (OSError, ValueError, AssetError) as error:

@@ -19,11 +19,11 @@ from code_scout.verification.contracts import (
     WorkspaceCheckpoint,
     WorkspaceMember,
 )
+from code_scout.verification.roots import verification_path
 from code_scout.workspace.status import (
     WorkspaceStatusReport,
     workspace_status,
 )
-from scout_core.storage import storage_path
 
 
 @dataclass(frozen=True)
@@ -103,6 +103,7 @@ class CheckpointImpactReport:
 def generate_checkpoint_impact_report(
     *,
     workspace_root: Path,
+    verification_dir: Path | None = None,
     members: tuple[WorkspaceMember, ...],
     before: WorkspaceCheckpoint,
     after: WorkspaceCheckpoint,
@@ -122,8 +123,7 @@ def generate_checkpoint_impact_report(
         )
     workspace = workspace_root.resolve()
     blobs = ContentAddressedBlobStore(
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/blobs"
+        verification_path(workspace, verification_dir, "blobs")
     )
     before_by_id = {item.id: item for item in before.members}
     after_by_id = {item.id: item for item in after.members}
@@ -178,6 +178,7 @@ def generate_checkpoint_impact_report(
 def generate_task_and_session_impact(
     *,
     workspace_root: Path,
+    verification_dir: Path | None = None,
     members: tuple[WorkspaceMember, ...],
     task_before: WorkspaceCheckpoint,
     session_initial: WorkspaceCheckpoint,
@@ -189,6 +190,7 @@ def generate_task_and_session_impact(
     return {
         "task_window": generate_checkpoint_impact_report(
             workspace_root=workspace_root,
+            verification_dir=verification_dir,
             members=members,
             before=task_before,
             after=candidate,
@@ -198,6 +200,7 @@ def generate_task_and_session_impact(
         ),
         "cumulative_session": generate_checkpoint_impact_report(
             workspace_root=workspace_root,
+            verification_dir=verification_dir,
             members=members,
             before=session_initial,
             after=candidate,

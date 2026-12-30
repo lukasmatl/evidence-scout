@@ -15,7 +15,7 @@ from code_scout.core.errors import StorageError
 from code_scout.verification.checkpoints import ContentAddressedBlobStore
 from code_scout.verification.contracts import WorkspaceCheckpoint
 from code_scout.verification.policy import VerificationLimits
-from scout_core.storage import storage_path
+from code_scout.verification.roots import verification_path
 
 _SAFE_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")
 
@@ -203,22 +203,21 @@ class RunEvidenceStore:
         limits: VerificationLimits,
         *,
         read_only: bool = False,
+        verification_dir: Path | None = None,
     ) -> None:
-        self.root = (
-            storage_path("code-scout", workspace=workspace_root.resolve())
-            / "verification"
-        )
+        self.root = verification_path(workspace_root, verification_dir)
         self.limits = limits
-        if read_only:
-            return
-        storage_path(
-            "code-scout", workspace=self.root.parent.parent.parent, create=True
-        )
-        self.runs_root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self._temporary_root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        os.chmod(self.root, 0o700)
-        os.chmod(self.runs_root, 0o700)
-        os.chmod(self._temporary_root, 0o700)
+        for child in ("runs", "tmp", "blobs"):
+            path = verification_path(
+                workspace_root,
+                verification_dir,
+                child,
+                create=not read_only and child != "blobs",
+            )
+            if not read_only:
+                os.chmod(self.root, 0o700)
+                if child != "blobs":
+                    os.chmod(path, 0o700)
 
     @property
     def runs_root(self) -> Path:

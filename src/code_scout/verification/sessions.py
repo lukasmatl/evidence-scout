@@ -33,7 +33,7 @@ from code_scout.verification.policy import (
     load_verification_policy,
     validate_profile_members,
 )
-from scout_core.storage import storage_path
+from code_scout.verification.roots import verification_path
 
 _CAPTURE_ATTEMPTS = 3
 
@@ -48,6 +48,7 @@ def begin_session(
     repositories: Sequence[tuple[str, str, MemberRole]],
     policy_path: Path,
     profile_id: str,
+    verification_dir: Path | None = None,
 ) -> VerificationSession:
     """Freeze a selected dirty workspace, publishing a session only when stable."""
 
@@ -69,9 +70,11 @@ def begin_session(
         raise SessionAdmissionError(error.message, error.hint) from error
     _require_literal_protected_inputs(workspace, members, profile)
 
-    with _session_locks(workspace, members):
+    with _session_locks(workspace, members, verification_dir=verification_dir):
         _recheck_members(members)
-        checkpoint = _capture_stably(workspace, members, profile)
+        checkpoint = _capture_stably(
+            workspace, members, profile, verification_dir=verification_dir
+        )
         _recheck_members(members)
         session = VerificationSession(
             id=f"session-{uuid.uuid4().hex}",
@@ -82,7 +85,13 @@ def begin_session(
             protected_input_digest=_protected_digest(checkpoint, profile),
             created_at=datetime.now(UTC).isoformat(),
         )
-        _publish_session(workspace, session, checkpoint, policy_source)
+        _publish_session(
+            workspace,
+            session,
+            checkpoint,
+            policy_source,
+            verification_dir=verification_dir,
+        )
     return session
 
 
@@ -176,11 +185,11 @@ def _capture_stably(
     profile: VerificationProfile,
     previous_scope: CheckpointInputScope | None = None,
     blob_root: Path | None = None,
+    verification_dir: Path | None = None,
 ) -> WorkspaceCheckpoint:
     store = ContentAddressedBlobStore(
         blob_root
-        or storage_path("code-scout", workspace=workspace, create=True)
-        / "verification/blobs"
+        or verification_path(workspace, verification_dir, "blobs", create=True)
     )
     for _attempt in range(_CAPTURE_ATTEMPTS):
         try:
@@ -231,15 +240,18 @@ def _require_literal_input(root: Path, pattern: str) -> None:
 
 @contextmanager
 def _session_locks(
-    workspace: Path, members: Sequence[WorkspaceMember], *, read_only: bool = False
+    workspace: Path,
+    members: Sequence[WorkspaceMember],
+    *,
+    read_only: bool = False,
+    verification_dir: Path | None = None,
 ) -> Iterator[None]:
     lock_paths = {
         Path(member.worktree_identity) / "code-scout-verification.lock"
         for member in members
     }
     lock_paths.add(
-        storage_path("code-scout", workspace=workspace, create=True)
-        / "verification/workspace.lock"
+        verification_path(workspace, verification_dir, create=True) / "workspace.lock"
     )
     descriptors: list[int] = []
     try:
@@ -282,11 +294,10 @@ def _publish_session(
     session: VerificationSession,
     checkpoint: WorkspaceCheckpoint,
     policy_source: bytes,
+    *,
+    verification_dir: Path | None = None,
 ) -> None:
-    root = (
-        storage_path("code-scout", workspace=workspace, create=True)
-        / "verification/sessions"
-    )
+    root = verification_path(workspace, verification_dir, "sessions", create=True)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = root / f"{session.id}.json"
     if target.exists():

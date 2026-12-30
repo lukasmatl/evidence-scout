@@ -3,6 +3,7 @@
 import hashlib
 import os
 from pathlib import Path
+from uuid import UUID
 
 ROOT = ".evidence-scout"
 TOOLS = frozenset({"code-scout", "review-scout", "factory", "scout-runner"})
@@ -125,6 +126,18 @@ def storage_path(
         os.close(descriptor)
 
 
+def run_directory(workspace: Path, run_id: str | UUID, *, create: bool = False) -> Path:
+    """Resolve a canonical run UUID under the workspace."""
+    name = str(run_id)
+    if str(UUID(name)) != name.lower():
+        raise ValueError(f"Expected a hyphenated UUID: {name}")
+    if workspace.is_symlink():
+        raise ValueError(workspace)
+    return storage_path(
+        "scout-runner", "runs", name.lower(), workspace=workspace, create=create
+    )
+
+
 def generated_state(path: str) -> bool:
     """Only for untracked paths. Keep configuration and policy observable."""
     parts = path.split("/")
@@ -146,3 +159,25 @@ def generated_state(path: str) -> bool:
         }
         for name, tool, child in zip(parts, parts[1:], parts[2:], strict=False)
     )
+
+
+def initialize_workspace_directory(tool: str, workspace: Path) -> Path:
+    """Ensure one tool directory exists, returning legacy state for reads only."""
+    if tool not in TOOLS:
+        raise ValueError(f"Unknown Scout tool {tool!r}. Choose from {sorted(TOOLS)}")
+    try:
+        root = workspace.resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError(f"Choose an existing workspace directory: {workspace}")
+        parent = root / ROOT
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"Expected a real storage directory at {parent}")
+        existing = storage_path(tool, workspace=root)
+        if existing != root / ROOT / tool:
+            return existing
+        return storage_path(tool, workspace=root, create=True)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(
+            f"Cannot initialize {tool} in {workspace}. Check that the workspace exists "
+            f"and storage directories are writable and free of symlinks: {exc}"
+        ) from exc

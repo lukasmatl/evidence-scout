@@ -18,6 +18,16 @@ class Command:
 
 
 COMMANDS = {
+    "setup": Command(
+        "Initialize all four workspace tools with defaults",
+        allowed=("tui", "all", "prd", "runner-draft", "dry-run"),
+        help_notes=(
+            "factory setup --all --dry-run --json --workspace ./project",
+            "factory setup --all --workspace ./project --prd tasks/prd.json --runner-draft input.json",
+            "Errors return 1. Runner drafts are workspace-relative.",
+            "Rerun to fill missing files. A PRD alone leaves Runner needing configuration.",
+        ),
+    ),
     "architecture generate": Command(
         "Generate a validated architecture model and source map",
         allowed=("out",),
@@ -194,7 +204,7 @@ COMMANDS = {
         allowed=("pack", "scope", "dry-run"),
         required=("pack", "scope"),
         help_notes=(
-            "Packs: factory, code_scout, engineering, product, specialists, "
+            "Packs: factory, code_scout, commercial, engineering, product, specialists, "
             "verification, communication, founder, ralph, all.",
             "Ralph Beads conversion requires bd (Go) or br (Rust). JSON needs neither.",
             "Use --scope project --workspace PATH or --scope global. "

@@ -20,7 +20,7 @@ from scout_runner.commands import cli
         "--headless",
         "plan",
         "explicit",
-        "preview",
+        "queue",
         "decline",
         "eof",
         "yes",
@@ -46,7 +46,7 @@ def test_route(mode, pricing, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(
         cli, "dispatch", lambda *a, **kw: events.append("dispatch") or 0
     )
-    monkeypatch.setattr(cli, "interactive", lambda *a: events.append("preview") or 0)
+    monkeypatch.setattr(cli, "interactive", lambda *a: events.append("queue") or 0)
     args = ["plan" if mode == "plan" else "run", "--prd", "prd.json"]
     if mode.startswith("--"):
         args.append(mode)
@@ -61,14 +61,14 @@ def test_route(mode, pricing, tmp_path, monkeypatch):  # noqa: F811
         assert cli.main(args) == 0
         assert not events
         return
-    if mode not in ("preview", "decline", "eof", "yes"):
+    if mode not in ("queue", "decline", "eof", "yes"):
         with pytest.raises(SystemExit) as error:
             cli.main(args)
         assert error.value.code and not events
         return
 
     folder = Path(".evidence-scout/scout-runner")
-    if mode == "preview":
+    if mode == "queue":
         (folder.parent / "sibling").mkdir(parents=True)
     else:
         monkeypatch.setitem(sys.modules, "textual", None)
@@ -84,10 +84,10 @@ def test_route(mode, pricing, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(wizard, "review", save)
     assert cli.main(args) == int(mode == "eof")
     assert events == (
-        ["prd", "preview"]
-        if mode == "preview"
+        ["prd", "queue"]
+        if mode == "queue"
         else ["prd", "Start now? [y/N] "] + ["dispatch"] * (mode == "yes")
     )
     events.clear()
     assert cli.main(args) == 0
-    assert events == ["preview" if mode == "preview" else "dispatch"]
+    assert events == ["queue" if mode == "queue" else "dispatch"]

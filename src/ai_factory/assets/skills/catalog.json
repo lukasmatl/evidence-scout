@@ -30,6 +30,33 @@
       }
     },
     {
+      "name": "account-brief",
+      "path": "assets/skills/commercial/account-brief/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
       "name": "acquisition-strategy",
       "path": "assets/skills/specialists/acquisition-strategy/SKILL.md",
       "pack": "specialists",
@@ -148,6 +175,87 @@
       "optional": [
         "file-read"
       ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "call-prep",
+      "path": "assets/skills/commercial/call-prep/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "call-review",
+      "path": "assets/skills/commercial/call-review/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "campaign-draft",
+      "path": "assets/skills/commercial/campaign-draft/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
       "dependencies": [],
       "resources": [],
       "notices": [
@@ -357,104 +465,32 @@
       }
     },
     {
-      "name": "code-scout-impact-review",
-      "path": "assets/skills/code_scout/code-scout-impact-review/SKILL.md",
-      "pack": "code_scout",
-      "mode": "audit",
-      "writes": [
-        "report"
-      ],
-      "required": [
-        "file-read"
-      ],
-      "optional": [
-        "shell",
-        "code-scout"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [],
-      "provenance": {
-        "source": "Code Scout",
-        "origin": "local",
-        "review": "unresolved"
-      }
-    },
-    {
-      "name": "code-scout-preflight",
-      "path": "assets/skills/code_scout/code-scout-preflight/SKILL.md",
-      "pack": "code_scout",
-      "mode": "audit",
-      "writes": [
-        "report"
-      ],
-      "required": [
-        "file-read"
-      ],
-      "optional": [
-        "shell",
-        "code-scout"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [],
-      "provenance": {
-        "source": "Code Scout",
-        "origin": "local",
-        "review": "unresolved"
-      }
-    },
-    {
-      "name": "code-scout-recommend-collection",
-      "path": "assets/skills/code_scout/code-scout-recommend-collection/SKILL.md",
-      "pack": "code_scout",
-      "mode": "audit",
-      "writes": [
-        "report"
-      ],
-      "required": [
-        "file-read"
-      ],
-      "optional": [
-        "shell",
-        "code-scout"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [],
-      "provenance": {
-        "source": "Code Scout",
-        "origin": "local",
-        "review": "unresolved"
-      }
-    },
-    {
-      "name": "code-scout-text-search",
-      "path": "assets/skills/code_scout/code-scout-text-search/SKILL.md",
-      "pack": "code_scout",
-      "mode": "audit",
-      "writes": [
-        "report"
-      ],
-      "required": [
-        "file-read"
-      ],
-      "optional": [
-        "shell",
-        "code-scout"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [],
-      "provenance": {
-        "source": "Code Scout",
-        "origin": "local",
-        "review": "unresolved"
-      }
-    },
-    {
       "name": "code-scout-git-history",
       "path": "assets/skills/code_scout/code-scout-git-history/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-impact-review",
+      "path": "assets/skills/code_scout/code-scout-impact-review/SKILL.md",
       "pack": "code_scout",
       "mode": "audit",
       "writes": [
@@ -525,8 +561,80 @@
       }
     },
     {
+      "name": "code-scout-preflight",
+      "path": "assets/skills/code_scout/code-scout-preflight/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-recommend-collection",
+      "path": "assets/skills/code_scout/code-scout-recommend-collection/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
       "name": "code-scout-repo-discovery",
       "path": "assets/skills/code_scout/code-scout-repo-discovery/SKILL.md",
+      "pack": "code_scout",
+      "mode": "audit",
+      "writes": [
+        "report"
+      ],
+      "required": [
+        "file-read"
+      ],
+      "optional": [
+        "shell",
+        "code-scout"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [],
+      "provenance": {
+        "source": "Code Scout",
+        "origin": "local",
+        "review": "unresolved"
+      }
+    },
+    {
+      "name": "code-scout-text-search",
+      "path": "assets/skills/code_scout/code-scout-text-search/SKILL.md",
       "pack": "code_scout",
       "mode": "audit",
       "writes": [
@@ -670,6 +778,114 @@
       }
     },
     {
+      "name": "delivery-plan",
+      "path": "assets/skills/commercial/delivery-plan/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "daily",
+      "path": "assets/skills/commercial/daily/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "demo-config",
+      "path": "assets/skills/commercial/demo-config/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "demo-verify",
+      "path": "assets/skills/commercial/demo-verify/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
       "name": "dependency-audit",
       "path": "assets/skills/specialists/dependency-audit/SKILL.md",
       "pack": "specialists",
@@ -727,6 +943,33 @@
       "optional": [
         "file-read"
       ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "discovery-plan",
+      "path": "assets/skills/commercial/discovery-plan/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
       "dependencies": [],
       "resources": [],
       "notices": [
@@ -2059,6 +2302,139 @@
       }
     },
     {
+      "name": "ralph-tui-create-beads",
+      "path": "assets/skills/ralph/ralph-tui-create-beads/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "bd"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-create-beads-rust",
+      "path": "assets/skills/ralph/ralph-tui-create-beads-rust/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write",
+        "br"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-create-json",
+      "path": "assets/skills/ralph/ralph-tui-create-json/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "ralph-tui-prd",
+      "path": "assets/skills/ralph/ralph-tui-prd/SKILL.md",
+      "pack": "ralph",
+      "mode": "plan",
+      "writes": [
+        "file"
+      ],
+      "required": [],
+      "optional": [
+        "file-read",
+        "file-write"
+      ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/ralph-tui.txt"
+      ],
+      "provenance": {
+        "source": "subsy/ralph-tui",
+        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
+        "origin": "third-party",
+        "license": "MIT",
+        "review": "pending"
+      }
+    },
+    {
+      "name": "release-evidence",
+      "path": "assets/skills/commercial/release-evidence/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
       "name": "repository-audit",
       "path": "assets/skills/verification/repository-audit/SKILL.md",
       "pack": "verification",
@@ -2117,6 +2493,36 @@
       }
     },
     {
+      "name": "runner-story",
+      "path": "assets/skills/engineering/runner-story/SKILL.md",
+      "pack": "engineering",
+      "mode": "managed-execution",
+      "writes": [
+        "product",
+        "test"
+      ],
+      "required": [
+        "code-scout",
+        "file-read",
+        "file-write",
+        "shell"
+      ],
+      "optional": [],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
       "name": "runtime-qa",
       "path": "assets/skills/verification/runtime-qa/SKILL.md",
       "pack": "verification",
@@ -2131,6 +2537,33 @@
       "optional": [
         "file-read"
       ],
+      "dependencies": [],
+      "resources": [],
+      "notices": [
+        "assets/licenses/lstack-skill.txt",
+        "assets/references/lstack-third-party-notices.md"
+      ],
+      "provenance": {
+        "source": "Colibri LStack",
+        "version": "0.1.0",
+        "origin": "original",
+        "license": "MIT",
+        "review": "approved"
+      }
+    },
+    {
+      "name": "scope-proposal",
+      "path": "assets/skills/commercial/scope-proposal/SKILL.md",
+      "pack": "commercial",
+      "mode": "advisory",
+      "writes": [
+        "draft"
+      ],
+      "required": [
+        "file-read",
+        "file-write"
+      ],
+      "optional": [],
       "dependencies": [],
       "resources": [],
       "notices": [
@@ -2291,139 +2724,6 @@
         "assets/licenses/lstack-skill.txt",
         "assets/references/lstack-third-party-notices.md"
       ],
-      "provenance": {
-        "source": "Colibri LStack",
-        "version": "0.1.0",
-        "origin": "original",
-        "license": "MIT",
-        "review": "approved"
-      }
-    },
-    {
-      "name": "ralph-tui-create-beads",
-      "path": "assets/skills/ralph/ralph-tui-create-beads/SKILL.md",
-      "pack": "ralph",
-      "mode": "plan",
-      "writes": [
-        "file"
-      ],
-      "required": [],
-      "optional": [
-        "file-read",
-        "file-write",
-        "bd"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [
-        "assets/licenses/ralph-tui.txt"
-      ],
-      "provenance": {
-        "source": "subsy/ralph-tui",
-        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
-        "origin": "third-party",
-        "license": "MIT",
-        "review": "pending"
-      }
-    },
-    {
-      "name": "ralph-tui-create-beads-rust",
-      "path": "assets/skills/ralph/ralph-tui-create-beads-rust/SKILL.md",
-      "pack": "ralph",
-      "mode": "plan",
-      "writes": [
-        "file"
-      ],
-      "required": [],
-      "optional": [
-        "file-read",
-        "file-write",
-        "br"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [
-        "assets/licenses/ralph-tui.txt"
-      ],
-      "provenance": {
-        "source": "subsy/ralph-tui",
-        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
-        "origin": "third-party",
-        "license": "MIT",
-        "review": "pending"
-      }
-    },
-    {
-      "name": "ralph-tui-create-json",
-      "path": "assets/skills/ralph/ralph-tui-create-json/SKILL.md",
-      "pack": "ralph",
-      "mode": "plan",
-      "writes": [
-        "file"
-      ],
-      "required": [],
-      "optional": [
-        "file-read",
-        "file-write"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [
-        "assets/licenses/ralph-tui.txt"
-      ],
-      "provenance": {
-        "source": "subsy/ralph-tui",
-        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
-        "origin": "third-party",
-        "license": "MIT",
-        "review": "pending"
-      }
-    },
-    {
-      "name": "ralph-tui-prd",
-      "path": "assets/skills/ralph/ralph-tui-prd/SKILL.md",
-      "pack": "ralph",
-      "mode": "plan",
-      "writes": [
-        "file"
-      ],
-      "required": [],
-      "optional": [
-        "file-read",
-        "file-write"
-      ],
-      "dependencies": [],
-      "resources": [],
-      "notices": [
-        "assets/licenses/ralph-tui.txt"
-      ],
-      "provenance": {
-        "source": "subsy/ralph-tui",
-        "version": "c0424d7e08061b9fb5215ff14a51ab22557d122a",
-        "origin": "third-party",
-        "license": "MIT",
-        "review": "pending"
-      }
-    },
-    {
-      "name": "runner-story",
-      "path": "assets/skills/engineering/runner-story/SKILL.md",
-      "pack": "engineering",
-      "mode": "managed-execution",
-      "writes": [
-        "product",
-        "test"
-      ],
-      "required": [
-        "code-scout",
-        "file-read",
-        "file-write",
-        "shell"
-      ],
-      "optional": [],
-      "dependencies": [],
-      "resources": [],
-      "notices": ["assets/licenses/lstack-skill.txt", "assets/references/lstack-third-party-notices.md"],
       "provenance": {
         "source": "Colibri LStack",
         "version": "0.1.0",

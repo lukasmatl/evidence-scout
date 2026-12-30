@@ -38,7 +38,12 @@ def test_staged_assets():
     assert {path.name for path in ASSET_ROOT.glob("*.py")} == ROOT_PYTHON
     assert not list((ASSET_ROOT / "assets").rglob("*.py"))
     assets = verify_assets()
-    assert len(assets) == 237
+    assert set(assets) == {
+        path.relative_to(ASSET_ROOT).as_posix()
+        for path in (ASSET_ROOT / "assets").rglob("*")
+        if path.is_file() and path != ASSET_ROOT / MANIFEST
+        and not path.name.startswith(".")
+    }
     schemas = {
         path.removeprefix("assets/schemas/")
         for path in assets
@@ -53,7 +58,7 @@ def test_staged_assets():
     }
     catalog = json.loads(assets["assets/skills/catalog.json"])
     assert not any(path.endswith("/LICENSE.txt") for path in assets)
-    assert len(catalog["skills"]) == 91
+    assert len(catalog["skills"]) == 102
     for skill in catalog["skills"]:
         assert skill["path"] in assets
         if skill["pack"] == "ralph":
@@ -143,7 +148,8 @@ def test_source_lookup_from_unrelated_directory(tmp_path):
     cwd = tmp_path / "unrelated"
     cwd.mkdir()
     env = {**os.environ, "PYTHONPATH": str(source)}
-    check_verifier(sys.executable, cwd, 0, "Verified 237 Factory assets.\n", env=env)
+    expected = f"Verified {len(verify_assets())} Factory assets.\n"
+    check_verifier(sys.executable, cwd, 0, expected, env=env)
     asset = package / AGENT
     asset.write_bytes(asset.read_bytes() + b"\n")
     check_verifier(
@@ -209,7 +215,8 @@ def test_clean_wheel_install(tmp_path):
         capture_output=True,
         text=True,
     )
-    check_verifier(python, tmp_path, 0, "Verified 237 Factory assets.\n")
+    expected = f"Verified {len(verify_assets())} Factory assets.\n"
+    check_verifier(python, tmp_path, 0, expected)
     raw = subprocess.check_output(
         [
             str(python),
@@ -465,3 +472,23 @@ def test_factory_operator_discovery():
     assert operator["pack"] == "factory"
     assert b"name: ai-factory\n" in assets[operator["path"]]
     assert skills["factory-verify"]["path"] in assets
+
+
+def test_optional_skill_metadata(copied_assets):
+    from ai_factory.equip.equip_plan import catalog
+
+    key = "assets/skills/engineering/factory-review/agents/openai.yaml"
+    metadata = copied_assets / key
+    metadata.unlink()
+    metadata.parent.rmdir()
+    assets = verify_assets(copied_assets)
+    assert key not in assets
+    assert "factory-review" in catalog(assets)
+    metadata.parent.mkdir()
+    metadata.write_text("modified")
+    with pytest.raises(AssetError, match="asset-digest-mismatch"):
+        verify_assets(copied_assets)
+    metadata.unlink()
+    (metadata.parent.parent / "SKILL.md").unlink()
+    with pytest.raises(AssetError, match="missing-asset"):
+        verify_assets(copied_assets)

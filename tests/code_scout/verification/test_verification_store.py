@@ -57,7 +57,15 @@ def _baseline(tmp_path: Path, source: bytes = b"baseline") -> None:
 
 def test_publishes_owner_only_run_with_digests_and_checkpoint_references(
     tmp_path: Path,
+    monkeypatch,
 ) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    state = tmp_path / ".evidence-scout/code-scout"
+    graph = state / "graphify-out/graph.json"
+    graph.parent.mkdir(parents=True)
+    graph.write_bytes(b"existing graph")
+    database = state / "code-scout.db"
+    database.write_bytes(b"existing database")
     _baseline(tmp_path)
     store = _store(tmp_path)
     writer = store.begin("run-one", _checkpoint())
@@ -65,6 +73,8 @@ def test_publishes_owner_only_run_with_digests_and_checkpoint_references(
     manifest = writer.publish({"artifacts": [artifact], "outcome": "VERIFIED"})
 
     assert manifest["checkpoint_blobs"]
+    assert graph.read_bytes() == b"existing graph"
+    assert database.read_bytes() == b"existing database"
     assert store.inspect("run-one")["outcome"] == "VERIFIED"
     assert (
         tmp_path / ".evidence-scout/code-scout/verification/runs/run-one"
@@ -166,3 +176,82 @@ def test_migrated_receipt(tmp_path: Path) -> None:
     migrate(tmp_path, apply=True)
     assert _store(tmp_path).inspect("run-one")["outcome"] == "VERIFIED"
     assert (store.root / "runs/run-one/manifest.json").read_bytes() == before
+
+
+def test_verification_roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from code_scout.verification.checkpoints import ContentAddressedBlobStore
+    from code_scout.verification.roots import verification_path
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    base = tmp_path / ".evidence-scout/code-scout"
+    directory = base / "alternate/verification"
+    limits = VerificationLimits()
+    RunEvidenceStore(tmp_path, limits, verification_dir=directory, read_only=True)
+    assert not base.exists()
+    alternate = RunEvidenceStore(tmp_path, limits, verification_dir=directory)
+    default = RunEvidenceStore(tmp_path, limits)
+    assert default.root == base / "verification"
+    assert alternate.root == directory
+    for root in (directory, directory.parent, alternate.runs_root, default.root):
+        assert root.stat().st_mode & 0o777 == 0o700
+    blobs = ContentAddressedBlobStore(
+        verification_path(tmp_path, directory, "blobs", create=True)
+    )
+    assert blobs.put(b"baseline") == hashlib.sha256(b"baseline").hexdigest()
+    assert not (default.root / "blobs").exists()
+    (base / "link").symlink_to(tmp_path)
+    for invalid in (base / "../outside", base / "link/child", tmp_path):
+        with pytest.raises(ValueError):
+            RunEvidenceStore(tmp_path, limits, verification_dir=invalid)
+
+
+def test_repeated_story_keeps_local_run_evidence(tmp_path: Path, monkeypatch) -> None:
+    from uuid import UUID
+
+    from scout_runner.storage.journal import Run, open_journal, verification_directory
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    from code_scout.verification.checkpoints import ContentAddressedBlobStore
+    identifiers = []
+    for outcome in ("FAILED", "VERIFIED"):
+        with open_journal(
+            repo, Run("prd", "config", "start", "end", "finished")
+        ) as journal:
+            identifiers.append(UUID(journal.run_id))
+            with journal.transition("plan", "planned") as cursor:
+                cursor.execute(
+                    "INSERT INTO stories(run_id,story_id,ordinal,state,input_hashes) "
+                    "VALUES(?,'US-01',0,'Pending','{}')",
+                    (journal.run_id,),
+                )
+            directory = verification_directory(journal.snapshot())
+            assert (
+                directory
+                == repo
+                / ".evidence-scout/scout-runner/runs"
+                / journal.run_id
+                / "verification"
+            )
+            store = RunEvidenceStore(
+                repo, VerificationLimits(), verification_dir=directory
+            )
+            ContentAddressedBlobStore(directory / "blobs").put(b"baseline")
+            store.begin("gate", _checkpoint()).publish({"outcome": outcome})
+            assert store.inspect("gate")["outcome"] == outcome
+
+    assert identifiers[0] != identifiers[1]
+    with open_journal(repo, identifiers[0]) as journal:
+        snapshot = journal.snapshot()
+        assert snapshot["stories"][0]["story_id"] == "US-01"
+        reopened = RunEvidenceStore(
+            repo,
+            VerificationLimits(),
+            verification_dir=verification_directory(snapshot),
+            read_only=True,
+        )
+        assert reopened.inspect("gate")["outcome"] == "FAILED"
+    assert not (home / ".evidence-scout").exists()

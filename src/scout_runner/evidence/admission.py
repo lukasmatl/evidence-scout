@@ -8,12 +8,14 @@ from pathlib import Path
 from code_scout.verification import MemberRole, begin_attempt, begin_session
 from scout_runner.coverage import bind_coverage, selected_profile
 from scout_runner.policy import read_policy
-from scout_runner.storage.journal import Journal
+from scout_runner.storage.journal import Journal, verification_directory
 from scout_runner.stories import Plan
 
 
 def admit(journal: Journal, config: Path, plan: Plan) -> tuple[str, str]:
-    run = journal.snapshot()["runs"][0]
+    snapshot = journal.snapshot()
+    store = verification_directory(snapshot)
+    run = snapshot["runs"][0]
     workspace = Path(run["workspace"])
     config_path = workspace / config
     config_hash = sha256(config_path.read_bytes()).hexdigest()
@@ -61,6 +63,7 @@ def admit(journal: Journal, config: Path, plan: Plan) -> tuple[str, str]:
     else:
         session = begin_session(
             workspace_root=workspace,
+            verification_dir=store,
             repositories=members,
             policy_path=policy.policy,
             profile_id=policy.profile,
@@ -77,7 +80,10 @@ def admit(journal: Journal, config: Path, plan: Plan) -> tuple[str, str]:
         if cursor.execute("SELECT cancel_requested FROM runs").fetchone()[0]:
             raise ValueError("cancelled")
     attempt = begin_attempt(
-        workspace_root=workspace, session_id=session_id, label=story.id
+        workspace_root=workspace,
+        verification_dir=store,
+        session_id=session_id,
+        label=story.id,
     )
     with journal.transition(f"attempt.started.{story.id}", "attempt.started") as cursor:
         cursor.execute(

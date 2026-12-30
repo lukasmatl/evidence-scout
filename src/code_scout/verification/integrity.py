@@ -37,6 +37,7 @@ def check_session_integrity(
     session_id: str,
     candidate: WorkspaceCheckpoint,
     already_locked: bool = False,
+    verification_dir: Path | None = None,
 ) -> IntegrityCheck:
     """Capture current state and reject controls weakened after session admission.
 
@@ -47,9 +48,15 @@ def check_session_integrity(
     """
 
     workspace = workspace_root.resolve()
-    session, initial, profile = _load_session(workspace, session_id)
+    session, initial, profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
     lock = (
-        nullcontext() if already_locked else _session_locks(workspace, session.members)
+        nullcontext()
+        if already_locked
+        else _session_locks(
+            workspace, session.members, verification_dir=verification_dir
+        )
     )
     with lock:
         _recheck_members(session.members)
@@ -58,6 +65,7 @@ def check_session_integrity(
             session.members,
             profile,
             _scope_from_checkpoints([initial, candidate]),
+            verification_dir=verification_dir,
         )
         _recheck_members(session.members)
         return IntegrityCheck(

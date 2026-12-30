@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
 
+from scout_core.storage import initialize_workspace_directory
 from scout_runner.policy import disjoint
 from scout_runner.setup import SetupDraft, scoped_path
 from scout_runner.stories import read_plan, summarize_prd
@@ -22,11 +23,11 @@ def prompt(
     if not sys.stdin.isatty():
         print("Run scout-runner setup in an interactive terminal.", file=sys.stderr)
         return None
-    if not navigate:
+    if not navigate and step == 1 and label == "PRD path":
         print("Enter accepts the default. Type back or cancel to exit.")
     while True:
         try:
-            answer = input(f"{step}. {label} [{default}] ").strip()
+            answer = input(f"{step}. {label} [{default or 'required'}] ").strip()
             if navigate and answer.lower() == "back":
                 raise Back
             if answer.lower() in {"back", "cancel"}:
@@ -58,6 +59,32 @@ def select_prd(workspace: Path, default: str = "tasks/prd.json") -> Path | None:
     return prompt(1, "PRD path", default, validate)
 
 
+def installed_skills(root, report):
+    from scout_runner.setup import validate_skills
+
+    directory = root / ".agents/skills"
+    installed = []
+    try:
+        for path in sorted(directory.glob("*/SKILL.md")):
+            name = path.parent.name
+            try:
+                validate_skills(root, (name,))
+                path.read_bytes()
+                installed.append(name)
+            except (ValueError, OSError, RuntimeError) as error:
+                report(path, error)
+    except OSError as error:
+        report(error)
+    return installed
+
+
+def provider_defaults():
+    import shutil
+
+    names = ("codex", "claude", "dsh")
+    return next((name for name in names if shutil.which(name)), "codex"), 4
+
+
 def select_defaults(workspace: Path) -> tuple[str, int, tuple[str, ...]] | None:
     import shutil
     import tomllib
@@ -65,9 +92,7 @@ def select_defaults(workspace: Path) -> tuple[str, int, tuple[str, ...]] | None:
     from scout_runner.setup import validate_provider, validate_skills
 
     root = workspace.resolve()
-    names = ("codex", "claude", "dsh")
-    provider = next((name for name in names if shutil.which(name)), "codex")
-    limit = 4
+    provider, limit = provider_defaults()
     config = root / ".ralph-tui/config.toml"
     if config.is_file():
         try:
@@ -98,7 +123,7 @@ def select_defaults(workspace: Path) -> tuple[str, int, tuple[str, ...]] | None:
             raise ValueError(f"{value} unavailable")
         return value
 
-    for name in names:
+    for name in ("codex", "claude", "dsh"):
         print(f"{name}: {shutil.which(name) or 'unavailable'}")
     selected = prompt(3, "Project provider", provider, available)
     if selected is None:
@@ -113,28 +138,79 @@ def select_defaults(workspace: Path) -> tuple[str, int, tuple[str, ...]] | None:
             raise ValueError("Enter a nonnegative integer")
         return int(value)
 
-    budget = prompt(4, "Maximum iterations (0 unlimited)", str(limit), iterations)
-    if budget is None:
-        return None
-    while True:
-        installed = sorted(
-            path.parent.name
-            for path in (root / ".agents/skills").glob("*/SKILL.md")
-            if path.is_file()
-        )
-        if installed:
-            break
-        print("factory equip install --pack engineering --scope project")
-        if prompt(5, "Rescan project skills or cancel", "rescan", str) is None:
-            return None
-
     def skills(value: str) -> tuple[str, ...]:
         result = tuple(item.strip() for item in value.split(","))
         validate_skills(root, result)
         return result
 
-    chosen = prompt(5, "Project skills (comma separated)", ", ".join(installed), skills)
-    return (selected, budget, chosen) if chosen else None
+    from scout_runner.project_skills import project_skills
+
+    directory = root / ".agents/skills"
+    while True:
+        budget = prompt(4, "Maximum iterations (0 unlimited)", str(limit), iterations)
+        if budget is None:
+            return None
+        try:
+            while True:
+                installed = installed_skills(root, print)
+                if installed:
+                    chosen = prompt(
+                        5,
+                        "Project skills (comma separated)",
+                        ", ".join(installed),
+                        skills,
+                        navigate=True,
+                    )
+                    return (selected, budget, chosen) if chosen else None
+
+                print(
+                    f"No usable project skills in {directory}. Check SKILL.md."
+                )
+                global_dir = Path.home() / ".agents/skills"
+                if next(global_dir.glob("*/SKILL.md"), None):
+                    print(f"Global skills in {global_dir} are ineligible for Runner.")
+                while True:
+                    action = prompt(
+                        5,
+                        "Install / Rescan / Back / Cancel",
+                        "install",
+                        str.lower,
+                        navigate=True,
+                    )
+                    if action is None:
+                        return None
+                    if action == "rescan":
+                        break
+                    if action != "install":
+                        print("Invalid choice.")
+                        continue
+                    try:
+                        bundles, destination = project_skills(root)
+                        print(
+                            "Engineering skills:", ", ".join(bundles), "in", destination
+                        )
+                        answer = prompt(
+                            5,
+                            "Install project skills? yes/no",
+                            "no",
+                            str.lower,
+                            navigate=True,
+                        )
+                        if answer is None:
+                            return None
+                        if answer == "yes":
+                            project_skills(root, install=True)
+                            break
+                        if answer == "no":
+                            print("Installation skipped. Setup cancelled.")
+                            return None
+                        print("Installation skipped. Only yes confirms.")
+                    except (ValueError, OSError, RuntimeError) as error:
+                        print(
+                            f"Install failed: {error}. Check conflicts in {directory}."
+                        )
+        except Back:
+            limit = budget
 
 
 class Back(Exception):
@@ -152,9 +228,6 @@ def collect_draft(
     editable = {}
     checks = {}
     criteria = {s.id: [() for _ in s.acceptance_criteria] for s in stories}
-    questions = [
-        (s.id, i, c) for s in stories for i, c in enumerate(s.acceptance_criteria, 1)
-    ]
 
     def paths(value):
         items = tuple(shlex.split(value))
@@ -170,11 +243,6 @@ def collect_draft(
             raise ValueError("Choose listed names")
         return items
 
-    def confirm(value):
-        if value not in ("yes", "no"):
-            raise ValueError("Choose yes or no")
-        return value == "yes"
-
     def command(value):
         argv = tuple(shlex.split(value))
         if not argv or not argv[0]:
@@ -183,62 +251,51 @@ def collect_draft(
         return argv
 
     index = 0
-    while index < len(stories) + len(questions):
+    while stories:
         try:
-            if index < len(stories):
-                key = stories[index].id
+            if index == 0:
+                story = stories[0]
+                key = story.id
+                default = editable.get(key, ())
+                _, marker, directory = story.description.rpartition("Work in ")
+                if (
+                    not default
+                    and marker
+                    and directory.endswith(".")
+                    and all(s.description.endswith(marker + directory) for s in stories)
+                ):
+                    candidate = directory[:-1]
+                    try:
+                        if paths(candidate) == (candidate,) and (root / candidate).is_dir():
+                            default = (candidate,)
+                    except (ValueError, OSError, RuntimeError):
+                        pass
+                if not default:
+                    print("Required. Enter a relative path such as src or type cancel to exit.")
                 items = prompt(
                     6,
-                    f"{key} editable paths (space separated, quote spaces)",
-                    shlex.join(editable.get(key, ())),
+                    "All open stories: editable paths (space separated, quote spaces)",
+                    shlex.join(default),
                     paths,
                     navigate=True,
                 )
                 if items is None:
                     return None
-                editable[key] = items
-                remaining = [s.id for s in stories[index + 1 :]]
-                if remaining:
-                    targets = prompt(
-                        6,
-                        f"Reuse {items} for IDs from {remaining} (space separated)",
-                        "none",
-                        lambda v, remaining=remaining: (
-                            () if v == "none" else selection(v, remaining)
-                        ),
-                        navigate=True,
-                    )
-                    if targets is None:
-                        return None
-                    if targets:
-                        approved = prompt(
-                            6,
-                            f"Apply {items} to {targets}? yes/no",
-                            "no",
-                            confirm,
-                            navigate=True,
-                        )
-                        if approved is None:
-                            return None
-                        if approved:
-                            editable.update(dict.fromkeys(targets, items))
-                index += 1
+                editable = {s.id: items for s in stories}
+                index = 1
                 continue
 
-            key, number, criterion = questions[index - len(stories)]
-            label = f"{key} criterion {number}: {criterion}"
-
-            def choose(value, label=label):
+            def choose(value):
                 if value == "+":
                     return ()
                 if not value:
-                    raise ValueError(f"{label} needs a check")
+                    raise ValueError("Choose at least one check")
                 return selection(value, checks)
 
             group = prompt(
                 7,
-                f"{label}. Checks {list(checks)} (space separated), + to add",
-                " ".join(criteria[key][number - 1]),
+                f"Checks for every criterion across all open stories {list(checks)} (space separated), + to add",
+                " ".join(checks),
                 choose,
                 navigate=True,
             )
@@ -270,22 +327,9 @@ def collect_draft(
                     return None
                 checks[name] = argv
                 continue
-            if index == len(stories) and len(questions) > 1:
-                approved = prompt(
-                    7,
-                    f"Apply {group} to every criterion across all open stories? yes/no",
-                    "no",
-                    confirm,
-                    navigate=True,
-                )
-                if approved is None:
-                    return None
-                if approved:
-                    for row in criteria.values():
-                        row[:] = [group] * len(row)
-                    break
-            criteria[key][number - 1] = group
-            index += 1
+            for row in criteria.values():
+                row[:] = [group] * len(row)
+            break
         except Back:
             index = max(0, index - 1)
     return SetupDraft(
@@ -339,6 +383,52 @@ def publish(targets, contents):
         raise
 
 
+def quick_draft(root, prd):
+    """Recognize explicit project-local pytest instructions in Ralph stories."""
+    import re
+    import shutil
+
+    plan = read_plan(root / prd)
+    stories = [story for story in plan.stories if not story.inherited]
+    skills = tuple(installed_skills(root, print))
+    provider, limit = provider_defaults()
+    if not stories or not skills or not shutil.which(provider):
+        return None
+    tests = []
+    directories = set()
+    for story in stories:
+        match = re.fullmatch(
+            r"From ([\w/-]+) run \.venv/bin/python -m pytest -q "
+            r"(tests/[\w/.-]+\.py(?: tests/[\w/.-]+\.py)*) and require exit 0\.",
+            story.acceptance_criteria[-1],
+        )
+        if not match or not story.description.endswith(f"Work in {match[1]}."):
+            return None
+        directories.add(match[1])
+        tests.extend(match[2].split())
+    if len(directories) != 1:
+        return None
+    directory = directories.pop()
+    try:
+        repo = scoped_path(root, directory)
+        if repo == root or not (repo / ".venv/bin/python").is_file():
+            return None
+        for test in tests:
+            if not scoped_path(repo, test).is_file():
+                return None
+    except (ValueError, OSError, RuntimeError):
+        return None
+    argv = (
+        f"{directory}/.venv/bin/python", "-m", "pytest", "-q",
+        *(f"{directory}/{test}" for test in dict.fromkeys(tests)),
+    )
+    return SetupDraft(
+        root, provider, limit, ".", skills,
+        {story.id: (directory,) for story in stories}, plan, {"pytest": argv},
+        {story.id: (("pytest",),) * len(story.acceptance_criteria) for story in stories},
+    )
+
+
 def review(root, prd, defaults, force):
     from tempfile import TemporaryDirectory
 
@@ -354,21 +444,32 @@ def review(root, prd, defaults, force):
     if existing and not force:
         raise ValueError("Existing configuration requires --force")
     while True:
-        draft = collect_draft(root, prd, defaults)
+        draft = defaults if isinstance(defaults, SetupDraft) else collect_draft(root, prd, defaults)
         if not draft:
             return False
         contents = [render_policy(draft), render_verification(draft)]
-        print("Workspace", root, "PRD", prd)
-        for path, content in zip(targets, contents, strict=True):
-            print(path, content, sep="\n")
-        action = prompt(
-            8,
-            "confirm replacement / edit / cancel"
-            if existing
-            else "confirm / edit / cancel",
-            "cancel",
-            str.lower,
-        )
+        if isinstance(defaults, SetupDraft):
+            print(f"{prd} · {len(draft.editable)} open · {draft.provider} · {draft.iterations} iterations")
+            print("Editable:", *next(iter(draft.editable.values())))
+            print("Skills:", len(draft.skills), "project skills")
+            print("Shared check:", shlex.join(draft.checks["pytest"]))
+            action = prompt(
+                1, "Start / edit / cancel", "start", str.lower
+            )
+            if action == "start":
+                action = "confirm"
+        else:
+            print("Workspace", root, "PRD", prd)
+            for path, content in zip(targets, contents, strict=True):
+                print(path, content, sep="\n")
+            action = prompt(
+                8,
+                "confirm replacement / edit / cancel"
+                if existing
+                else "confirm / edit / cancel",
+                "cancel",
+                str.lower,
+            )
         if action == "edit":
             defaults = select_defaults(root)
             if not defaults:
@@ -388,6 +489,8 @@ def review(root, prd, defaults, force):
             )
             policy = read_policy(root, config.relative_to(root))
             bind_coverage(draft.plan, policy, selected_profile(policy))
+        if initialize_workspace_directory("scout-runner", root) != folder:
+            raise ValueError("Migrate legacy runner storage before setup")
         publish(targets, contents)
         for command in ("plan", "run"):
             print(

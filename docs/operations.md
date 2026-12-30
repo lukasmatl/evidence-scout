@@ -515,20 +515,24 @@ Each tool owns its directory. Keep private state outside version control.
 <workspace>/.evidence-scout/
     code-scout/
     factory/
+    review-scout/
+    scout-runner/
 ~/.evidence-scout/
     code-scout/
     scout-runner/<SHA-256 of resolved workspace path>/
 ```
 
-Explicit store paths override defaults. Read-only consumers should leave missing
-directories absent. Stop writers and preview migration with
+Explicit store paths override defaults. Ordinary workspace reads create only the
+calling tool's folder under the shared parent. Empty folders supply no config,
+index or journal. Help creates nothing. Reads can use legacy paths until migration.
+Stop writers and preview migration with
 `python -m scout_core.migration --workspace .`, then repeat with `--apply`.
 Keep the reported originals for rollback.
 
 Workspace indexes can contain source text. Exclude /.evidence-scout/ from Git.
 Keep home state private even when sharing a checkout. CODE_SCOUT_HOME and
-explicit Runner roots can relocate sensitive data. Read-only lookup should
-report missing evidence without initializing a store.
+explicit Runner roots can relocate sensitive data.
+Home storage holds private settings and Runner history.
 
 For workspace rollback stop all writers and set originals to the reported
 Originals directory. Run only the lines for migrated tools from the repository

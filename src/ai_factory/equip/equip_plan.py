@@ -156,7 +156,6 @@ def catalog(assets):
             or name in result
             or row["path"] != f"{bundle}/SKILL.md"
             or row["path"] not in assets
-            or f"{bundle}/agents/openai.yaml" not in assets
             or not all(
                 id_list(row[key])
                 for key in ("dependencies", "required", "optional", "writes")

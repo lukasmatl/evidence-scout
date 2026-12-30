@@ -14,10 +14,10 @@ from code_scout.verification.contracts import (
 )
 from scout_runner.coverage import selected_profile
 from scout_runner.policy import read_policy
-from scout_runner.storage.journal import Journal
+from scout_runner.storage.journal import Journal, verification_directory
 
 
-def review(root: Path, run: str) -> dict:
+def review(root: Path, run: str, runner_id: str | None = None) -> dict:
     try:
         process = subprocess.run(
             [
@@ -25,6 +25,7 @@ def review(root: Path, run: str) -> dict:
                 "review",
                 "--run-id",
                 run,
+                *(["--runner-id", runner_id] if runner_id else []),
                 "--workspace",
                 str(root),
                 "--format",
@@ -62,6 +63,7 @@ def complete(
     retained: dict | None = None,
 ) -> dict | bool:
     snapshot = journal.snapshot()
+    store = verification_directory(snapshot)
     root = Path(snapshot["runs"][0]["workspace"])
     stories = snapshot["stories"]
     if story_id is None:
@@ -94,13 +96,18 @@ def complete(
             if cursor.execute("SELECT cancel_requested FROM runs").fetchone()[0]:
                 raise ValueError("cancelled")
         if story_id is None:
-            candidate = verify(workspace_root=root, session_id=session)
+            candidate = verify(
+                workspace_root=root, verification_dir=store, session_id=session
+            )
         else:
             candidate = verify(
-                workspace_root=root, session_id=session, attempt_id=attempt
+                workspace_root=root,
+                verification_dir=store,
+                session_id=session,
+                attempt_id=attempt,
             )
         run = candidate["run_id"]
-        evidence = inspect_run(workspace_root=root, run_id=run)
+        evidence = inspect_run(workspace_root=root, verification_dir=store, run_id=run)
         with journal.transition(
             f"verified.{run}", "verify.result", json.dumps(evidence).encode()
         ) as cursor:
@@ -125,7 +132,7 @@ def complete(
     else:
         candidate = retained
         run = candidate["run_id"]
-        evidence = inspect_run(workspace_root=root, run_id=run)
+        evidence = inspect_run(workspace_root=root, verification_dir=store, run_id=run)
     if (
         evidence["session_id"] != session
         or evidence["attempt_id"] != attempt
@@ -191,24 +198,19 @@ def complete(
         for name in required
     ):
         raise ValueError("incomplete verification")
-    if policy.review != "disabled":
-        assessment = review(root, run)
-        with journal.transition(
-            f"review.{run}.{len(snapshot['events'])}",
-            "review.result",
-            json.dumps(dict(run_id=run, mode=policy.review, **assessment)).encode(),
-        ):
-            pass
-        if policy.review == "required" and not assessment["complete"]:
-            raise ValueError("incomplete required review")
+    record_review(root, run, journal, snapshot, store, policy.review)
     if retained is None:
         with journal.transition(f"finish.{run}", "finish.intent") as cursor:
             if cursor.execute("SELECT cancel_requested FROM runs").fetchone()[0]:
                 raise ValueError("cancelled")
     if story_id is None:
-        result = finish_session(workspace_root=root, session_id=session, run_id=run)
+        result = finish_session(
+            workspace_root=root, verification_dir=store, session_id=session, run_id=run
+        )
     else:
-        result = finish_attempt(workspace_root=root, attempt_id=attempt, run_id=run)
+        result = finish_attempt(
+            workspace_root=root, verification_dir=store, attempt_id=attempt, run_id=run
+        )
     if (
         Applicability(result["current_applicability"]["status"])
         is not Applicability.MATCHES
@@ -240,8 +242,10 @@ def complete(
     return True
 
 
-def failed_checks(root, receipt):
-    report = inspect_run(workspace_root=root, run_id=receipt["scout_run_id"])
+def failed_checks(root, receipt, store):
+    report = inspect_run(
+        workspace_root=root, verification_dir=store, run_id=receipt["scout_run_id"]
+    )
     if report["candidate_digest"] != receipt["candidate_digest"]:
         raise ValueError("candidate mismatch")
     gates = [
@@ -259,6 +263,7 @@ def retry_checks(root, run_id, story, expected):
 
     with open_journal(root, run_id) as journal:
         snapshot = journal.snapshot()
+        store = verification_directory(snapshot)
         row = next(s for s in snapshot["stories"] if s["story_id"] == story)
         prior = next(
             e for e in reversed(snapshot["evidence"]) if e["story_id"] == story
@@ -271,7 +276,7 @@ def retry_checks(root, run_id, story, expected):
             or status["final_receipt"]
         ):
             raise ValueError("inactive or superseded")
-        report, gates = failed_checks(root, prior)
+        report, gates = failed_checks(root, prior, store)
         inputs = next(
             json.loads(e["payload"])
             for e in snapshot["events"]
@@ -295,12 +300,15 @@ def retry_checks(root, run_id, story, expected):
             pass
         result = verify(
             workspace_root=root,
+            verification_dir=store,
             session_id=row["session_id"],
             attempt_id=row["attempt_id"],
             expected_digest=prior["candidate_digest"],
         )
         receipt = result["run_id"]
-        observed = inspect_run(workspace_root=root, run_id=receipt)
+        observed = inspect_run(
+            workspace_root=root, verification_dir=store, run_id=receipt
+        )
         failures = [g["id"] for g in observed["gates"] if g["outcome"] != "PASS"]
         with journal.transition(f"retry.result.{receipt}", "retry.result") as db:
             db.execute(
@@ -316,3 +324,17 @@ def retry_checks(root, run_id, story, expected):
                 ),
             )
         return receipt
+
+
+def record_review(root, run, journal, snapshot, store, mode):
+    if mode != "disabled":
+        runner_id = snapshot["runs"][0]["id"] if store is not None else None
+        assessment = review(root, run, runner_id)
+        with journal.transition(
+            f"review.{run}.{len(snapshot['events'])}",
+            "review.result",
+            json.dumps(dict(run_id=run, mode=mode, **assessment)).encode(),
+        ):
+            pass
+        if mode == "required" and not assessment["complete"]:
+            raise ValueError("incomplete required review")

@@ -113,6 +113,10 @@ class _DocumentedEngine:
         )
 
 
+def optional_metadata(path: Path) -> str | None:
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
 def test_complete_documented_global_config_is_executable(
     monkeypatch,
     tmp_path: Path,
@@ -323,8 +327,8 @@ def test_readme_routes_packaged_agent_skills_and_validates_examples() -> None:
         CODE_SCOUT_CHANGE_VERIFICATION_SKILL,
     ):
         agent = skill.parent / "agents/openai.yaml"
-        assert agent.is_file()
-        assert "interface:" in agent.read_text(encoding="utf-8")
+        if agent.exists():
+            assert "interface:" in agent.read_text(encoding="utf-8")
 
     commands = re.findall(r"`(code-scout (?:status|doctor|impact) [^`]+)`", section)
     parsed = [
@@ -368,7 +372,7 @@ def test_change_verification_package_contract_and_documented_lifecycle_syntax() 
     reference = (
         CODE_SCOUT_CHANGE_VERIFICATION_SKILL.parent / "REFERENCE.md"
     ).read_text(encoding="utf-8")
-    agent = CODE_SCOUT_CHANGE_VERIFICATION_AGENT.read_text(encoding="utf-8")
+    agent = optional_metadata(CODE_SCOUT_CHANGE_VERIFICATION_AGENT)
     fixture_readme = (CHANGE_VERIFICATION_FIXTURE / "README.md").read_text(
         encoding="utf-8"
     )
@@ -383,9 +387,10 @@ def test_change_verification_package_contract_and_documented_lifecycle_syntax() 
     assert all(
         (CODE_SCOUT_CHANGE_VERIFICATION_SKILL.parent / link).is_file() for link in links
     )
-    assert 'display_name: "Change Verification"' in agent
-    assert "$code-scout-change-verification" in agent
-    assert "no index or model" in agent
+    if agent is not None:
+        assert 'display_name: "Change Verification"' in agent
+        assert "$code-scout-change-verification" in agent
+        assert "no index or model" in agent
     assert "does **not** establish" in reference
     assert "green `demo` profile" in fixture_readme
     assert "user-visible release note" in fixture_readme
@@ -731,9 +736,7 @@ def test_packaged_skills_route_search_and_evidence_workflows() -> None:
     recommend_collection_skill = CODE_SCOUT_RECOMMEND_COLLECTION_SKILL.read_text(
         encoding="utf-8"
     )
-    evidence_docs_agent = CODE_SCOUT_EVIDENCE_QUESTION_DOCS_AGENT.read_text(
-        encoding="utf-8"
-    )
+    evidence_docs_agent = optional_metadata(CODE_SCOUT_EVIDENCE_QUESTION_DOCS_AGENT)
     packaged_skill_text = "\n".join(
         (
             code_scout_skill,
@@ -806,11 +809,10 @@ def test_packaged_skills_route_search_and_evidence_workflows() -> None:
     assert "receipt-only request" in normalized_reference
     assert "Staged/base impact remains the impact-review route" in normalized_reference
 
-    change_verification_agent = CODE_SCOUT_CHANGE_VERIFICATION_AGENT.read_text(
-        encoding="utf-8"
-    )
-    assert 'display_name: "Change Verification"' in change_verification_agent
-    assert "no index or model" in change_verification_agent
+    change_verification_agent = optional_metadata(CODE_SCOUT_CHANGE_VERIFICATION_AGENT)
+    if change_verification_agent is not None:
+        assert 'display_name: "Change Verification"' in change_verification_agent
+        assert "no index or model" in change_verification_agent
 
     assert "Code Scout helps locate evidence; it is not itself the proof" in (
         normalized_docs
@@ -927,7 +929,8 @@ def test_packaged_skills_route_search_and_evidence_workflows() -> None:
     assert "Do not recommend a repository-wide scan" in normalized_recommendation
 
     assert "name: code-scout-evidence-question-docs" in evidence_docs_skill
-    assert "$code-scout-evidence-question-docs" in evidence_docs_agent
+    if evidence_docs_agent is not None:
+        assert "$code-scout-evidence-question-docs" in evidence_docs_agent
     assert "code-scout benchmark" not in packaged_skill_text
 
 
@@ -969,13 +972,14 @@ def test_packaged_codebase_health_audit_skill_contract() -> None:
     report_template = CODE_SCOUT_CODEBASE_HEALTH_AUDIT_REPORT_TEMPLATE.read_text(
         encoding="utf-8"
     )
-    agent = CODE_SCOUT_CODEBASE_HEALTH_AUDIT_AGENT.read_text(encoding="utf-8")
+    agent = optional_metadata(CODE_SCOUT_CODEBASE_HEALTH_AUDIT_AGENT)
     normalized_skill = " ".join(skill.split())
     normalized_reference = " ".join(reference.split())
 
     assert len(skill.splitlines()) <= 100
     assert "name: code-scout-codebase-health-audit" in skill
-    assert "$code-scout-codebase-health-audit" in agent
+    if agent is not None:
+        assert "$code-scout-codebase-health-audit" in agent
     assert "Read `code-scout-cli`, ensure its index is available" in normalized_skill
     assert "Run at least one focused static query for the audit" in normalized_skill
     assert "Do not complete this skill with generic search alone" in normalized_skill
@@ -1031,7 +1035,7 @@ def test_packaged_codebase_health_audit_skill_contract() -> None:
 def test_packaged_workspace_readiness_skill_contract_and_links() -> None:
     skill = CODE_SCOUT_WORKSPACE_READINESS_SKILL.read_text(encoding="utf-8")
     reference = CODE_SCOUT_WORKSPACE_READINESS_REFERENCE.read_text(encoding="utf-8")
-    agent = CODE_SCOUT_WORKSPACE_READINESS_AGENT.read_text(encoding="utf-8")
+    agent = optional_metadata(CODE_SCOUT_WORKSPACE_READINESS_AGENT)
     normalized_skill = " ".join(skill.split())
     normalized_reference = " ".join(reference.split())
 
@@ -1039,8 +1043,9 @@ def test_packaged_workspace_readiness_skill_contract_and_links() -> None:
     assert "name: code-scout-workspace-readiness" in frontmatter
     assert "description:" in frontmatter
     assert len(skill.splitlines()) <= 80
-    assert "$code-scout-workspace-readiness" in agent
-    assert 'display_name: "Workspace Readiness"' in agent
+    if agent is not None:
+        assert "$code-scout-workspace-readiness" in agent
+        assert 'display_name: "Workspace Readiness"' in agent
 
     links = re.findall(r"\[[^]]+\]\(([^)]+)\)", skill)
     assert links == ["REFERENCE.md"]
@@ -1118,7 +1123,7 @@ def test_workspace_readiness_command_examples_match_shared_parser() -> None:
 def test_packaged_impact_review_skill_contract_and_links() -> None:
     skill = CODE_SCOUT_IMPACT_REVIEW_SKILL.read_text(encoding="utf-8")
     reference = CODE_SCOUT_IMPACT_REVIEW_REFERENCE.read_text(encoding="utf-8")
-    agent = CODE_SCOUT_IMPACT_REVIEW_AGENT.read_text(encoding="utf-8")
+    agent = optional_metadata(CODE_SCOUT_IMPACT_REVIEW_AGENT)
     normalized_skill = " ".join(skill.split())
     normalized_reference = " ".join(reference.split())
 
@@ -1126,8 +1131,9 @@ def test_packaged_impact_review_skill_contract_and_links() -> None:
     assert "name: code-scout-impact-review" in frontmatter
     assert "description:" in frontmatter
     assert len(skill.splitlines()) <= 100
-    assert "$code-scout-impact-review" in agent
-    assert 'display_name: "Change Impact Review"' in agent
+    if agent is not None:
+        assert "$code-scout-impact-review" in agent
+        assert 'display_name: "Change Impact Review"' in agent
 
     links = re.findall(r"\[[^]]+\]\(([^)]+)\)", skill)
     assert set(links) == {"../code-scout-text-search/SKILL.md", "REFERENCE.md"}
@@ -1246,7 +1252,7 @@ def test_impact_review_command_examples_match_shared_parser(tmp_path: Path) -> N
 def test_packaged_text_search_companion_skill_contract_and_links() -> None:
     skill = CODE_SCOUT_TEXT_SEARCH_SKILL.read_text(encoding="utf-8")
     reference = CODE_SCOUT_TEXT_SEARCH_REFERENCE.read_text(encoding="utf-8")
-    agent = CODE_SCOUT_TEXT_SEARCH_AGENT.read_text(encoding="utf-8")
+    agent = optional_metadata(CODE_SCOUT_TEXT_SEARCH_AGENT)
     normalized_skill = " ".join(skill.split())
     normalized_reference = " ".join(reference.split())
 
@@ -1254,8 +1260,9 @@ def test_packaged_text_search_companion_skill_contract_and_links() -> None:
     assert "name: code-scout-text-search" in frontmatter
     assert "description:" in frontmatter
     assert len(skill.splitlines()) <= 100
-    assert "$code-scout-text-search" in agent
-    assert 'display_name: "Code Scout Text Search"' in agent
+    if agent is not None:
+        assert "$code-scout-text-search" in agent
+        assert 'display_name: "Code Scout Text Search"' in agent
 
     links = re.findall(r"\[[^]]+\]\(([^)]+)\)", skill)
     assert links == ["REFERENCE.md"]

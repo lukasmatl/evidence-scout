@@ -91,6 +91,16 @@ def run_command(command: CommandSpec, args: Sequence[str]) -> str:
     return execute_command(command, options_from_invocation(args))
 
 
+def ensure_workspace_storage(root: Path) -> None:
+    from code_scout.core.errors import ConfigError
+    from scout_core.storage import initialize_workspace_directory
+
+    try:
+        initialize_workspace_directory("code-scout", root)
+    except ValueError as error:
+        raise ConfigError(str(error)) from error
+
+
 def execute_command(command: CommandSpec, options: CommandOptions) -> str:
     if command.path == ("behavior", "diff"):
         from code_scout.core.errors import CommandUsageError
@@ -389,6 +399,9 @@ def execute_command(command: CommandSpec, options: CommandOptions) -> str:
         ).summary()
 
     if command.path == ("status",):
+        root = Path(options.workspace).expanduser()
+        if options.output_format in (None, "text", "json") and root.is_dir():
+            ensure_workspace_storage(root)
         return workspace_status(options.workspace).render(
             options.output_format or "text"
         )

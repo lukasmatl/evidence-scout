@@ -35,13 +35,13 @@ from code_scout.verification.contracts import (
 from code_scout.verification.execution import execute_frozen_profile
 from code_scout.verification.impact import generate_task_and_session_impact
 from code_scout.verification.integrity import check_session_integrity
+from code_scout.verification.roots import verification_path
 from code_scout.verification.sessions import (
     _capture_stably,
     _recheck_members,
     _session_locks,
 )
 from code_scout.verification.store import RunEvidenceError, RunEvidenceStore, _safe_name
-from scout_core.storage import storage_path
 
 
 class VerificationServiceError(ConfigError):
@@ -54,23 +54,30 @@ def verify(
     session_id: str,
     attempt_id: str | None = None,
     expected_digest: str | None = None,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Capture one candidate, execute the frozen profile, and publish one receipt."""
 
     workspace = workspace_root.resolve()
-    session, initial, profile = _load_session(workspace, session_id)
+    session, initial, profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
     scope = RunScope.SESSION if attempt_id is None else RunScope.TASK
     before = initial
     if attempt_id is None:
         if any(
             item["attempt"]["lifecycle"] == AttemptLifecycle.ACTIVE.value
-            for item in _attempt_records(workspace, session_id)
+            for item in _attempt_records(
+                workspace, session_id, verification_dir=verification_dir
+            )
         ):
             raise VerificationServiceError(
                 "session verify rejects an active task attempt"
             )
     else:
-        _path, payload = _load_attempt(workspace, attempt_id)
+        _path, payload = _load_attempt(
+            workspace, attempt_id, verification_dir=verification_dir
+        )
         attempt = _attempt_from_payload(payload["attempt"])
         if attempt.session_id != session_id:
             raise VerificationServiceError("task attempt does not belong to session")
@@ -82,18 +89,26 @@ def verify(
             payload["before_checkpoint"], attempt.before_checkpoint_id
         )
 
-    with _session_locks(workspace, session.members):
+    with _session_locks(workspace, session.members, verification_dir=verification_dir):
         _recheck_members(session.members)
-        if _session_completion_receipt(workspace, session_id) is not None:
+        if (
+            _session_completion_receipt(
+                workspace, session_id, verification_dir=verification_dir
+            )
+            is not None
+        ):
             raise VerificationServiceError(
                 "finished session rejects new verification runs"
             )
-        lifecycle_digest = _session_lifecycle_digest(workspace, session_id)
+        lifecycle_digest = _session_lifecycle_digest(
+            workspace, session_id, verification_dir=verification_dir
+        )
         candidate = _capture_stably(
             workspace,
             session.members,
             profile,
             _scope_from_checkpoints([initial, before]),
+            verification_dir=verification_dir,
         )
         if (
             expected_digest is not None
@@ -103,7 +118,9 @@ def verify(
         candidate = replace(candidate, id=f"checkpoint-{uuid.uuid4().hex}")
         _recheck_members(session.members)
         run_id = f"run-{uuid.uuid4().hex}"
-        store = RunEvidenceStore(workspace, profile.limits)
+        store = RunEvidenceStore(
+            workspace, profile.limits, verification_dir=verification_dir
+        )
         writer = store.begin(run_id, candidate)
         try:
             execution = execute_frozen_profile(
@@ -118,9 +135,11 @@ def verify(
                     session_id=session_id,
                     candidate=candidate,
                     already_locked=True,
+                    verification_dir=verification_dir,
                 ),
             )
             impacts = generate_task_and_session_impact(
+                verification_dir=verification_dir,
                 workspace_root=workspace,
                 members=session.members,
                 task_before=before,
@@ -206,28 +225,45 @@ def verify(
 
 
 def inspect_run(
-    *, workspace_root: Path, run_id: str, include_behavior_reports: bool = False
+    *,
+    workspace_root: Path,
+    run_id: str,
+    include_behavior_reports: bool = False,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     workspace = workspace_root.resolve()
     manifest = _inspect_run_evidence(
-        workspace, run_id, include_behavior_reports=include_behavior_reports
+        workspace,
+        run_id,
+        include_behavior_reports=include_behavior_reports,
+        verification_dir=verification_dir,
     )
     session_id = str(manifest["session_id"])
-    candidate = _candidate_from_run(workspace, run_id)
+    candidate = _candidate_from_run(
+        workspace, run_id, verification_dir=verification_dir
+    )
     return {
         **manifest,
-        "current_applicability": _applicability(workspace, session_id, candidate),
+        "current_applicability": _applicability(
+            workspace, session_id, candidate, verification_dir=verification_dir
+        ),
     }
 
 
 def _inspect_run_evidence(
-    workspace: Path, run_id: str, *, include_behavior_reports: bool = False
+    workspace: Path,
+    run_id: str,
+    *,
+    include_behavior_reports: bool = False,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
-    session_id = _run_session_id(workspace, run_id)
-    _session, _initial, profile = _load_session(workspace, session_id)
-    manifest = RunEvidenceStore(workspace, profile.limits, read_only=True).inspect(
-        run_id, include_behavior_reports=include_behavior_reports
+    session_id = _run_session_id(workspace, run_id, verification_dir=verification_dir)
+    _session, _initial, profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
     )
+    manifest = RunEvidenceStore(
+        workspace, profile.limits, read_only=True, verification_dir=verification_dir
+    ).inspect(run_id, include_behavior_reports=include_behavior_reports)
     if manifest.get("outcome") == "VERIFIED":
         gates = {gate["id"]: gate for gate in manifest.get("gates", [])}
         for definition in profile.gates:
@@ -241,7 +277,11 @@ def _inspect_run_evidence(
 
 
 def finish_attempt(
-    *, workspace_root: Path, attempt_id: str, run_id: str
+    *,
+    workspace_root: Path,
+    attempt_id: str,
+    run_id: str,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Record one historical task completion without changing workspace or Git.
 
@@ -251,7 +291,9 @@ def finish_attempt(
     """
 
     workspace = workspace_root.resolve()
-    path, payload = _load_attempt(workspace, attempt_id)
+    path, payload = _load_attempt(
+        workspace, attempt_id, verification_dir=verification_dir
+    )
     attempt = _attempt_from_payload(payload["attempt"])
     existing = payload.get("completion_receipt")
     if existing is not None:
@@ -261,25 +303,40 @@ def finish_attempt(
                 "completed task attempt is bound to a different verification run"
             )
         # Retained evidence remains essential even for an idempotent retry.
-        inspected = inspect_run(workspace_root=workspace, run_id=receipt.run_id)
-        _validate_receipt_run(workspace, receipt, inspected, attempt)
+        inspected = inspect_run(
+            workspace_root=workspace,
+            run_id=receipt.run_id,
+            verification_dir=verification_dir,
+        )
+        _validate_receipt_run(
+            workspace, receipt, inspected, attempt, verification_dir=verification_dir
+        )
         return _historical_receipt(receipt, inspected["current_applicability"])
     if attempt.lifecycle is not AttemptLifecycle.ACTIVE:
         raise VerificationServiceError(f"task attempt is not active: {attempt_id}")
 
-    session, _initial, _profile = _load_session(workspace, attempt.session_id)
-    with _session_locks(workspace, session.members):
+    session, _initial, _profile = _load_session(
+        workspace, attempt.session_id, verification_dir=verification_dir
+    )
+    with _session_locks(workspace, session.members, verification_dir=verification_dir):
         _recheck_members(session.members)
         # Inspect before capture so corruption is never converted into a finish.
-        inspected = _inspect_run_evidence(workspace, run_id)
+        inspected = _inspect_run_evidence(
+            workspace, run_id, verification_dir=verification_dir
+        )
         receipt = _new_receipt(session.id, attempt, inspected)
-        _validate_receipt_run(workspace, receipt, inspected, attempt)
-        candidate = _candidate_from_run(workspace, run_id)
+        _validate_receipt_run(
+            workspace, receipt, inspected, attempt, verification_dir=verification_dir
+        )
+        candidate = _candidate_from_run(
+            workspace, run_id, verification_dir=verification_dir
+        )
         integrity = check_session_integrity(
             workspace_root=workspace,
             session_id=session.id,
             candidate=candidate,
             already_locked=True,
+            verification_dir=verification_dir,
         )
         _recheck_members(session.members)
         if integrity.drifted:
@@ -298,46 +355,69 @@ def finish_attempt(
 
 
 def finish_session(
-    *, workspace_root: Path, session_id: str, run_id: str
+    *,
+    workspace_root: Path,
+    session_id: str,
+    run_id: str,
+    verification_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Bind a fresh aggregate run to one immutable session completion receipt."""
 
     workspace = workspace_root.resolve()
-    session, _initial, _profile = _load_session(workspace, session_id)
-    existing = _session_completion_receipt(workspace, session_id)
+    session, _initial, _profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
+    existing = _session_completion_receipt(
+        workspace, session_id, verification_dir=verification_dir
+    )
     if existing is not None:
         if existing.run_id != run_id:
             raise VerificationServiceError(
                 "finished session is bound to a different verification run"
             )
-        inspected = inspect_run(workspace_root=workspace, run_id=run_id)
-        _validate_session_receipt_run(workspace, session, existing, inspected)
+        inspected = inspect_run(
+            workspace_root=workspace, run_id=run_id, verification_dir=verification_dir
+        )
+        _validate_session_receipt_run(
+            workspace, session, existing, inspected, verification_dir=verification_dir
+        )
         return _historical_receipt(existing, inspected["current_applicability"])
 
     if any(
         item["attempt"]["lifecycle"] == AttemptLifecycle.ACTIVE.value
-        for item in _attempt_records(workspace, session_id)
+        for item in _attempt_records(
+            workspace, session_id, verification_dir=verification_dir
+        )
     ):
         raise VerificationServiceError("session finish rejects an active task attempt")
 
-    with _session_locks(workspace, session.members):
+    with _session_locks(workspace, session.members, verification_dir=verification_dir):
         _recheck_members(session.members)
-        inspected = _inspect_run_evidence(workspace, run_id)
+        inspected = _inspect_run_evidence(
+            workspace, run_id, verification_dir=verification_dir
+        )
         receipt = _new_receipt(session.id, None, inspected)
-        _validate_session_receipt_run(workspace, session, receipt, inspected)
-        candidate = _candidate_from_run(workspace, run_id)
+        _validate_session_receipt_run(
+            workspace, session, receipt, inspected, verification_dir=verification_dir
+        )
+        candidate = _candidate_from_run(
+            workspace, run_id, verification_dir=verification_dir
+        )
         integrity = check_session_integrity(
             workspace_root=workspace,
             session_id=session.id,
             candidate=candidate,
             already_locked=True,
+            verification_dir=verification_dir,
         )
         _recheck_members(session.members)
         if integrity.drifted:
             raise VerificationServiceError(
                 "live workspace no longer matches the verified session candidate"
             )
-        _replace_session_completion_receipt(workspace, session_id, receipt)
+        _replace_session_completion_receipt(
+            workspace, session_id, receipt, verification_dir=verification_dir
+        )
     return _historical_receipt(receipt, {"status": Applicability.MATCHES.value})
 
 
@@ -359,10 +439,14 @@ def _validate_receipt_run(
     receipt: CompletionReceipt,
     manifest: dict[str, Any],
     attempt: Any,
+    *,
+    verification_dir: Path | None = None,
 ) -> None:
     if receipt.attempt_id != attempt.id or receipt.session_id != attempt.session_id:
         raise VerificationServiceError("completion receipt has the wrong task identity")
-    session, _initial, _profile = _load_session(workspace, receipt.session_id)
+    session, _initial, _profile = _load_session(
+        workspace, receipt.session_id, verification_dir=verification_dir
+    )
     if (
         manifest.get("run_id") != receipt.run_id
         or manifest.get("session_id") != receipt.session_id
@@ -377,7 +461,9 @@ def _validate_receipt_run(
         raise VerificationServiceError(
             "verification run is not a verified task run for this attempt"
         )
-    candidate = _candidate_from_run(workspace, receipt.run_id)
+    candidate = _candidate_from_run(
+        workspace, receipt.run_id, verification_dir=verification_dir
+    )
     if (
         candidate.id != receipt.checkpoint_id
         or candidate.workspace_digest != manifest.get("candidate_digest")
@@ -390,6 +476,8 @@ def _validate_session_receipt_run(
     session: Any,
     receipt: CompletionReceipt,
     manifest: dict[str, Any],
+    *,
+    verification_dir: Path | None = None,
 ) -> None:
     if (
         receipt.session_id != session.id
@@ -404,12 +492,16 @@ def _validate_session_receipt_run(
         or receipt.policy_digest != session.frozen_policy_digest
         or manifest.get("outcome") != "VERIFIED"
         or manifest.get("session_lifecycle_digest")
-        != _session_lifecycle_digest(workspace, session.id)
+        != _session_lifecycle_digest(
+            workspace, session.id, verification_dir=verification_dir
+        )
     ):
         raise VerificationServiceError(
             "verification run is not a fresh verified session run"
         )
-    candidate = _candidate_from_run(workspace, receipt.run_id)
+    candidate = _candidate_from_run(
+        workspace, receipt.run_id, verification_dir=verification_dir
+    )
     if (
         candidate.id != receipt.checkpoint_id
         or candidate.workspace_digest != manifest.get("candidate_digest")
@@ -472,11 +564,17 @@ def _replace_attempt_payload(path: Path, payload: dict[str, Any]) -> None:
         ) from error
 
 
-def show_attempt(*, workspace_root: Path, attempt_id: str) -> dict[str, Any]:
+def show_attempt(
+    *, workspace_root: Path, attempt_id: str, verification_dir: Path | None = None
+) -> dict[str, Any]:
     workspace = workspace_root.resolve()
-    _path, payload = _load_attempt(workspace, attempt_id)
+    _path, payload = _load_attempt(
+        workspace, attempt_id, verification_dir=verification_dir
+    )
     attempt = payload["attempt"]
-    runs = _runs_for(workspace, attempt["session_id"], attempt_id)
+    runs = _runs_for(
+        workspace, attempt["session_id"], attempt_id, verification_dir=verification_dir
+    )
     return {
         "attempt": attempt,
         "comparisons": payload.get("comparisons", {}),
@@ -484,12 +582,23 @@ def show_attempt(*, workspace_root: Path, attempt_id: str) -> dict[str, Any]:
     }
 
 
-def show_session(*, workspace_root: Path, session_id: str) -> dict[str, Any]:
+def show_session(
+    *, workspace_root: Path, session_id: str, verification_dir: Path | None = None
+) -> dict[str, Any]:
     workspace = workspace_root.resolve()
-    session, _initial, _profile = _load_session(workspace, session_id)
-    attempts = [item["attempt"] for item in _attempt_records(workspace, session_id)]
-    runs = _runs_for(workspace, session_id, None)
-    receipt = _session_completion_receipt(workspace, session_id)
+    session, _initial, _profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
+    attempts = [
+        item["attempt"]
+        for item in _attempt_records(
+            workspace, session_id, verification_dir=verification_dir
+        )
+    ]
+    runs = _runs_for(workspace, session_id, None, verification_dir=verification_dir)
+    receipt = _session_completion_receipt(
+        workspace, session_id, verification_dir=verification_dir
+    )
     return {
         "session": asdict(session),
         "attempts": attempts,
@@ -498,14 +607,18 @@ def show_session(*, workspace_root: Path, session_id: str) -> dict[str, Any]:
     }
 
 
-def _session_lifecycle_digest(workspace: Path, session_id: str) -> str:
+def _session_lifecycle_digest(
+    workspace: Path, session_id: str, *, verification_dir: Path | None = None
+) -> str:
     attempts = [
         {
             "id": item["attempt"]["id"],
             "lifecycle": item["attempt"]["lifecycle"],
             "previous_attempt_id": item["attempt"].get("previous_attempt_id"),
         }
-        for item in _attempt_records(workspace, session_id)
+        for item in _attempt_records(
+            workspace, session_id, verification_dir=verification_dir
+        )
     ]
     return hashlib.sha256(
         json.dumps(attempts, sort_keys=True, separators=(",", ":")).encode()
@@ -513,11 +626,10 @@ def _session_lifecycle_digest(workspace: Path, session_id: str) -> str:
 
 
 def _session_completion_receipt(
-    workspace: Path, session_id: str
+    workspace: Path, session_id: str, *, verification_dir: Path | None = None
 ) -> CompletionReceipt | None:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/sessions"
+        verification_path(workspace, verification_dir, "sessions")
         / f"{session_id}.json"
     )
     try:
@@ -532,11 +644,14 @@ def _session_completion_receipt(
 
 
 def _replace_session_completion_receipt(
-    workspace: Path, session_id: str, receipt: CompletionReceipt
+    workspace: Path,
+    session_id: str,
+    receipt: CompletionReceipt,
+    *,
+    verification_dir: Path | None = None,
 ) -> None:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/sessions"
+        verification_path(workspace, verification_dir, "sessions")
         / f"{session_id}.json"
     )
     try:
@@ -552,13 +667,16 @@ def _replace_session_completion_receipt(
 
 
 def _runs_for(
-    workspace: Path, session_id: str, attempt_id: str | None
+    workspace: Path,
+    session_id: str,
+    attempt_id: str | None,
+    *,
+    verification_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
     runs: list[dict[str, Any]] = []
-    for manifest in (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/runs"
-    ).glob("*/manifest.json"):
+    for manifest in (verification_path(workspace, verification_dir, "runs")).glob(
+        "*/manifest.json"
+    ):
         try:
             value = json.loads(manifest.read_text())
         except (OSError, json.JSONDecodeError):
@@ -569,7 +687,9 @@ def _runs_for(
             continue
         try:
             inspected = inspect_run(
-                workspace_root=workspace, run_id=str(value["run_id"])
+                workspace_root=workspace,
+                run_id=str(value["run_id"]),
+                verification_dir=verification_dir,
             )
             runs.append(
                 {
@@ -589,11 +709,12 @@ def _runs_for(
     return sorted(runs, key=lambda item: str(item["run_id"]))
 
 
-def _run_session_id(workspace: Path, run_id: str) -> str:
+def _run_session_id(
+    workspace: Path, run_id: str, *, verification_dir: Path | None = None
+) -> str:
     _safe_name(run_id, "run ID")
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/runs"
+        verification_path(workspace, verification_dir, "runs")
         / run_id
         / "manifest.json"
     )
@@ -608,10 +729,11 @@ def _run_session_id(workspace: Path, run_id: str) -> str:
     return session_id
 
 
-def _candidate_from_run(workspace: Path, run_id: str) -> WorkspaceCheckpoint:
+def _candidate_from_run(
+    workspace: Path, run_id: str, *, verification_dir: Path | None = None
+) -> WorkspaceCheckpoint:
     path = (
-        storage_path("code-scout", workspace=workspace, create=False)
-        / "verification/runs"
+        verification_path(workspace, verification_dir, "runs")
         / run_id
         / "candidate.json"
     )
@@ -625,13 +747,31 @@ def _candidate_from_run(workspace: Path, run_id: str) -> WorkspaceCheckpoint:
 
 
 def _applicability(
-    workspace: Path, session_id: str, candidate: WorkspaceCheckpoint
+    workspace: Path,
+    session_id: str,
+    candidate: WorkspaceCheckpoint,
+    *,
+    verification_dir: Path | None = None,
 ) -> dict[str, str]:
     """Use a disposable blob store: inspection must not publish or mutate receipts."""
-    session, initial, profile = _load_session(workspace, session_id)
+    session, initial, profile = _load_session(
+        workspace, session_id, verification_dir=verification_dir
+    )
     try:
-        with tempfile.TemporaryDirectory(prefix="code-scout-inspect-") as temporary:
-            with _session_locks(workspace, session.members, read_only=True):
+        scratch = (
+            verification_path(workspace, verification_dir, "tmp", create=True)
+            if verification_dir is not None
+            else None
+        )
+        with tempfile.TemporaryDirectory(
+            prefix="code-scout-inspect-", dir=scratch
+        ) as temporary:
+            with _session_locks(
+                workspace,
+                session.members,
+                read_only=True,
+                verification_dir=verification_dir,
+            ):
                 _recheck_members(session.members)
                 current = _capture_stably(
                     workspace,
@@ -639,6 +779,7 @@ def _applicability(
                     profile,
                     _scope_from_checkpoints([initial, candidate]),
                     Path(temporary) / "blobs",
+                    verification_dir=verification_dir,
                 )
                 _recheck_members(session.members)
         status = (

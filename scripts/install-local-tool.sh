@@ -27,12 +27,12 @@ uv tool install \
   --python 3.12 \
   --with "${rlm_requirement}" \
   "$@" \
-  "${project_root}"
+  "${project_root}[tui]"
 
 echo
 tool_bin="$(uv tool dir --bin)"
 echo "Installed CLIs:"
-for cli in code-scout factory review-scout; do
+for cli in code-scout factory review-scout scout-runner; do
   installed="$tool_bin/$cli"
   "$installed" --help >/dev/null
   echo "$installed"

@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass, replace
 
 from scout_runner.execution.supervisor import InvalidRecord, Observation
+from scout_runner.tokens import reported_usage
 
 FLAGS = ("--profile", "--json")
 INPUT = "stdin"
@@ -20,6 +21,7 @@ class Turn:
     session: str | None = None
     unknown: int = 0
     terminal: Observation | None = None
+    usage: dict | None = None
 
 
 def decode(turn: Turn, line: str) -> tuple[Turn, Observation | None]:
@@ -49,7 +51,8 @@ def decode(turn: Turn, line: str) -> tuple[Turn, Observation | None]:
             if reason.get("kind") == "completed"
             else Observation.FAILED
         )
-        return replace(turn, terminal=outcome), outcome
+        usage = reported_usage(event.get("usage"))
+        return replace(turn, terminal=outcome, usage=usage or None), outcome
     if kind in ("tool", "text"):
         return turn, Observation.PROGRESS
     return replace(turn, unknown=turn.unknown + 1), None

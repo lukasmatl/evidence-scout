@@ -14,18 +14,105 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from scout_runner.storage.journal import adjust, query, request_cancel, request_pause
+from scout_runner.storage.journal import (
+    adjust,
+    adjusted_limit,
+    continue_live,
+    query,
+    request_cancel,
+    request_pause,
+)
+from scout_runner.tokens import by_story
+
+
+def visible_tasks(run):
+    tasks = dict(run.get("queue", []))
+    for key in run.get("inherited", []):
+        tasks.setdefault(key, "")
+    for row in run["stories"]:
+        if "queue" not in run or row["state"] in ("accepted", "inherited"):
+            tasks.setdefault(row["story_id"], "")
+    ordered = {
+        item["id"]: item.get("title", "")
+        for item in run.get("prd_rows", [])
+        if item["id"] in tasks
+    }
+    for key, title in tasks.items():
+        ordered.setdefault(key, title)
+    return ordered
+
+
+MUTED = "#8895bd"
+GREEN = "#9ece6a"
+BLUE = "#7aa2f7"
+PURPLE = "#bb9af7"
+RUNNING_STATES = ("active", "running")
+PAUSE_LABELS = {
+    "pause.requested": "⏸ Pausing",
+    "paused": "⏸ Paused",
+    "suspended": "⏸ Paused",
+}
+AMBER = "#e0af68"
+
+
+def compact_count(amount):
+    for scale, unit in ((1_000_000_000, "b"), (1_000_000, "m"), (1000, "k")):
+        if amount >= scale:
+            return f"{amount / scale:.1f}".removesuffix(".0") + unit
+    return str(amount)
+
+
+def display_status(run):
+    if (
+        run.get("status") in ("pause.requested", "suspended")
+        and run.get("activity", {}).get("health") == "stopped"
+    ):
+        return "stopped"
+    return run.get("status")
+
+
+def pause_applies(state, status):
+    return status in PAUSE_LABELS and state in (*RUNNING_STATES, "admitting")
+
+
+def marker(state, status=None):
+    if state in ("accepted", "inherited"):
+        return Text("✓ ", GREEN)
+    if status == "stopped" and state in (*RUNNING_STATES, "admitting"):
+        return Text("■ ", AMBER)
+    if pause_applies(state, status):
+        return Text("⏸ ", AMBER)
+    if state in RUNNING_STATES:
+        return Text("▶ ", BLUE)
+    if state == "admitting":
+        return Text("◌ ", BLUE)
+    if state == "ready":
+        return Text("○ ", MUTED)
+    if state == "blocked":
+        return Text("◇ ", "#e0af68")
+    return Text(f"! {state} ", "#f7768e")
+
+
+def spread(left, right, width):
+    gap = width - left.cell_len - right.cell_len
+    left.append(" " * gap if gap >= 2 else "\n")
+    left.append(right)
+    return left
 
 
 def queue_rows(run, width=None):
     stories = {row["story_id"]: row for row in run["stories"]}
     accepted = {key for key, row in stories.items() if row["state"] == "accepted"}
-    tokens = {}
+    accepted.update(run.get("inherited", []))
+    accepted.update(k for k, r in stories.items() if r["state"] == "inherited")
+    tokens = run.get("story_tokens") or by_story(run["turns"])
+    costs = {}
     for turn in run["turns"]:
-        amount = turn["tokens"]["total"]
-        if isinstance(amount, int):
-            tokens[turn["story_id"]] = tokens.get(turn["story_id"], 0) + amount
-    for key, title in run.get("queue", [(key, "") for key in stories]):
+        key = turn["story_id"]
+        cost = turn.get("cost_usd")
+        previous = costs.get(key, 0)
+        costs[key] = None if cost is None or previous is None else previous + cost
+    for key, title in visible_tasks(run).items():
         row = stories.get(key, {})
         waiting = [
             parent
@@ -36,30 +123,39 @@ def queue_rows(run, width=None):
         reason = row.get("reason") or (
             f"waiting for {', '.join(waiting)}" if waiting else ""
         )
+        if key in accepted:
+            state = "accepted"
+        label = marker(state, display_status(run))
         if width:
-            usage = f" ×{row['spent']}" if row.get("spent") else ""
-            if key in tokens:
-                usage = f" {tokens[key]}t"
-            label = Text(
-                "✓ done" if state == "accepted" else state,
-                style="#57df99" if state == "accepted" else "",
-            )
-            label.append(f" {key} ")
-            title_text = Text(title.replace("\n", " "))
-            title_text.truncate(
-                max(0, width - label.cell_len - len(usage)), overflow="ellipsis"
-            )
+            label.append(f"{key} ", MUTED)
+            title_text = Text(title.replace("\n", " "), "#b6c1e3")
+            cost = costs.get(key)
+            usage = f"c${cost:.2f}" if cost is not None else "c──"
+            if key in tokens and isinstance(tokens[key]["total"], int):
+                usage += " t" + compact_count(tokens[key]["total"])
+                if tokens[key]["partial"]:
+                    usage += "+"
+            elif row.get("spent"):
+                usage += f" ×{row['spent']}"
+            else:
+                usage = ""
+            title_text.truncate(max(0, width - label.cell_len), overflow="ellipsis")
             label.append(title_text)
-            label.append(usage)
+            if usage:
+                spread(label, Text(usage, MUTED), width)
             yield Option(label, id=key)
             continue
-        yield Option(
-            Text(
-                f"{key}  {state}  attempts {row.get('spent', 0)}  "
-                f"{title} {reason}".strip()
-            ),
-            id=key,
+        status = "done" if key in accepted else state
+        if display_status(run) == "stopped" and state in (*RUNNING_STATES, "admitting"):
+            status = "stopped"
+        elif pause_applies(state, run.get("status")):
+            status = PAUSE_LABELS[run["status"]].split()[-1].lower()
+        label.append(
+            f"{key}  {status}  attempts {row.get('spent', 0)}  "
+            f"{title} {reason}".strip(),
+            MUTED if key in accepted else "#b6c1e3",
         )
+        yield Option(label, id=key)
 
 
 def story_detail(run, key):
@@ -95,7 +191,12 @@ class Output(VerticalScroll):
     def show_story(self, key, body):
         if self.story == key and self.content == body:
             return
-        follow = self.story != key or self.scroll_y >= self.max_scroll_y
+        prompt = isinstance(key, tuple) and key[-1] == 2
+        follow = not prompt and (
+            self.story != key or self.scroll_y >= self.max_scroll_y
+        )
+        if prompt and self.story != key:
+            self.call_after_refresh(self.scroll_home, animate=False)
         if (
             not follow
             and self.content
@@ -110,18 +211,46 @@ class Output(VerticalScroll):
             self.call_after_refresh(self.action_scroll_end)
 
 
-def summary(turn):
-    start, end = turn["started"], turn["ended"]
-    duration = "—"
-    if start:
-        finish = datetime.fromisoformat(end) if end else datetime.now(UTC)
-        duration = f"{int((finish - datetime.fromisoformat(start)).total_seconds())}s"
-    tokens = turn["tokens"]
+def duration_text(seconds):
+    minutes, seconds = divmod(max(0, int(seconds)), 60)
+    hours, minutes = divmod(minutes, 60)
     return (
-        f"Start {start or '—'}  End {end or '—'}  Duration {duration}\n"
-        f"Tokens  Input {tokens['input']}  Output {tokens['output']}  "
-        f"Total {tokens['total']}"
+        (f"{hours}h " if hours else "")
+        + (f"{minutes}m " if hours or minutes else "")
+        + f"{seconds}s"
     )
+
+
+def summary(turn, story_tokens=None, width=0):
+    def local(value):
+        return datetime.fromisoformat(value).astimezone() if value else None
+
+    start, end = local(turn["started"]), local(turn["ended"])
+    duration = "—"
+    if "agent_seconds" in turn:
+        duration = duration_text(turn["agent_seconds"])
+    elif start:
+        duration = duration_text(((end or datetime.now(UTC)) - start).total_seconds())
+    timing = Text()
+    for label, stamp in (("Started", start), ("Ended", end)):
+        timing.append(label + ": ", MUTED)
+        timing.append((stamp.strftime("%I:%M:%S %p") if stamp else "—") + "   ")
+    timing.append("Duration: ", MUTED)
+    timing.append(duration, BLUE)
+    tokens = story_tokens or turn["tokens"]
+    usage = Text()
+    for key in ("input", "output", "total"):
+        value = tokens[key]
+        if usage:
+            usage.append("   ")
+        usage.append(key.title() + ": ", MUTED)
+        usage.append(
+            f"{value:,}" if isinstance(value, int) else value,
+            BLUE if key == "total" else "",
+        )
+    if tokens.get("partial"):
+        usage.append(" (partial)", "#e0af68")
+    return spread(timing, usage, width)
 
 
 def dashboard(run):
@@ -135,7 +264,7 @@ def dashboard(run):
     used = run["iterations"]
     limit = run.get("iteration_limit")
     remaining = max(0, limit - used) if limit else "unlimited"
-    elapsed = datetime.now(UTC) - datetime.fromisoformat(run["started"])
+    elapsed = run["agent_seconds"]
     metrics = summarize(run)["aggregate"]
     coverage = run["spend_coverage"]
     cost = run["cost_usd"]
@@ -149,7 +278,7 @@ def dashboard(run):
             for key in ("remaining", "active", "blocked", "failed")
         ),
         f"Iterations  {used} used   {remaining} remaining "
-        f"  Elapsed {int(elapsed.total_seconds())}s",
+        f"  Elapsed agent time {duration_text(elapsed)}",
         f"Repairs {metrics['repaired']}   Gate failures: "
         + (", ".join(metrics["gate_failure_ids"]) or "none"),
         f"Cost {price}   coverage {coverage['reported']}/{coverage['total']}",
@@ -206,6 +335,44 @@ class Help(ModalScreen):
         )
 
 
+class IterationLimit(ModalScreen):
+    BINDINGS = [("escape", "dismiss", "Cancel")]
+    DEFAULT_CSS = """
+    IterationLimit { align: center middle; background: #000000 50%; }
+    IterationLimit > VerticalScroll {
+        width: 58; max-width: 100%; height: auto; max-height: 100%;
+        background: #24283b; border: solid #7aa2f7; padding: 1 2;
+    }
+    """
+
+    def __init__(self, limit, reserved, delta=0):
+        super().__init__()
+        self.limit = limit
+        self.reserved = reserved
+        self.suggested = max(1, reserved + delta) if delta else limit
+
+    def compose(self):
+        with VerticalScroll():
+            yield Static(Text("Iteration limit", "bold #7aa2f7"))
+            yield Static(
+                f"Current {self.limit or 'Unlimited'} · Reserved {self.reserved}"
+            )
+            yield Input(value=str(self.suggested), max_length=12)
+            yield Static("0 for unlimited · Enter save · Esc cancel", id="hint")
+
+    def on_mount(self):
+        self.query_one(Input).focus()
+
+    def on_input_submitted(self, event):
+        value = event.value.strip()
+        if not value.isdecimal() or 0 < int(value) < self.reserved:
+            self.query_one("#hint", Static).update(
+                f"Enter 0 or a whole number ≥ {max(1, self.reserved)}"
+            )
+            return
+        self.dismiss(int(value))
+
+
 class QueueApp(App):
     mode = 0
     trace = 0
@@ -237,6 +404,7 @@ class QueueApp(App):
         ("question_mark", "help", "Help"),
         ("s", "recover", "Recover"),
         ("p", "pause", "Pause/resume"),
+        ("i", "iterations", "Set limit"),
         ("plus", "increase", "+10"),
         ("minus", "decrease", "-10"),
         ("o", "inspect_panel('o')", "Cycle"),
@@ -247,22 +415,23 @@ class QueueApp(App):
         ("ctrl+c", "cancel", "Interrupt"),
     ]
     CSS = """
-    Help { padding: 2 4; background: #152945; }
-    Screen { background: #081426; color: #e1ebff; }
-    #status, #keys { height: 1; background: #152945; text-wrap: nowrap; }
-    #keys { color: #a4caff; }
+    Help { padding: 2 4; background: #24283b; }
+    Screen { background: #1a1b26; color: #b6c1e3; }
+    #status, #keys { height: 1; background: #24283b; text-wrap: nowrap; }
+    #keys { color: #92a0c9; }
     Horizontal { height: 1fr; }
-    OptionList, Output { height: 1fr; background: #081426; border: solid #384e69;
-        padding: 0; }
+    OptionList, #panel { height: 1fr; background: #1a1b26; border: solid #414868; }
     OptionList { width: 20%; }
-    #panel { width: 1fr; }
-    #summary { background: #254569; height: auto; }
-    Output { width: 1fr; overflow-y: auto; }
-    OptionList:focus, Output:focus { border: solid #409aff; }
+    #panel { width: 1fr; padding: 0 1; }
+    #title { height: 1; }
+    #summary { background: #30354b; height: auto; padding: 0 1; }
+    Output { width: 1fr; height: 1fr; overflow-y: auto; background: #24283b;
+        border: solid #414868; padding: 0 1; }
+    OptionList:focus, Output:focus { border: solid #7aa2f7; }
     OptionList > .option-list--option { padding: 0; }
-    OptionList > .option-list--option-highlighted { background: #214782; }
-    OptionList:focus > .option-list--option-highlighted { background: #2056ab; }
-    """
+    OptionList > .option-list--option-highlighted { background: #30354b; }
+    OptionList:focus > .option-list--option-highlighted { background: #414868; }
+        """
 
     def __init__(self, workspace: Path, run_id: UUID | None):
         super().__init__()
@@ -300,13 +469,25 @@ class QueueApp(App):
         details = self.query_one(Output)
         compact = self.size.width < 120
         queue.display = not compact or self.detail is None
-        self.query_one("#panel").display = not compact or self.detail is not None
+        panel = self.query_one("#panel")
+        panel.display = not compact or self.detail is not None
+        panel.border_title = (r"Details \[Output]", "Output", "Prompt")[self.mode]
+        wide = self.size.height >= 36 and not compact
+        panel.styles.padding = (1 if wide else 0, 1)
+        self.query_one("#summary").styles.padding = (1 if wide else 0, 1)
+        details.styles.margin = (1 if wide else 0, 0)
+        footer = self.query_one("#keys")
+        footer.styles.height = 3 if wide else 1
+        footer.styles.border = ("solid", "#414868") if wide else None
+        width = (
+            self.size.width if compact else self.size.width - self.size.width // 5
+        ) - 4
         queue.styles.width = "100%" if compact else "20%"
         queue.border_title = "Iterations" if self.iterations_view else "Tasks"
-        details.border_title = r"Details \[Output]"
+        details.border_title = ""
         run = self.snapshot_data
         if self.dashboard_open:
-            details.border_title = "Progress dashboard"
+            panel.border_title = "Progress dashboard"
             self.query_one("#title", Static).update("Run overview")
             self.query_one("#summary", Static).update("d or Esc to return")
             details.show_story("dashboard", dashboard(run))
@@ -323,18 +504,44 @@ class QueueApp(App):
                 if t["story_id"] == key and (not launch or t["launch_id"] == launch)
             ]
             latest = turns[-1] if turns else None
-            title = dict(run.get("queue", [])).get(key, "")
+            title = visible_tasks(run).get(key, "")
             provider = latest["provider"] if latest else run["active_provider"] or "—"
-            self.query_one("#title", Static).update(f"{key} · {provider} · {title}")
-            self.query_one("#summary", Static).update(
-                summary(latest) if latest else "Pending"
+            row = next((r for r in run["stories"] if r["story_id"] == key), {})
+            state = (
+                "inherited"
+                if key in run.get("inherited", [])
+                else row.get("state", "ready")
             )
+            heading = marker(state, display_status(run))
+            heading.append(title.replace("\n", " "), "bold #c0caf5")
+            heading.truncate(
+                max(1, width - len(key) - len(provider) - 5), overflow="ellipsis"
+            )
+            heading.append(f" ({key})", MUTED)
+            self.query_one("#title", Static).update(
+                spread(heading, Text(provider, PURPLE), width)
+            )
+            self.query_one("#summary", Static).update(
+                summary(
+                    {
+                        **latest,
+                        "started": turns[0]["started"],
+                        "agent_seconds": sum(t["agent_seconds"] for t in turns),
+                    },
+                    None if launch else run.get("story_tokens", {}).get(key),
+                    width - 2,
+                )
+                if latest
+                else "Pending"
+            )
+            if latest:
+                details.border_title = (
+                    f"Iteration {latest['iteration'] or latest['attempt']}"
+                )
             body = Text(
                 f"Repo {self.workspace.name}   Phase {activity.get('phase')}   "
                 f"Heartbeat {activity['health']}\n{story_detail(run, key)}"
             )
-            details.border_title = (r"Details \[Output]", "Output", "Prompt")[self.mode]
-            row = next((r for r in run["stories"] if r["story_id"] == key), {})
             failed = next(
                 (
                     json.loads(e["gate_ids"])
@@ -357,7 +564,7 @@ class QueueApp(App):
                     )
                     body.append(f"{gate} {state} ")
             if self.mode:
-                body = Text("Prompt · partial preview" if self.mode == 2 else "Output")
+                body = Text("Prompt · redacted" if self.mode == 2 else "Output")
             groups = {}
             for item in run["output"]:
                 if item["story_id"] == key:
@@ -367,13 +574,23 @@ class QueueApp(App):
                 body.append(
                     f"\n\nIteration {number} · {turn['provider']}\n", "bold #57df99"
                 )
-                body.append(summary(turn), "#a4caff")
+                if len(turns) > 1:
+                    body.append(summary(turn, width=width - 6))
                 items = groups.get(turn["launch_id"], [])
                 if self.mode == 2:
                     preview = "".join(
                         i["fragment"] for i in items if i["stream"] == "prompt"
                     )
-                    body.append("\n" + (preview[:4096] or "Prompt unavailable"))
+                    try:
+                        packet = json.loads(preview)
+                    except ValueError:
+                        packet = None
+                    if isinstance(packet, dict) and isinstance(
+                        packet.get("instructions"), str
+                    ):
+                        body.append("\n" + packet["instructions"])
+                        body.append("\n\nProvider stdin · JSON\n", "bold cyan")
+                    body.append("\n" + (preview or "Prompt unavailable"))
                     continue
                 for item in items:
                     if item["stream"] in ("prompt", "trace"):
@@ -382,15 +599,40 @@ class QueueApp(App):
                     command = item["stream"] in ("command", "stdin") or line.startswith(
                         "$ "
                     )
-                    body.append("\n" + line, "bold cyan" if command else "#e1ebff")
+                    body.append("\n")
+                    if command:
+                        body.append("[Shell] ", GREEN)
+                        line = line.removeprefix("$ ")
+                    body.append(line)
                     if item["truncated"]:
                         body.append(" [truncated]", "yellow")
             if not turns and self.mode:
                 body.append(" unavailable")
             if self.trace or self.tree:
-                body.append("\nTrace · partial" if self.trace else "\nSubagent tree")
+                source = latest
+                if (
+                    self.trace
+                    and not launch
+                    and (
+                        key in run.get("inherited", [])
+                        or row.get("state") in ("accepted", "inherited")
+                    )
+                ):
+                    receipt = json.loads(row.get("receipt") or "{}")
+                    launches = {
+                        evidence["launch_id"]
+                        for evidence in run["evidence"]
+                        if evidence["run_id"] == str(self.run_id)
+                        and evidence["story_id"] == key
+                        and evidence["scout_run_id"] == receipt.get("run_id")
+                        and row.get("attempt_id")
+                        and receipt.get("attempt_id") == row["attempt_id"]
+                    }
+                    source = next(
+                        (turn for turn in turns if turn["launch_id"] in launches), None
+                    )
                 nodes = []
-                for item in groups.get(latest["launch_id"], []) if latest else []:
+                for item in groups.get(source["launch_id"], []) if source else []:
                     if item["stream"] == "trace":
                         try:
                             node, parent, label = json.loads(item["fragment"])
@@ -398,8 +640,15 @@ class QueueApp(App):
                             continue
                         nodes.append((node, parent, label))
                 if not nodes or self.tree and not any(p for _, p, _ in nodes):
-                    body.append(" unavailable")
+                    body.append(
+                        "\nNo trace available"
+                        if self.trace
+                        else "\nSubagent tree unavailable"
+                    )
                 else:
+                    body.append(
+                        "\nTrace · partial" if self.trace else "\nSubagent tree"
+                    )
                     parents = {n: p for n, p, _ in nodes}
                     for node, parent, label in nodes:
                         seen = set()
@@ -421,7 +670,9 @@ class QueueApp(App):
             " · ".join(
                 sorted(
                     self.shortcuts(),
-                    key=lambda label: label.split()[0] not in ("q", "v", "?"),
+                    key=lambda label: (
+                        label.split()[0] not in ("q", "v", "?", "O", "o", "i", "+/-")
+                    ),
                 )
             )
         )
@@ -440,6 +691,14 @@ class QueueApp(App):
         else:
             yield "Enter disabled (empty)"
         for key, action, label in self.BINDINGS:
+            if action in ("increase", "decrease", "iterations"):
+                if self.confirming or isinstance(self, BatchApp):
+                    continue
+                if action == "increase":
+                    yield "+/- 10 iters"
+                    continue
+                if action == "decrease":
+                    continue
             if action == "back":
                 if self.confirming:
                     yield "Esc back"
@@ -476,7 +735,7 @@ class QueueApp(App):
         run = self.snapshot_data
         choice = run.get("choice") or {}
         provider = choice.get("agent") or run.get("default_provider", "default")
-        self.notice = "+/-10 iterations"
+        self.notice = "+/-10 iterations · i set limit"
         self.query_one("#status", Static).update(self.notice)
         self.query_one("#keys", Static).update(
             f"Pinned {provider} {choice.get('model') or 'default'} "
@@ -535,17 +794,21 @@ class QueueApp(App):
 
     async def action_failure(self):
         from scout_runner.evidence.completion import failed_checks
+        from scout_runner.storage.journal import open_journal, verification_directory
 
         if self.iterations_view or not self.run_id:
             return
         key = getattr(self.query_one(OptionList).highlighted_option, "id", None)
         try:
-            run = await asyncio.to_thread(
-                query, self.workspace, self.run_id, None, limit=-1
-            )
+
+            def snapshot_for_retry():
+                with open_journal(self.workspace, self.run_id) as journal:
+                    return journal.snapshot()
+
+            run = await asyncio.to_thread(snapshot_for_retry)
             prior = next(e for e in reversed(run["evidence"]) if e["story_id"] == key)
             report, gates = await asyncio.to_thread(
-                failed_checks, self.workspace, prior
+                failed_checks, self.workspace, prior, verification_directory(run)
             )
         except Exception:
             self.notify("No inspectable failed check")
@@ -599,24 +862,41 @@ class QueueApp(App):
         self.recovering = not result["blocker"] and result["pending_action"] != "none"
         self.confirming = self.recovering
 
-    async def control(self, delta):
+    def action_iterations(self, delta=0):
+        run = self.snapshot_data
+        self.push_screen(
+            IterationLimit(run.get("iteration_limit") or 0, len(run["turns"]), delta),
+            self.apply_limit,
+        )
+
+    async def apply_limit(self, limit):
+        if limit is not None:
+            await self.control(0, limit=limit)
+
+    async def control(self, delta, *, limit=None):
         run = self.snapshot_data
         self.notice = ""
         try:
             if run["cancel_requested"]:
                 self.notice = "Cancellation pending"
-            elif delta:
+            elif delta and not run.get("iteration_limit"):
+                self.action_iterations(delta)
+                return
+            elif delta or limit is not None:
                 ack = await asyncio.to_thread(
-                    adjust, self.workspace, self.run_id, delta, uuid4()
+                    adjust, self.workspace, self.run_id, delta, uuid4(), limit=limit
                 )
                 self.notice = (
-                    ack.get("reason") or f"Limit {ack['old']} → {ack['iterations']}"
+                    ack.get("reason")
+                    or f"Limit {ack['old'] or '∞'} → {ack['iterations'] or '∞'}"
                 )
                 if ack.get("continue"):
                     await self.preview_resume()
-                    self.notice = f"Limit {ack['iterations']} " + self.notice
+                    self.notice = f"Limit {ack['iterations'] or '∞'} " + self.notice
             elif run["status"] == "active":
                 await asyncio.to_thread(request_pause, self.workspace, self.run_id)
+            elif run["status"] == "suspended":
+                await asyncio.to_thread(continue_live, self.workspace, self.run_id)
             elif run["status"] != "pause.requested":
                 await self.preview_resume()
         except (ValueError, OSError) as exc:
@@ -680,26 +960,55 @@ class QueueApp(App):
             return
         cost = run["cost_usd"]
         price = "unknown" if cost is None else f"${cost:.2f}"
-        elapsed = datetime.now(UTC) - datetime.fromisoformat(run["started"])
+        elapsed = run["agent_seconds"]
         count = sum(row["state"] == "accepted" for row in run["stories"])
-        total = len(run.get("queue", run["stories"]))
+        total = len(visible_tasks(run))
         if "progress" in run:
             count = int(run["progress"]["display"].split("/")[0])
         filled = 10 * count // max(total, 1)
         bar = "█" * filled + "░" * (10 - filled)
         limit = run.get("iteration_limit") or "∞"
         used = run["iterations"]
-        left = run["status"] + (" cancel requested" if run["cancel_requested"] else "")
+        left = PAUSE_LABELS.get(run["status"], run["status"])
+        if display_status(run) == "stopped":
+            left = "■ Controller stopped"
+        if run["cancel_requested"]:
+            left += " cancel requested"
         if run.get("choice"):
-            left += " " + " ".join(filter(None, run["choice"].values()))
+            left += "".join(
+                f" {value}"
+                for name, value in run["choice"].items()
+                if value and name != "agent"
+            )
         left += " " + self.notice if self.notice else ""
-        right = f"{count}/{total} [{used}/{limit}] {int(elapsed.total_seconds())}s"
+        clock = duration_text(elapsed)
+        right = f"{count}/{total}  [{used}/{limit}]  ◷  {clock}"
+        color = AMBER if run["status"] in PAUSE_LABELS else BLUE
         if self.size.width >= 120:
-            prefix = f"{run['active_provider'] or 'idle'}  journal  "
-            right = f"{prefix}cost {price}  {bar}  {right}"
-        self.query_one("#status", Static).update(
-            left + right.rjust(self.size.width - len(left))
-        )
+            provider = (
+                run["active_provider"]
+                or (
+                    run["turns"][-1]["provider"]
+                    if run["turns"]
+                    else run.get("default_provider")
+                )
+                or "idle"
+            )
+            status = Text(
+                left.replace("delivered", "✓ Complete", 1),
+                GREEN if run["status"] == "delivered" else color,
+            )
+            stats = Text(provider, PURPLE)
+            stats.append("  │  json  ", "#7dcfff")
+            if cost is not None:
+                stats.append(price + "  ")
+            stats.append(bar + "  ", GREEN)
+            stats.append(right)
+            if status.cell_len + stats.cell_len + 2 <= self.size.width:
+                status = spread(status, stats, self.size.width)
+        else:
+            status = Text(left + right.rjust(self.size.width - len(left)), color)
+        self.query_one("#status", Static).update(status)
         self.snapshot_data = run
         self.populate()
 
@@ -707,6 +1016,7 @@ class QueueApp(App):
         run = self.snapshot_data
         self.turns_by_id = {t["launch_id"]: t for t in run["turns"]}
         version = (
+            display_status(run),
             self.iterations_view,
             self.hide_closed,
             list(self.turns_by_id),
@@ -737,17 +1047,28 @@ class QueueApp(App):
             closed = {
                 row["story_id"] for row in run["stories"] if row["state"] == "accepted"
             }
+            closed.update(run.get("inherited", []))
+            closed.update(
+                r["story_id"] for r in run["stories"] if r["state"] == "inherited"
+            )
             width = self.size.width
             columns = width // 5 if width >= 120 else width
             options = [
                 option
-                for option in queue_rows(run, columns - 4 if width >= 80 else None)
+                for option in queue_rows(run, columns - 6 if width >= 80 else None)
                 if not self.hide_closed or option.id not in closed
             ]
         index = queue.highlighted or 0
         target = self.selections.pop(self.iterations_view, None)
         if target is None and selected:
             target = selected.id
+        if target is None and not self.iterations_view:
+            running = {
+                r["story_id"] for r in run["stories"] if r["state"] in RUNNING_STATES
+            }
+            target = next((o.id for o in options if o.id in running), None)
+            if target is None:
+                target = next((o.id for o in options if o.id not in closed), None)
         queue.clear_options().add_options(options)
         queue.highlighted = next(
             (i for i, option in enumerate(options) if option.id == target),
@@ -775,6 +1096,9 @@ class QueueApp(App):
 class Preview(App):
     BINDINGS = [
         ("s", "start", "Start"),
+        ("i", "iterations", "Set limit"),
+        ("plus", "iterations(10)", "+10"),
+        ("minus", "iterations(-10)", "-10"),
         ("q", "quit", "Quit"),
         ("comma", "settings", "Settings"),
         ("a", "agent", "Agent/Model"),
@@ -802,7 +1126,8 @@ class Preview(App):
         yield Static(id="details", markup=False)
         yield OptionList()
         yield Static(
-            "s start · , Settings · a Agent/Model · q quit · l load · g scope "
+            "s start · +/- 10 iters · i set limit · q quit · , Settings · "
+            "a Agent/Model · l load · g scope "
             "· G reset · r refresh",
             id="keys",
         )
@@ -818,13 +1143,7 @@ class Preview(App):
         self.query_one("#status", Static).update(
             f"Ready · {self.plan.name} · {settings} · {self.scope}"
         )
-        selected = [s.id for s in self.plan.stories if not s.inherited]
-        excluded = [s.id for s in self.full.stories if s.id not in selected]
-        turns = getattr(self.policy, "iterations", 0) or "unlimited"
-        self.query_one("#details", Static).update(
-            f"Selected: {', '.join(selected) or 'none'} · Budget: {turns} iterations\n"
-            f"Excluded: {', '.join(excluded) or 'none'}"
-        )
+        selected = self.update_details()
         for story in self.full.stories:
             included = story.id in selected
             if self.scope != "All" and included != (self.scope == "Selected"):
@@ -839,6 +1158,36 @@ class Preview(App):
             )
         queue.highlighted = 0 if queue.option_count else None
         queue.focus()
+
+    def update_details(self):
+        selected = [s.id for s in self.plan.stories if not s.inherited]
+        excluded = [s.id for s in self.full.stories if s.id not in selected]
+        turns = getattr(self.policy, "iterations", 0) or "unlimited"
+        self.query_one("#details", Static).update(
+            f"Budget: {turns} iterations · Selected: {', '.join(selected) or 'none'}\n"
+            f"Excluded: {', '.join(excluded) or 'none'}"
+        )
+        return selected
+
+    def action_iterations(self, delta=0):
+        if self.started or self.query(Input):
+            return
+        limit = self.policy.iterations
+        if limit and delta:
+            self.apply_limit(adjusted_limit(limit, 0, delta))
+        else:
+            self.push_screen(IterationLimit(limit, 0, delta), self.apply_limit)
+
+    def apply_limit(self, limit):
+        from dataclasses import replace
+
+        if limit is not None:
+            self.policy = replace(self.policy, iterations=limit)
+            self.origin = "session"
+            self.query_one("#status", Static).update(
+                f"Ready · Limit {limit or '∞'} · {self.plan.name}"
+            )
+            self.update_details()
 
     def action_scope(self):
         scopes = ["Selected", "All", "Excluded"]

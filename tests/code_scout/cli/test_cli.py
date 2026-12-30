@@ -1196,3 +1196,38 @@ def _seed_conflicted_contract_graph(tmp_path: Path) -> None:
             ),
         )
         connection.commit()
+
+
+def test_scan_workspace_artifacts(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr("code_scout.harvest.core._default_graphify_command_available", lambda: True)
+    fake = tmp_path / "graphify"
+    fake.write_text(
+        "#!/bin/sh\nset -e\n/bin/mkdir graphify-out\n"
+        """echo '{"nodes":[],"links":[]}' > graphify-out/graph.json\n"""
+        "pwd > graphify-out/source\n"
+    )
+    fake.chmod(0o700)
+    for name in ("one", "two"):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "example.py").write_text(f"value = '{name}'")
+        for command in ("init", "scan"):
+            args = [command, "--workspace", str(root)]
+            if command == "scan":
+                args.extend(["--extractor", "graphify"])
+            result = invoke_app(args)
+            assert result[0] == 0, result
+    for name in ("one", "two"):
+        root = tmp_path / name
+        state = root / ".evidence-scout/code-scout"
+        assert (state / "config.yaml").is_file()
+        assert (state / "code-scout.db").stat().st_size
+        assert (state / "graphify-out/graph.json").is_file()
+        assert (state / "graphify-out/source").read_text().strip() == str(root)
+        assert not (root / "graphify-out").exists()
+        assert not list(root.glob("*.log"))
+    assert not list(home.rglob("*.log"))

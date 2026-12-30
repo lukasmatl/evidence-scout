@@ -1,4 +1,0 @@
-interface:
-  display_name: "Code Scout Evaluate Evidence"
-  short_description: "Code Scout Evaluate Evidence for standalone repositories"
-  default_prompt: "Use $code-scout-evaluate-evidence to assess the supplied repository evidence."

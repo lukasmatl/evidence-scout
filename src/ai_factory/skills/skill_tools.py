@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 
+from .commercial import validate_command
 from .skill_artifacts import validate_artifact
 from .skill_input import require_input
 from .skill_tickets import encode, export_tickets, preview_tickets
@@ -14,6 +15,10 @@ from .tool_prerequisites import prerequisite
 def main():
     try:
         args = sys.argv[1:]
+        if args and args[0] == "commercial":
+            result = validate_command(args[1:])
+            print(json.dumps(result, allow_nan=False))
+            return int(result["status"] != "ready")
         if args and args[0] == "require-code-scout":
             require_input(
                 len(args) == 2 and args[1].strip(), "Expected one Scout operation"

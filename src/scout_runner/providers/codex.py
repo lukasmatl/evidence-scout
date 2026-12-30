@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass, replace
 
 from scout_runner.execution.supervisor import InvalidRecord, Observation
+from scout_runner.tokens import reported_usage
 
 FLAGS = ("--json", "--sandbox")
 INPUT = "stdin"
@@ -45,6 +46,20 @@ def decode(turn: Turn, line: str) -> tuple[Turn, Observation | None]:
         if not isinstance(event.get("item"), dict):
             raise InvalidRecord
         return replace(turn, items=turn.items + 1), Observation.PROGRESS
+    if kind in (
+        "token_count",
+        "thread.token_usage.updated",
+        "thread/tokenUsage/updated",
+    ):
+        data = event.get("params", event)
+        if isinstance(data, dict):
+            data = data.get("tokenUsage", data.get("info", data))
+        if isinstance(data, dict):
+            data = data.get(
+                "total", data.get("total_token_usage", data.get("usage", data))
+            )
+        usage = reported_usage(data)
+        return replace(turn, usage=usage or turn.usage), None
     if kind in ("turn.completed", "turn.failed", "error"):
         usage = event.get("usage")
         if usage is not None and (
@@ -55,7 +70,7 @@ def decode(turn: Turn, line: str) -> tuple[Turn, Observation | None]:
         outcome = (
             Observation.COMPLETED if kind == "turn.completed" else Observation.FAILED
         )
-        return replace(turn, terminal=outcome, usage=usage), outcome
+        return replace(turn, terminal=outcome, usage=usage or turn.usage), outcome
     return replace(turn, unknown=turn.unknown + 1), None
 
 

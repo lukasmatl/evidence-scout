@@ -2,7 +2,6 @@
 
 import json
 from collections import Counter
-from datetime import datetime
 
 
 def summarize(run: dict) -> dict:
@@ -17,14 +16,7 @@ def summarize(run: dict) -> dict:
         first = sum(totals[s] == 1 for s in accepted)
         costs = [t["cost_usd"] for t in rows if t["cost_usd"] is not None]
         cost = sum(costs) if rows and len(costs) == len(rows) else None
-        durations = [
-            (
-                datetime.fromisoformat(t["ended"])
-                - datetime.fromisoformat(t["started"])
-            ).total_seconds()
-            for t in rows
-            if t["started"] and t["ended"]
-        ]
+        durations = [t["agent_seconds"] for t in rows if t["started"] and t["ended"]]
         return dict(
             started=len(attempts),
             inherited=inherited,
@@ -98,24 +90,25 @@ def progress(inputs, stories, iterations, limit):
     )
 
 
-def run_directory(run_id, *, create):
+def run_directory(run_id, *, create, workspace=None):
     from pathlib import Path
 
-    from scout_core.storage import storage_path
+    from scout_core.storage import run_directory as resolve_run
 
-    return storage_path(
-        "scout-runner", "runs", str(run_id), workspace=Path.cwd(), create=create
+    return resolve_run(
+        Path.cwd() if workspace is None else workspace, run_id, create=create
     )
 
 
-def local_report(run_id, summary, *, save):
+def local_report(run_id, summary, *, save, workspace):
     import hashlib
     import os
     from pathlib import Path
 
-    directory = run_directory(run_id, create=save)
+    workspace = Path(workspace).resolve(strict=True)
+    directory = run_directory(run_id, create=save, workspace=workspace)
     path = directory / "report.json"
-    workspace = hashlib.sha256(os.fsencode(Path.cwd())).hexdigest()
+    workspace = hashlib.sha256(os.fsencode(workspace)).hexdigest()
     if save:
         report = {
             key: summary[key]

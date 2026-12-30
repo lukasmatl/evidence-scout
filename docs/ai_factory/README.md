@@ -355,3 +355,57 @@ candidate, policy and run bindings remain mandatory. Supply the decision and
 its approved digest with `--review` and `--review-digest`. Missing or
 mismatched observations hold acceptance, and the criterion assessment shows
 the scenario evidence and explicit human review requirement.
+
+[Local founder rehearsal](founder.md)
+
+## Set up an existing project
+
+Run `factory setup --all` in the project or specify its directory.
+
+```sh
+factory setup --all --workspace ./project --dry-run --json
+factory setup --all --workspace ./project --prd tasks/prd.json
+factory setup --all --workspace ./project --prd tasks/prd.json --runner-draft input.json --json
+```
+
+Preview writes nothing. JSON reports each tool's path, actions, status and missing inputs. Exit zero can include Runner status `needs_configuration`. A PRD alone supplies stories. Setup leaves execution policy undecided until you provide bindings. No run starts.
+
+Under `.evidence-scout/` each CLI owns its directory.
+
+- **factory/** starts empty. Review the initialization plan before applying project choices.
+- **code-scout/config.yaml** indexes the workspace root as `workspace` with a 1 MiB source retention limit.
+- **review-scout/** uses built-in deterministic review with remote access disabled. LLM availability depends on local consent.
+- **scout-runner/** discovers installed skills and an available provider (fallback codex), suggesting four iterations. A valid draft generates runner.toml and verification.toml. An existing root runner.toml takes precedence.
+
+Save this workspace-relative input.json for a project with repo/src, .agents/skills/local/SKILL.md and story US-001 with one criterion. Choose editable paths and check argument arrays for your own project. Each criterion lists its check IDs in story order. Workers default to one and timeout to 1200 seconds.
+
+```json
+{
+  "schemaVersion": 1,
+  "provider": "codex",
+  "iterations": 2,
+  "repository": "repo",
+  "skills": ["local"],
+  "editable": {"US-001": ["repo/src/file.py"]},
+  "checks": {"test": ["pytest", "-q"]},
+  "criteria": {"US-001": [["test"]]}
+}
+```
+
+After interruption, preview again and repeat the same command. Setup preserves existing settings and unrelated files. Resolve incomplete policy pairs or unsafe links before retrying.
+
+### Interactive workspace setup
+
+Install the optional UI with `pip install 'code-scout[tui]'`.
+Run `factory setup` or `factory setup --tui --workspace . --prd tasks/prd.json`.
+Add `--dry-run` for preview only. For Runner alone use
+`scout-runner setup --tui --cwd . --prd tasks/prd.json`. Runner setup and init
+default to line prompts.
+
+The heading shows the current step above a menu or text field. Hints appear
+below. Use arrows or type a choice number, Enter to continue, Esc to go back
+and Ctrl+C to quit. Start in the current directory with native tool defaults
+(deterministic Review, remote access off). Review planned changes before Apply.
+
+For unattended use run `factory setup --all --dry-run --json`, then remove
+`--dry-run` to apply. JSON and Runner draft input require `--all`.

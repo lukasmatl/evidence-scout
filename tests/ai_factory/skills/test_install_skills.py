@@ -64,7 +64,7 @@ def test_global_factory_then_all(tmp_path, monkeypatch):
     }
     assert (target / "command-center-design/references/options.md").is_file()
     assert main([*args, "all"]) == 0
-    assert len(list(target.glob("*/SKILL.md"))) == 91
+    assert len(list(target.glob("*/SKILL.md"))) == 102
     assert (target / "runner-story/SKILL.md").is_file()
     assert (target / "ralph-tui-prd/SKILL.md").is_file()
     assert main([*args, "all"]) == 0
@@ -111,3 +111,18 @@ def test_project_catalog_pack(tmp_path, pack):
             if path.startswith("assets/"):
                 assert (bundle / path.removeprefix("assets/")).is_file()
         assert "../../../references/" not in (bundle / "SKILL.md").read_text()
+
+
+def test_global_install_preserves_local_metadata(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    args = ["equip", "install", "--pack", "code_scout", "--scope", "global"]
+    assert main(args) == 0
+    skill = tmp_path / ".agents/skills/code-scout-cli"
+    metadata = skill / "agents/openai.yaml"
+    assert not metadata.exists()
+    metadata.parent.mkdir(exist_ok=True)
+    metadata.write_text("local")
+    assert main(args) == 0
+    assert metadata.read_text() == "local"
+    (skill / "SKILL.md").write_text("custom")
+    assert main(args) == 2

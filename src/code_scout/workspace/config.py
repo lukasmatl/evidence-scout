@@ -150,7 +150,7 @@ def create_workspace_config(
         )
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(_default_config_yaml(), encoding="utf-8")
+    config_path.write_text(render_workspace_config(), encoding="utf-8")
     return config_path
 
 
@@ -183,7 +183,7 @@ def load_workspace_config(workspace: str | Path) -> WorkspaceConfig:
         ) from error
 
 
-def _default_config_yaml() -> str:
+def render_workspace_config() -> str:
     config = WorkspaceConfig()
 
     lines = [

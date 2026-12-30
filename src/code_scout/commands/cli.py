@@ -148,6 +148,9 @@ def _execute_scout_invocation(
     *,
     registry: EngineRegistry | None = None,
 ) -> CodeScoutResult:
+    from code_scout.commands.dispatch import ensure_workspace_storage
+
+    ensure_workspace_storage(invocation.workspace)
     request = CodeScoutRequest(
         query=invocation.query,
         workspace=invocation.workspace,

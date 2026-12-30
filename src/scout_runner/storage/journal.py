@@ -1,18 +1,21 @@
 """One private SQLite journal per runner run."""
 
 import fcntl
+import json
 import os
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from scout_runner.policy import Policy, disjoint
 from scout_runner.runtime.decisions import Action, Turn, decide
+from scout_runner.storage.timing import agent_seconds, elapsed_seconds, pause_intervals
+from scout_runner.tokens import by_story, counts
 
 _SCHEMA = """
 BEGIN IMMEDIATE;
@@ -156,9 +159,10 @@ class Journal:
     def dispatched(self, launch: UUID, pid: int) -> None:
         with self.transition(f"dispatch.{launch}", "turn.dispatch") as cursor:
             cursor.execute(
-                "UPDATE turns SET process_identity=? WHERE run_id=? AND launch_id=? "
+                "UPDATE turns SET process_identity=?,started=? "
+                "WHERE run_id=? AND launch_id=? "
                 "AND process_identity IS NULL AND outcome IS NULL",
-                (str(pid), self.run_id, str(launch)),
+                (str(pid), datetime.now(UTC).isoformat(), self.run_id, str(launch)),
             )
             if cursor.rowcount != 1:
                 raise ValueError("invalid dispatch")
@@ -200,6 +204,47 @@ class Journal:
             yield cursor
 
 
+def _sources(workspace: Path, run_id: str) -> list[Path]:
+    home = Path.home().resolve()
+    bucket = sha256(os.fsencode(workspace)).hexdigest()
+    sources = []
+    for base in (
+        home / ".evidence-scout/scout-runner",
+        home / ".local/state/scout-runner",
+    ):
+        candidate = base / bucket / f"{run_id}.sqlite"
+        if os.path.lexists(candidate):
+            if candidate.resolve() != candidate:
+                raise ValueError(candidate)
+            sources.append(candidate)
+    if len(sources) > 1 and sources[0].is_file():
+        with closing(
+            sqlite3.connect(sources[0].as_uri() + "?mode=ro", uri=True)
+        ) as source:
+            if source.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' "
+                "AND name='import_provenance'"
+            ).fetchone():
+                if source.execute(
+                    "SELECT 1 FROM import_provenance WHERE run_id=? "
+                    "AND source_path=? AND workspace=?",
+                    (run_id, str(sources[1]), str(workspace)),
+                ).fetchone():
+                    sources.pop()
+    if len(sources) > 1:
+        raise ValueError("ambiguous historical journals")
+    return sources
+
+
+def _fence(stack: ExitStack, workspace: Path) -> None:
+    # Independent opens also fence reentry within this process.
+    for member in (*reversed(workspace.parents), workspace):
+        fence = os.open(member, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        stack.callback(os.close, fence)
+        mode = fcntl.LOCK_EX if member == workspace else fcntl.LOCK_SH
+        fcntl.flock(fence, mode | fcntl.LOCK_NB)
+
+
 @contextmanager
 def _connect(
     workspace: Path,
@@ -211,47 +256,67 @@ def _connect(
     mutation: bool = False,
     handoff: bool = False,
 ) -> Iterator[Journal]:
-    workspace = workspace.resolve(strict=True)
-    from scout_core.storage import storage_path
+    from scout_core.storage import run_directory, storage_path
 
+    if root is None and workspace.is_symlink():
+        raise ValueError(workspace)
+    workspace = workspace.resolve(strict=True)
+    creating = isinstance(run, Run)
+    run_id = str(uuid4() if creating else UUID(str(run)))
+    historical = False
     if root is None:
-        directory = storage_path("scout-runner", private_workspace=workspace)
+        directory = run_directory(
+            workspace, run_id if creating else str(run), create=creating
+        )
+        path = directory / "journal.sqlite"
+        if not creating and not os.path.lexists(path):
+            if directory.exists():
+                raise FileNotFoundError(path)
+            sources = _sources(workspace, run_id)
+            if sources:
+                path = sources[0]
+                directory = path.parent
+                historical = True
     else:
         directory = root.resolve() / sha256(os.fsencode(workspace)).hexdigest()
-    if directory.is_relative_to(workspace) or directory.is_symlink():
-        raise ValueError("state must be outside workspace")
-    if owner or mutation:
-        if root is None:
-            directory = storage_path(
-                "scout-runner", private_workspace=workspace, create=True
-            )
-        else:
+        path = directory / f"{run_id}.sqlite"
+        if owner or mutation:
             directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if directory.is_symlink() or (
+        root is not None and directory.is_relative_to(workspace)
+    ):
+        raise ValueError("state must be outside workspace")
     info = directory.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise PermissionError(directory)
     with ExitStack() as stack:
         if owner:
-            # Shared ancestors allow siblings while fencing nested controllers.
-            for member in (*reversed(workspace.parents), workspace):
-                info = member.stat()
-                key = f"{info.st_dev}-{info.st_ino}.lock"
-                fence = stack.enter_context((directory.parent / key).open("a"))
-                mode = fcntl.LOCK_EX if member == workspace else fcntl.LOCK_SH
-                fcntl.flock(fence, mode | fcntl.LOCK_NB)
-            lock = stack.enter_context((directory / "writer.lock").open("a"))
+            _fence(stack, workspace)
+            local = storage_path("scout-runner", workspace=workspace, create=True)
+            marker = local / "active-run"
+            # The directory fence serializes startup. Discard crash residue
+            # before probes can observe a busy writer with an old run ID.
+            marker.unlink(missing_ok=True)
+            flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+            lock = os.open(local / "writer.lock", flags, 0o600)
+            stack.callback(os.close, lock)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        creating = isinstance(run, Run)
-        run_id = str(uuid4() if creating else UUID(str(run)))
-        path = directory / f"{run_id}.sqlite"
-        flags = os.O_RDWR | os.O_NOFOLLOW
+        readonly = historical or (not owner and not mutation) or preview
+        flags = (os.O_RDONLY if readonly else os.O_RDWR) | os.O_NOFOLLOW
         if creating:
             flags |= os.O_CREAT | os.O_EXCL
-        with closing(os.fdopen(os.open(path, flags, 0o600), "r+b")) as file:
+        with closing(
+            os.fdopen(os.open(path, flags, 0o600), "rb" if readonly else "r+b")
+        ) as file:
             if os.fstat(file.fileno()).st_mode & 0o077:
                 raise PermissionError(path)
             with closing(
-                sqlite3.connect(path, timeout=5, check_same_thread=not handoff)
+                sqlite3.connect(
+                    path.as_uri() + ("?mode=ro" if readonly else "?mode=rw"),
+                    uri=True,
+                    timeout=5,
+                    check_same_thread=not handoff,
+                )
             ) as db:
                 if preview:
                     db.execute("PRAGMA query_only=ON")
@@ -279,12 +344,12 @@ def _connect(
                             INSERT INTO events
                             VALUES(?,1,'run.created',1,'run.created',?,?)
                         """,
-                            (run_id, run.started, b"{}"),
+                            (run_id, run.started, b'{"verification_store":1}'),
                         )
                     else:
                         if db.execute("PRAGMA user_version").fetchone()[0] != 1:
                             raise ValueError("unsupported schema")
-                        if owner and not preview:
+                        if owner and not preview and not historical:
                             db.execute("BEGIN IMMEDIATE")
                             db.execute(
                                 """UPDATE runs SET generation=generation+1
@@ -297,7 +362,34 @@ def _connect(
                     ).fetchone()
                     if row is None:
                         raise ValueError("workspace mismatch")
+                    if historical and (mutation or owner):
+                        raise ValueError("import historical journal before writing")
+                if owner:
+                    temporary = local / f".active-{uuid4()}"
+                    stack.callback(temporary.unlink, missing_ok=True)
+                    temporary.write_text(run_id)
+                    temporary.replace(marker)
+                    stack.callback(marker.unlink, missing_ok=True)
                 yield Journal(db, run_id, row[0])
+
+
+def active_run(workspace: Path, *, root: Path | None = None) -> UUID | None:
+    """Trust the run marker only while a writer holds this workspace."""
+    from scout_core.storage import storage_path
+
+    workspace = workspace.resolve()
+    directory = storage_path("scout-runner", workspace=workspace)
+    try:
+        with (directory / "writer.lock").open("r") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                run = UUID((directory / "active-run").read_text())
+                read_status(workspace, run, root=root)
+                return run
+    except FileNotFoundError:
+        return None
+    return None
 
 
 @contextmanager
@@ -363,8 +455,17 @@ def query(workspace: Path, run: UUID, story: str | None, *, after=0, limit=128) 
             ]
     result = dict(snapshot["runs"][0])
     result["output"] = fragments
-    result["activity"] = observe(row, result["status"], time())
-    result["activity"]["repo"] = result["workspace"]
+    now = time()
+    result["activity"] = observe(row, result["status"], now)
+    if row and result["activity"]["health"] in ("stopped", "stale"):
+        now = min(now, json.loads(row[0]).get("heartbeat") or now)
+    clock = datetime.fromtimestamp(now, UTC)
+    pauses = pause_intervals(snapshot["events"], clock)
+    activity = result["activity"]
+    if activity["elapsed_seconds"] is not None:
+        start = datetime.fromtimestamp(now - activity["elapsed_seconds"], UTC)
+        activity["elapsed_seconds"] = elapsed_seconds(start, clock, pauses)
+    activity["repo"] = result["workspace"]
     from collections import Counter
 
     attempts = Counter()
@@ -372,13 +473,16 @@ def query(workspace: Path, run: UUID, story: str | None, *, after=0, limit=128) 
     count = 0
     for receipt in snapshot["turns"]:
         turn = dict(receipt)
-        import json
-
         usage = json.loads(turn["usage"] or "null") or {}
-        turn["tokens"] = {
-            key: usage.get(key + "_tokens", "unknown")
-            for key in ("input", "output", "total")
-        }
+        turn["tokens"] = counts(usage)
+        turn["agent_seconds"] = agent_seconds(turn, pauses, clock)
+        if (
+            not usage
+            and not turn["ended"]
+            and activity["health"] == "alive"
+            and activity.get("token_launch") == turn["launch_id"]
+        ):
+            turn["tokens"] = activity["tokens"]
         attempts[turn["story_id"]] += 1
         confirmed = (
             turn["process_identity"]
@@ -397,6 +501,7 @@ def query(workspace: Path, run: UUID, story: str | None, *, after=0, limit=128) 
     for fragment in fragments:
         fragment["iteration"] = numbers.get(fragment["launch"])
     result["iterations"] = count
+    result["agent_seconds"] = sum(t["agent_seconds"] for t in iterations)
     result["iteration_gap"] = any(
         row["spent"] != attempts[row["story_id"]] for row in snapshot["stories"]
     ) or any(
@@ -412,14 +517,14 @@ def query(workspace: Path, run: UUID, story: str | None, *, after=0, limit=128) 
             for row in (iterations if table == "turns" else snapshot[table])
             if story is None or row["story_id"] == story
         ]
+    result["story_tokens"] = by_story(result["turns"])
     if story and not result["stories"]:
         raise ValueError(f"unknown story {story}")
-    import json
-
     result["sequence"] = len(snapshot["events"])
     for event in snapshot["events"]:
         if event["type"] == "inputs":
             inputs = json.loads(event["payload"])
+            result["prd_path"] = inputs.get("prd_path")
             result["caps"] = inputs.get("caps", "")
             result["default_provider"] = inputs.get("default_provider", "default")
             result["choice"] = inputs.get("choice")
@@ -428,6 +533,7 @@ def query(workspace: Path, run: UUID, story: str | None, *, after=0, limit=128) 
             if "queue" in inputs:
                 result["repositories"] = inputs.get("repositories", {})
                 result["queue"] = inputs["queue"]
+                result["prd_rows"] = inputs.get("stories", [])
                 from .report import progress
 
                 result["blockers"] = inputs["blockers"]
@@ -497,7 +603,7 @@ def adjusted_limit(limit, started, delta):
     return max(1, started, limit + delta) if limit else 0
 
 
-def adjust(workspace, run, delta, delivery):
+def adjust(workspace, run, delta, delivery, *, limit=None):
     import json
 
     with _connect(workspace, run, root=None, owner=False, mutation=True) as journal:
@@ -518,19 +624,27 @@ def adjust(workspace, run, delta, delivery):
             started = db.execute(
                 "SELECT count(*) FROM turns WHERE run_id=?", (journal.run_id,)
             ).fetchone()[0]
-            new = adjusted_limit(old, started, delta)
+            if limit is None:
+                new = adjusted_limit(old, started, delta)
+            else:
+                if type(limit) is not int or limit < 0:
+                    raise ValueError("Iterations must be nonnegative")
+                if limit and limit < started:
+                    raise ValueError(f"Already reserved {started} iterations")
+                new = limit
+                delta = new - old
             payload = dict(old=old, iterations=new, delta=delta)
             state = db.execute("SELECT * FROM runs").fetchone()
             if (
                 old
-                and delta > 0
+                and (new == 0 or new > old)
                 and started >= old
                 and state["status"] == "active"
-                and last[0] == "accepted"
+                and last[0] in ("accepted", "repair.ready")
                 and not state["cancel_requested"]
             ):
                 payload["continue"] = True
-            if not old:
+            if not old and limit is None:
                 payload["reason"] = "Unlimited ignores adjustments"
             db.execute(
                 """INSERT INTO events SELECT ?, max(seq)+1, ?, 1, ?,
@@ -561,6 +675,10 @@ def pause_control(journal, action):
         busy = last and last[0] == "dispatch.started"
         if action == "request" and status == "active":
             transition = "pause.requested" if busy else "paused"
+        elif action == "suspend" and status == "pause.requested":
+            transition = "suspended"
+        elif action == "continue" and status == "suspended":
+            transition = "continued"
         elif action == "boundary" and status == "pause.requested":
             transition = "paused"
         elif action == "boundary" and status == "active":
@@ -570,17 +688,118 @@ def pause_control(journal, action):
         else:
             return status
         status = (
-            "active" if transition in ("resumed", "dispatch.started") else transition
+            "active"
+            if transition in ("resumed", "continued", "dispatch.started")
+            else transition
         )
         db.execute("UPDATE runs SET status=?", (status,))
         db.execute(
             """INSERT INTO events SELECT ?, max(seq)+1, ?, 1, ?,
-               CURRENT_TIMESTAMP, ? FROM events WHERE run_id=?""",
-            (journal.run_id, str(uuid4()), transition, b"{}", journal.run_id),
+               ?, ? FROM events WHERE run_id=?""",
+            (
+                journal.run_id,
+                str(uuid4()),
+                transition,
+                datetime.now(UTC).isoformat(),
+                b"{}",
+                journal.run_id,
+            ),
         )
         return status
+
+
+def continue_live(workspace, run):
+    if active_run(workspace) != run:
+        raise ValueError("No live controller for this run")
+    with _connect(workspace, run, root=None, owner=False, mutation=True) as journal:
+        if pause_control(journal, "continue") != "active":
+            raise ValueError("Run is not suspended")
 
 
 def request_pause(workspace, run):
     with _connect(workspace, run, root=None, owner=False, mutation=True) as journal:
         pause_control(journal, "request")
+
+
+def _verify_import(db: sqlite3.Connection, workspace: Path, run: UUID) -> None:
+    if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        raise ValueError("journal integrity check failed")
+    if db.execute("SELECT id, workspace FROM runs").fetchall() != [
+        (str(run), str(workspace))
+    ]:
+        raise ValueError("run or workspace mismatch")
+    if db.execute("PRAGMA user_version").fetchone() != (1,):
+        raise ValueError("unsupported schema")
+
+
+def migrate_run(workspace: Path, run: UUID, *, apply: bool = False) -> str:
+    from tempfile import TemporaryDirectory
+
+    from scout_core.storage import run_directory, storage_path
+
+    if workspace.is_symlink():
+        raise ValueError(workspace)
+    workspace = workspace.resolve(strict=True)
+    with ExitStack() as stack:
+        _fence(stack, workspace)
+        local = storage_path("scout-runner", workspace=workspace, create=apply)
+        sources = _sources(workspace, str(run))
+        if not sources:
+            raise FileNotFoundError(f"No historical journal for {run}")
+        source = sources[0]
+        for directory in (local, source.parent):
+            lock = directory / "writer.lock"
+            if os.path.lexists(lock):
+                fd = os.open(lock, os.O_RDONLY | os.O_NOFOLLOW)
+                stack.callback(os.close, fd)
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for path in (source.parent, source):
+            info = path.stat()
+            if info.st_uid != os.getuid() or info.st_mode & 0o077:
+                raise PermissionError(path)
+        db = stack.enter_context(
+            closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=0))
+        )
+        _verify_import(db, workspace, run)
+        destination = run_directory(workspace, run) / "journal.sqlite"
+        if destination.parent.exists():
+            if destination.is_symlink() or not destination.is_file():
+                raise FileExistsError(destination)
+            with closing(
+                sqlite3.connect(destination.as_uri() + "?mode=ro", uri=True)
+            ) as existing:
+                _verify_import(existing, workspace, run)
+                if list(existing.iterdump()) != list(db.iterdump()):
+                    raise FileExistsError(destination)
+            return "Already imported"
+        if not apply:
+            return f"Would import {source} to {destination}"
+        runs = storage_path("scout-runner", "runs", workspace=workspace, create=True)
+        with TemporaryDirectory(dir=runs) as staging:
+            staged = Path(staging) / destination.name
+            staged.touch(mode=0o600)
+            with closing(sqlite3.connect(staged)) as copy:
+                db.backup(copy)
+                _verify_import(copy, workspace, run)
+            Path(staging).rename(destination.parent)
+        return f"Imported {destination}"
+
+
+def verification_directory(snapshot):
+    """Legacy journals used Code Scout's default store."""
+    binding = json.loads(snapshot["events"][0]["payload"])
+    if "verification_store" not in binding:
+        return None
+    if binding["verification_store"] != 1:
+        raise ValueError("unsupported verification store")
+    from scout_core.storage import storage_path
+
+    run = snapshot["runs"][0]
+    return storage_path(
+        "scout-runner",
+        "runs",
+        str(UUID(run["id"])),
+        "verification",
+        workspace=Path(run["workspace"]),
+        create=True,
+    )

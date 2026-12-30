@@ -153,6 +153,9 @@ print(json.dumps({key: value.hex() for key, value in verify_assets().items()
             assert entries[name]["pack"] == "code_scout"
             assert entries[name]["path"] == prefix + "SKILL.md"
             for filename in ("SKILL.md", "agents/openai.yaml"):
+                if filename == "agents/openai.yaml" and prefix + filename not in assets:
+                    assert not (target / name / filename).exists()
+                    continue
                 assert (target / name / filename).read_bytes() == bytes.fromhex(
                     assets[prefix + filename]
                 )

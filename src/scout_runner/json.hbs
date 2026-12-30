@@ -1,0 +1,39 @@
+{{!-- Adapted from Ralph TUI JSON tracker. See ai_factory/assets/licenses/ralph-tui.txt --}}
+{{#if prdContent}}
+## Project
+{{prdContent}}
+
+{{/if}}
+## Your Task: {{taskId}} - {{taskTitle}}
+
+{{#if taskDescription}}
+### Description
+{{taskDescription}}
+
+{{/if}}
+### Acceptance Criteria
+{{acceptanceCriteria}}
+{{#if notes}}
+### Notes
+{{notes}}
+{{/if}}
+{{#if dependsOn}}
+**Prerequisites**: {{dependsOn}}
+{{/if}}
+{{#if recentProgress}}
+## Recent Progress
+{{recentProgress}}
+{{/if}}
+
+## Workflow
+1. Study the project context, prerequisites, and previous verification feedback.
+2. Review existing code and patterns. If this story is already implemented, verify it before making changes.
+3. Implement this single story within the editable paths. Report blockers outside scope.
+4. Run permitted targeted checks for the acceptance criteria. Reserve time for Scout verification.
+5. Leave changes uncommitted. Do not edit the PRD, policy, progress files or lifecycle state.
+
+## Before Completing
+Summarize what changed, files affected, checks and results, reusable patterns, gotchas and blockers.
+
+## Stop Condition
+Return the summary once the story is implemented or verified as already complete. Scout alone decides acceptance.

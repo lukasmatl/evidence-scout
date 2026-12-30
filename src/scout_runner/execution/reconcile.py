@@ -8,9 +8,15 @@ from tempfile import NamedTemporaryFile
 from uuid import UUID
 
 from code_scout.verification import show_attempt, show_session
+from scout_core.storage import initialize_workspace_directory
 from scout_runner.evidence.completion import complete
 from scout_runner.policy import read_policy
-from scout_runner.storage.journal import _connect, open_journal, pause_control
+from scout_runner.storage.journal import (
+    _connect,
+    open_journal,
+    pause_control,
+    verification_directory,
+)
 from scout_runner.stories import parse_plan, read_plan, select_range
 
 
@@ -25,6 +31,18 @@ def resume(root: Path, run_id: UUID, *, preview=False) -> int:
         with _connect(root, run_id, root=None, owner=True, preview=preview) as journal:
             return recover(root, journal, result, preview)
     except BlockingIOError as exc:
+        from scout_runner.storage.journal import active_run, continue_live, read_status
+
+        if (
+            active_run(root) == run_id
+            and read_status(root, run_id)["status"] == "suspended"
+        ):
+            if preview:
+                result["pending_action"] = "continue_live"
+                print(json.dumps(result))
+            else:
+                continue_live(root, run_id)
+            return 0
         if not preview:
             raise ValueError("writer lock held") from exc
         result["blocker"] = "writer lock held"
@@ -39,12 +57,21 @@ def resume(root: Path, run_id: UUID, *, preview=False) -> int:
 def recover(root, journal, result, preview):
     snapshot = journal.snapshot()
     run = snapshot["runs"][0]
+    if not preview:
+        initialize_workspace_directory("scout-runner", Path(run["workspace"]))
     events = [
         row
         for row in snapshot["events"]
         if not row["type"].startswith("budget.")
         and row["type"]
-        not in {"pause.requested", "paused", "resumed", "dispatch.started"}
+        not in {
+            "pause.requested",
+            "paused",
+            "resumed",
+            "dispatch.started",
+            "suspended",
+            "continued",
+        }
     ]
     for event in reversed(events):
         if event["type"] == "verify.result":
@@ -154,7 +181,8 @@ def checked_inputs(root, snapshot):
 
     policy = choose(
         read_policy(root, config, pinned=paths.get("timeout_seconds")),
-        plan, **(paths.get("choice") or {})
+        plan,
+        **(paths.get("choice") or {}),
     )
     digest = sha256(policy.policy.read_bytes()).hexdigest()
     rows = snapshot["stories"]
@@ -163,7 +191,8 @@ def checked_inputs(root, snapshot):
     ):
         raise ValueError("missing or changed policy")
     session = rows[0]["session_id"]
-    view = show_session(workspace_root=root, session_id=session)
+    store = verification_directory(snapshot)
+    view = show_session(workspace_root=root, verification_dir=store, session_id=session)
     if (
         view["session"]["id"] != session
         or view["session"]["frozen_policy_digest"] != digest
@@ -173,9 +202,9 @@ def checked_inputs(root, snapshot):
     ):
         raise ValueError("ambiguous session or attempts")
     for row in rows:
-        attempt = show_attempt(workspace_root=root, attempt_id=row["attempt_id"])[
-            "attempt"
-        ]
+        attempt = show_attempt(
+            workspace_root=root, verification_dir=store, attempt_id=row["attempt_id"]
+        )["attempt"]
         if (
             row["session_id"] != session
             or attempt["session_id"] != session
@@ -186,7 +215,9 @@ def checked_inputs(root, snapshot):
     return plan, config, policy, rows, view, source
 
 
-def export_plan(root: Path, run_id: UUID, out: Path) -> None:
+def export_plan(root: Path, run_id: UUID, out: Path | None = None) -> None:
+    from scout_core.storage import run_directory
+
     with open_journal(root, run_id) as journal:
         snapshot = journal.snapshot()
         run = snapshot["runs"][0]
@@ -202,6 +233,8 @@ def export_plan(root: Path, run_id: UUID, out: Path) -> None:
         for story in document["userStories"]:
             if story["id"] in accepted:
                 story["passes"] = True
+        if out is None:
+            out = run_directory(root, run_id, create=True) / "evidence.json"
         with NamedTemporaryFile(dir=out.parent) as staged:
             staged.write(json.dumps(document, indent=2, allow_nan=False).encode())
             staged.flush()

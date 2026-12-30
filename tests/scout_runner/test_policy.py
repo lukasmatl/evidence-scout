@@ -401,7 +401,7 @@ esac
             assert status["iteration_limit"] == 12
             assert len(status["turns"]) == 3
             assert status["turns"][0]["tokens"] == dict(
-                input=2, output=1, total="unknown"
+                input=2, output=1, total=3
             )
             assert status["output"][0]["iteration"] == 1
             assert (
@@ -617,7 +617,8 @@ esac
             pytest.fail()
         row = journal.snapshot()["stories"][0]
         assert (row["session_id"], row["attempt_id"]) == (session, attempt)
-        sessions = root / ".evidence-scout/code-scout/verification/sessions"
+        from scout_runner.storage.journal import verification_directory
+        sessions = verification_directory(journal.snapshot()) / "sessions"
         saved = json.loads((sessions / f"{session}.json").read_bytes())
         assert saved["session"]["members"][1]["role"] == "reference"
         from scout_runner.evidence import completion
