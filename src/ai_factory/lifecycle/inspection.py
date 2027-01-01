@@ -221,10 +221,12 @@ def inspect_drift(
             inspection.drift(label, "is missing or cannot be read safely")
 
 
-def inspect_journal(inspection, root, target, operation, name):
+def inspect_journal(inspection, root, target, operation, name, journal_parent):
     run_id = name.removeprefix(f".factory-{operation}-")
     with Boundaries() as stack:
-        ledger = _private_ledger(stack, root, name)
+        if operation == "init" and target == ".evidence-scout/factory" and root.entry(name) is None:
+            journal_parent = stack.descend(root, (".evidence-scout", "factory"))
+        ledger = _private_ledger(stack, journal_parent, name)
         intent = private_document(ledger, "intent.json")
         rows = validate_intent(intent, root, operation, run_id)
         if operation == "init" and target == ".evidence-scout/factory":
@@ -344,17 +346,23 @@ def inspect_journal(inspection, root, target, operation, name):
 
 def inspect_ownership(inspection, root, target, operation):
     names = root.list_names(16384 if operation == "init" else 512)
+    journals = set(names)
+    if operation == "init" and target == ".evidence-scout/factory":
+        with Boundaries() as stack:
+            parent = stack.directory(root, ".evidence-scout")
+            if parent.entry("factory") is not None:
+                journals.update(stack.directory(parent, "factory").list_names())
     prefix = f".factory-{operation}-"
     known = set()
     owned = False
-    for name in names:
+    for name in sorted(journals):
         if not name.startswith(prefix):
             continue
         try:
             if not re.fullmatch(SHA, name.removeprefix(prefix)):
                 raise ValueError("Invalid run name")
             known.add(name)
-            owned |= inspect_journal(inspection, root, target, operation, name)
+            owned |= inspect_journal(inspection, root, target, operation, name, root)
         except ERRORS:
             inspection.view["operations"].append(
                 dict(

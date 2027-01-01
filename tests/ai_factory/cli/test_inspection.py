@@ -1,4 +1,3 @@
-import hmac
 import json
 from pathlib import Path
 
@@ -70,8 +69,6 @@ def test_status_and_doctor(approved_fixture, monkeypatch):
         assert inspect(root)["inspection"]["ownership"]["center"] == "journaled"
         return
     plan = envelope["plan"]
-    key = "cd" * 32
-    monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", key)
     approval = dict(
         version=1,
         issuer="fixture-owner",
@@ -83,11 +80,8 @@ def test_status_and_doctor(approved_fixture, monkeypatch):
         expiresAt=2**53 - 1,
         writeSet=plan["proposedWrites"],
     )
-    signature = hmac.digest(bytes.fromhex(key), encode(approval), "sha256").hex()
     (root / "equip-plan.json").write_bytes(encode(envelope))
-    (root / "equip-approval.json").write_bytes(
-        encode(dict(approval, signature=signature))
-    )
+    (root / "equip-approval.json").write_bytes(encode(approval))
     args = ["--plan", "equip-plan.json", "--approval", "equip-approval.json"]
     monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_INTERRUPT", "after-journal")
     assert run(scope + ["apply"] + args, root).returncode == 5

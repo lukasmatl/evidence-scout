@@ -130,7 +130,6 @@ COMMANDS = {
     "init plan": Command(
         "Preview files for a new Command Center",
         allowed=(
-            "destination",
             "template",
             "assessment",
             "mapping",
@@ -147,16 +146,42 @@ COMMANDS = {
             "and returns reviewed-design-required (exit 3).",
         ),
     ),
+    "init approve": Command(
+        "Review and approve an init plan interactively",
+        allowed=("plan", "output", "assessment", "mapping", "design"),
+        required=("plan", "output", "assessment", "mapping", "design"),
+        scope="plan",
+    ),
     "init apply": Command(
-        "Publish an approved Command Center",
-        allowed=("plan", "approval"),
-        required=("plan", "approval"),
+        "Publish a Command Center and archive direct inputs under init/",
+        allowed=(
+            "plan",
+            "approval",
+            "assessment",
+            "mapping",
+            "design",
+            "behavior-sample",
+        ),
+        help_notes=(
+            "Use --assessment, --mapping and --design together, or --plan with --approval.",
+        ),
         scope="plan",
     ),
     "init recover": Command(
         "Resume interrupted publication",
-        allowed=("run-id", "plan", "approval"),
-        required=("run-id", "plan", "approval"),
+        allowed=(
+            "run-id",
+            "plan",
+            "approval",
+            "assessment",
+            "mapping",
+            "design",
+            "behavior-sample",
+        ),
+        required=("run-id",),
+        help_notes=(
+            "Use --assessment, --mapping and --design together, or --plan with --approval.",
+        ),
         scope="plan",
     ),
     "equip explain": Command(

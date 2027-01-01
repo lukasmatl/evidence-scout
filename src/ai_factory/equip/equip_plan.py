@@ -55,6 +55,8 @@ def require_committed_center(stack, root):
         name = claim["journal"]
         if not re.fullmatch(r"\.factory-init-[a-f0-9]{64}", name):
             raise ValueError()
+        if destination == ".evidence-scout/factory" and ledger_root.entry(name) is None:
+            ledger_root = root
         ledger = stack.directory(ledger_root, name)
         expected = [str(n) for n in identity(ledger.stat)]
         intent = local_document(ledger, "intent.json")

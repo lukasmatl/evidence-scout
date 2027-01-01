@@ -16,7 +16,6 @@ from ai_factory.utils.serialization import encode
 from ..setup.test_design import image
 from ..setup.test_init_plan import reviewed_setup
 from ..setup.test_init_publication import assert_tree
-from ..setup.test_setup_transaction import KEY, sign
 
 SCOUT = Path(__file__).resolve().parents[3]
 
@@ -202,7 +201,8 @@ def verification(root, env):
     assert deletion["before_source"] is None
     assert not legacy.exists()
     retained = (
-        workspace / ".evidence-scout/code-scout/verification"
+        workspace
+        / ".evidence-scout/code-scout/verification"
         / deletion["after_source"]["blob"]
     )
     assert retained.read_bytes() == original
@@ -245,8 +245,6 @@ def setup_recovery(root, python, env):
             "plan",
             "--workspace",
             str(folder),
-            "--destination",
-            "center",
             "--behavior-sample",
             "--assessment",
             values["assessment"],
@@ -271,10 +269,8 @@ def setup_recovery(root, python, env):
         expiresAt=2**53 - 1,
         documents={name: values[name] for name in ("assessment", "mapping", "design")},
     )
-    sign(approval)
     (folder / "plan.json").write_bytes(result.stdout.encode())
     (folder / "approval.json").write_bytes(encode(approval))
-    env = {**env, "FACTORY_FIXTURE_INIT_KEY": KEY}
 
     def invoke(phase, expected_exit, extra=(), **variables):
         result = run(
@@ -302,9 +298,9 @@ def setup_recovery(root, python, env):
     recovered = invoke("recover", 0, ("--run-id", plan["sha256"]))
     assert recovered["publication"]["outcome"] == "already-published"
     assert invoke("apply", 0)["publication"]["outcome"] == "already-published"
-    assert_tree(folder / "center", plan)
+    assert_tree(folder / ".evidence-scout/factory", plan)
     assert image(folder / "checkout") == before
-    sample = folder / "center/behavior-sample"
+    sample = folder / ".evidence-scout/factory/behavior-sample"
     run(["git", "init", "repo"], sample, env)
     run(["git", "-C", "repo", "add", "README.md"], sample, env)
     run(
@@ -389,7 +385,11 @@ def combined_wheel(tmp_path):
         sources = {
             file.relative_to(checkout / "src").as_posix(): file
             for package in (
-                "ai_factory", "code_scout", "review_scout", "scout_core", "scout_runner"
+                "ai_factory",
+                "code_scout",
+                "review_scout",
+                "scout_core",
+                "scout_runner",
             )
             for file in (checkout / "src" / package).rglob("*")
             if file.is_file()
@@ -446,7 +446,6 @@ def combined_wheel(tmp_path):
     setup_recovery(root, python, env)
     verification(root, env)
     return python
-
 
 
 def check_defaults(root, env):
@@ -515,8 +514,15 @@ argv = ["mypy"]
 
     def check(workspace, expected, *flags):
         result = subprocess.run(
-            ["scout-runner", "plan", "plan.json", "--config", "runner.toml",
-             "--json", *flags],
+            [
+                "scout-runner",
+                "plan",
+                "plan.json",
+                "--config",
+                "runner.toml",
+                "--json",
+                *flags,
+            ],
             cwd=workspace,
             env={**env, "OPENAI_API_KEY": "secret-canary"},
             capture_output=True,

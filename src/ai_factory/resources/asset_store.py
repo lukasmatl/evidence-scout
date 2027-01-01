@@ -11,7 +11,7 @@ from ..utils.scope import Boundaries, ScopeError, relative
 
 ASSET_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assets/manifest.json"
-MANIFEST_SHA256 = "6e13e35427e6c6cb68376f96e0de83f2107957b91d67490f14c6e3810ce0c96b"
+MANIFEST_SHA256 = "f55f94887c96fccae99b35b35f16b14601e43310a7607fbe3ad878046025bbeb"
 ASSET_PATH = re.compile(
     r"assets/(?:skills|agents|prompts|templates|profiles|schemas|licenses|references)"
     r"/[a-z0-9][a-z0-9_-]*(?:/[a-zA-Z0-9_-]+)*(?:\.[a-z0-9_-]+)*\.[a-z]+"
@@ -19,7 +19,7 @@ ASSET_PATH = re.compile(
 MAX_BYTES = 128 * 1024
 RELEASE_BLOCK = (
     "Redistribution rights unresolved for Factory-authored assets, including "
-    "command-center-design. See MIGRATION.md."
+    "init-factory. See MIGRATION.md."
 )
 
 

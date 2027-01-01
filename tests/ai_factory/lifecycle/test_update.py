@@ -1,4 +1,3 @@
-import hmac
 import json
 import stat
 
@@ -13,14 +12,11 @@ from ..setup.test_design import image
 
 approved_fixture = test_init_publication.approved
 
-KEY = "ef" * 32
-
 
 @pytest.fixture
 def setup_update(approved_fixture, monkeypatch):
     root, _, invoke = approved_fixture
     invoke()
-    monkeypatch.setenv("FACTORY_FIXTURE_UPDATE_KEY", KEY)
     (root / "bundle.json").write_bytes(
         encode(
             dict(
@@ -51,11 +47,8 @@ def setup_update(approved_fixture, monkeypatch):
             bundle="bundle.json",
             expiresAt=2**53 - 1,
         )
-        signature = hmac.digest(bytes.fromhex(KEY), encode(approval), "sha256").hex()
         (root / "update.json").write_bytes(raw)
-        (root / "update-approval.json").write_bytes(
-            encode(dict(approval, signature=signature))
-        )
+        (root / "update-approval.json").write_bytes(encode(approval))
         return json.loads(
             run(
                 args + ["--apply", "update.json", "--approval", "update-approval.json"],
@@ -216,7 +209,6 @@ def rollback_command(root, target, args):
 @pytest.mark.parametrize("drift", [False, True])
 def test_resume_and_rollback(setup_update, monkeypatch, drift):
     root, preview, apply = setup_update
-    monkeypatch.setenv("FACTORY_FIXTURE_ROLLBACK_KEY", "ab" * 32)
     multi_selection(root)
     plan = preview()
     assert plan["exitCode"] == 0
@@ -271,11 +263,8 @@ def test_resume_and_rollback(setup_update, monkeypatch, drift):
         target=target,
         expiresAt=2**53 - 1,
     )
-    signature = hmac.digest(bytes.fromhex("ab" * 32), encode(approval), "sha256").hex()
     (root / "rollback.json").write_bytes(raw)
-    (root / "rollback-approval.json").write_bytes(
-        encode(dict(approval, signature=signature))
-    )
+    (root / "rollback-approval.json").write_bytes(encode(approval))
     journal = root / "center" / (".factory-update-" + target)
     historical = image(journal)
     monkeypatch.setenv("FACTORY_FIXTURE_UPDATE_INTERRUPT", "between-writes")
@@ -312,7 +301,6 @@ def test_resume_and_rollback(setup_update, monkeypatch, drift):
 
 def test_rollback_interrupted_update(setup_update, monkeypatch):
     root, preview, apply = setup_update
-    monkeypatch.setenv("FACTORY_FIXTURE_ROLLBACK_KEY", "ab" * 32)
     multi_selection(root)
     plan = preview()
     monkeypatch.setenv("FACTORY_FIXTURE_UPDATE_INTERRUPT", "between-writes")
@@ -333,11 +321,8 @@ def test_rollback_interrupted_update(setup_update, monkeypatch):
         target=target,
         expiresAt=2**53 - 1,
     )
-    signature = hmac.digest(bytes.fromhex("ab" * 32), encode(approval), "sha256").hex()
     (root / "rollback.json").write_bytes(raw)
-    (root / "rollback-approval.json").write_bytes(
-        encode(dict(approval, signature=signature))
-    )
+    (root / "rollback-approval.json").write_bytes(encode(approval))
     journal = root / "center" / (".factory-update-" + target)
     historical = image(journal)
     result = rollback_command(

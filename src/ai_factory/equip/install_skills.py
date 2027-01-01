@@ -26,7 +26,11 @@ def install_skills(options, evaluation=None):
             raise ValueError(f"Missing workspace: {root}")
         check_destination(destination)
         bundles = resolve_pack(options["pack"])
-        pending = pending_skills(destination, bundles)
+        differences = []
+        pending = pending_skills(destination, bundles, differences=differences)
+        if differences and not options.get("force"):
+            paths = ", ".join(str(destination / name) for name in differences)
+            raise ValueError(f"Existing skill differs: {paths}. Use --force to replace.")
         with ExitStack() as stack:
             images = {}
             if options.get("evaluate"):
@@ -80,7 +84,7 @@ def install_skills(options, evaluation=None):
                     ], None
 
                 check_destination(destination)
-                if pending_skills(destination, bundles, strict=True) != pending:
+                if pending_skills(destination, bundles, strict=True, differences=[]) != pending:
                     raise ValueError("Installation plan changed during evaluation")
 
             if options.get("scope") == "project" and not options.get("dry-run"):
@@ -88,10 +92,11 @@ def install_skills(options, evaluation=None):
 
                 initialize_workspace_directory("factory", root)
             if pending and not options.get("dry-run"):
-                publish(destination, bundles, pending, images, created)
+                publish(destination, bundles, pending, images, created, differences)
         return diagnostics, dict(
             destination=str(destination),
             skills=pending,
+            replacedSkills=differences,
             bundleNames=list(bundles),
             dryRun=bool(options.get("dry-run")),
         )
@@ -107,7 +112,7 @@ def check_destination(destination):
             raise ValueError(f"Expected a real directory: {folder}")
 
 
-def pending_skills(destination, bundles, strict=False):
+def pending_skills(destination, bundles, strict=False, differences=None):
     pending = []
     for name, files in bundles.items():
         target = destination / name
@@ -135,12 +140,35 @@ def pending_skills(destination, bundles, strict=False):
             )
             or any(not (target / path).is_file() for path in files)
         ):
-            raise ValueError(f"Existing skill differs: {target}")
+            if differences is None:
+                raise ValueError(f"Existing skill differs: {target}")
+            differences.append(name)
+            pending.append(name)
 
     return pending
 
 
-def publish(destination, bundles, pending, images, created):
+def publish(destination, bundles, pending, images, created, differences):
+    if not differences:
+        copy_pending(destination, bundles, pending, images, created)
+        return
+
+    with TemporaryDirectory(dir=destination) as backup, ExitStack() as rollback:
+        for name in differences:
+            target = destination / name
+            saved = Path(backup) / name
+            target.rename(saved)
+            rollback.callback(saved.rename, target)
+        try:
+            copy_pending(destination, bundles, pending, images, created)
+        except Exception:
+            while created:
+                rmtree(created.pop())
+            raise
+        rollback.pop_all()
+
+
+def copy_pending(destination, bundles, pending, images, created):
     def check_plan():
         if not images:
             return

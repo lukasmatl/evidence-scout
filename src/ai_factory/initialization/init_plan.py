@@ -244,7 +244,10 @@ def render(values, diagnostics, *, publication=False):
                 return root.entry(destination) is not None
             if root.entry(".evidence-scout") is None:
                 return False
-            return stack.directory(root, ".evidence-scout").entry("factory") is not None
+            parent = stack.directory(root, ".evidence-scout")
+            if parent.entry("factory") is None:
+                return False
+            return bool(stack.directory(parent, "factory").list_names())
 
         validate_destination(destination, [row["path"] for row in mapped.values()])
         if not publication and occupied():
@@ -373,16 +376,7 @@ write, execution, dispatch or approval authority.
             [file_record(p, c) for p, c in core.items()] + design["fileDiff"],
             key=lambda f: f["path"],
         )
-        git = dict(
-            directories=[".git/objects", ".git/refs"],
-            files=[
-                file_record(".git/HEAD", "ref: refs/heads/main\n"),
-                file_record(
-                    ".git/config",
-                    "[core]\n\trepositoryformatversion = 0\n\tbare = false\n",
-                ),
-            ],
-        )
+        git = dict(directories=[], files=[])
         plan = dict(
             version=1,
             workspaceId=workspace_id,

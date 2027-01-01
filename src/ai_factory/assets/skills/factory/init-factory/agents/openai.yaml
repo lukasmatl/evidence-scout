@@ -1,0 +1,4 @@
+interface:
+  display_name: "Init Factory"
+  short_description: "Inspect a repo and recommend Command Center options"
+  default_prompt: "Use $init-factory to inspect this workspace and propose a minimal Command Center with optional upgrades."

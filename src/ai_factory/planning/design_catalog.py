@@ -142,7 +142,7 @@ PRESETS = {
     "custom": [],
 }
 
-BUNDLE = "assets/skills/factory/command-center-design"
+BUNDLE = "assets/skills/factory/init-factory"
 CATALOG = BUNDLE + "/references/options.md"
 SKILL = BUNDLE + "/SKILL.md"
 

@@ -1,18 +1,50 @@
-"""CLI adapter for approved init publication and recovery."""
+"""CLI adapter for direct and approved init publication and recovery."""
 
 import os
-import re
 
-from ..lifecycle.setup_transaction import publish_init, reject
-from ..planning.design import document
-from ..utils.scope import ScopeError
-from .init_plan import plan_init
+from ..lifecycle.setup_transaction import publish_init, publish_setup, reject
+from ..planning.design import document, document_bytes
+from ..utils.diagnostics import command_result
+from ..utils.scope import ScopeError, digest
+from ..utils.serialization import encode
+from .init_plan import file_record, plan_init, write_manifest
+
+
+def direct_plan(values, diagnostics):
+    problems, plan = plan_init(values, publication=True)
+    diagnostics.extend(problems)
+    if plan is None or any(item["exitCode"] for item in diagnostics):
+        raise ScopeError("invalid-init-input", "Refresh the initialization inputs.", 3)
+    preview = command_result("init plan", "plan", diagnostics)
+    preview["plan"] = plan
+    files = list(plan["files"])
+    for name in ("assessment", "mapping", "design"):
+        _, raw = document_bytes(name, values[name])
+        key = "reviewedDesign" if name == "design" else name
+        if digest(raw) != plan["inputs"][key]:
+            raise ScopeError(
+                "stale-init-plan", "Input changed during initialization.", 3
+            )
+        filename = "reviewed" if name == "design" else name
+        files.append(file_record(f"init/{filename}.json", raw.decode("utf-8")))
+    files.append(file_record("init/plan.json", encode(preview).decode()))
+    rows = write_manifest(files, [])
+    for row in rows:
+        if row["path"] == "init":
+            row["mode"] = 0o700
+        elif row["path"].startswith("init/"):
+            row["mode"] = 0o600
+    return dict(
+        plan,
+        writeSet=rows,
+        sha256=digest(encode(rows)),
+        contents={row["path"]: row["content"].encode() for row in files},
+    )
 
 
 def init_publication(values):
     diagnostics = []
     report = {}
-    key = os.environ.get("FACTORY_FIXTURE_INIT_KEY")
 
     def refresh(plan, sources):
         problems, current = plan_init(
@@ -36,8 +68,18 @@ def init_publication(values):
             )
 
     try:
-        if not key or not re.fullmatch(r"[a-f0-9]{64}", key):
-            reject("operation-gated", "Configure the fixture init issuer.", 3)
+        if "plan" not in values:
+            outcome = publish_setup(
+                ".",
+                None,
+                lambda root, stack: direct_plan(values, diagnostics),
+                run_id=values.get("run-id"),
+                checkpoint=checkpoint,
+                report=report,
+                operation="init",
+            )
+            report["publication"]["outcome"] = outcome
+            return diagnostics, report
         envelope, _ = document("init plan", values["plan"])
         try:
             approval, _ = document("init approval", values["approval"])
@@ -53,7 +95,6 @@ def init_publication(values):
             ".",
             envelope,
             approval,
-            key,
             refresh,
             run_id=values.get("run-id"),
             checkpoint=checkpoint,

@@ -362,7 +362,7 @@ Browse the [complete skill directory](src/ai_factory/assets/skills/code_scout/).
 ### Make the skills visible to Ralph's agent
 
 Use `factory equip install` to copy a pack and its dependencies into the selected agent discovery directory.
-Choose `factory` (ai-factory and command-center-design), `code_scout`, `engineering`, `product`,
+Choose `factory` (ai-factory and init-factory), `code_scout`, `engineering`, `product`,
 `specialists`, `verification`, `communication`, `founder`, or `all` for every pack.
 The installer copies skill files and bundled resources. External tools required by a workflow need separate setup.
 Add `--dry-run` to preview. Repeating the command skips identical copies and stops on conflicting files.

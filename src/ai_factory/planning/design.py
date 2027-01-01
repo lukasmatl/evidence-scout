@@ -33,7 +33,7 @@ def logical(value):
     return isinstance(value, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value)
 
 
-def document(label, path):
+def document_bytes(label, path):
     path = Path(path).absolute()
     try:
         with Boundaries() as stack:
@@ -59,6 +59,11 @@ def document(label, path):
         reject("invalid-json", f"Use valid JSON in the {label} document.")
     if not isinstance(value, dict):
         reject("invalid-input", f"The {label} document must be an object.")
+    return value, raw
+
+
+def document(label, path):
+    value, raw = document_bytes(label, path)
     return value, digest(raw)
 
 

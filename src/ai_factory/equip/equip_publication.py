@@ -1,8 +1,6 @@
 """Approved, fixture-only equip installation and recovery."""
 
-import hmac
 import os
-import re
 
 from ..lifecycle.setup_transaction import check_expiry, publish_setup, reject
 from ..planning.design import document
@@ -16,19 +14,11 @@ from .equip_reverse import reverse_setup
 def equip_publication(values, *, reverse=False):
     diagnostics = []
     report = {}
-    key = os.environ.get("FACTORY_FIXTURE_EQUIP_KEY")
 
     def prepare(root, stack):
-        body = {k: v for k, v in approval.items() if k != "signature"}
-        signature = approval.get("signature")
-        expected = hmac.digest(bytes.fromhex(key), encode(body), "sha256").hex()
-        if (
-            not isinstance(signature, str)
-            or not re.fullmatch(r"[a-f0-9]{64}", signature)
-            or not hmac.compare_digest(signature, expected)
-            or body.get("issuer") != "fixture-owner"
-        ):
-            reject("untrusted-equip-approval", "Use a sealed fixture approval.", 2)
+        body = approval
+        if body.get("issuer") != "fixture-owner":
+            reject("untrusted-equip-approval", "Check the local approval issuer.", 2)
         plan = envelope.get("plan")
         if (
             envelope.get("schemaVersion") != 1
@@ -106,12 +96,6 @@ def equip_publication(values, *, reverse=False):
             )
 
     try:
-        if (
-            not key
-            or not re.fullmatch(r"[a-f0-9]{64}", key)
-            or key == os.environ.get("FACTORY_FIXTURE_INIT_KEY")
-        ):
-            reject("operation-gated", "Configure a distinct fixture equip issuer.", 3)
         envelope, _ = document("equip plan", values["plan"])
         approval, _ = document("equip approval", values["approval"])
         transaction = reverse_setup if reverse else publish_setup

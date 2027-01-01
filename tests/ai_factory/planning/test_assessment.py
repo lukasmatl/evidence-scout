@@ -232,3 +232,13 @@ def test_explicit_empty_script(tmp_path):
     test = next(s for s in signals if s["id"] == "test-script-declared")
     assert test["state"] == "absent"
     assert test["evidence"][0]["selector"] == "test-script-empty"
+
+
+def test_large_npm_lock(tmp_path):
+    root = tmp_path.resolve()
+    checkout = repo(root, "checkout")
+    lock = checkout / "package-lock.json"
+    lock.write_text('{"lockfileVersion":3}' + " " * 474100)
+    report = run(root, "--workspace", ".", "--repo", "checkout")
+    assert "unreadable-signal" not in json.dumps(report)
+    assert "package-lock.json" in json.dumps(report)

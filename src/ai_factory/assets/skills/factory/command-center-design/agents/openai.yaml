@@ -1,4 +1,0 @@
-interface:
-  display_name: "Command Center Designer"
-  short_description: "Inspect a repo and recommend Command Center options"
-  default_prompt: "Use $command-center-design to inspect this workspace and propose a minimal Command Center with optional upgrades."

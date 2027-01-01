@@ -11,7 +11,6 @@ from ai_factory.utils.serialization import encode
 from ..cli.test_cli import run
 from .test_design import image
 from .test_init_plan import reviewed_setup
-from .test_setup_transaction import KEY, sign
 
 
 @pytest.fixture(params=[False, True, "standalone", "multi"])
@@ -65,9 +64,8 @@ def approved(tmp_path, monkeypatch, request):
     diagnostics, plan = plan_init(values)
     assert image(root) == before
     assert ("behaviorSample" in plan["inputs"]) == (request.param is True)
-    assert (
-        any(f["path"].startswith("behavior-sample/") for f in plan["files"])
-        == (request.param is True)
+    assert any(f["path"].startswith("behavior-sample/") for f in plan["files"]) == (
+        request.param is True
     )
     assert not diagnostics
     envelope = dict(schemaVersion=1, command="init plan", exitCode=0, plan=plan)
@@ -83,10 +81,8 @@ def approved(tmp_path, monkeypatch, request):
         expiresAt=2**53 - 1,
         documents={name: values[name] for name in ("assessment", "mapping", "design")},
     )
-    sign(approval)
     (root / "plan.json").write_bytes(encode(envelope))
     (root / "approval.json").write_bytes(encode(approval))
-    monkeypatch.setenv("FACTORY_FIXTURE_INIT_KEY", KEY)
 
     def invoke(phase="apply", run_id=None, code=0):
         args = [
@@ -111,7 +107,7 @@ def approved(tmp_path, monkeypatch, request):
 def assert_tree(root, plan):
     expected = {row["path"]: row for row in plan["writeSet"]}
     paths = {".": root}
-    paths.update({p.relative_to(root).as_posix(): p for p in root.rglob("*")})
+    paths.update({p.relative_to(root).as_posix(): p for p in root.rglob("*") if not p.relative_to(root).parts[0].startswith(".factory-init-")})
     assert paths.keys() == expected.keys()
     for name, path in paths.items():
         row = expected[name]
@@ -170,7 +166,7 @@ def test_cli_recovery(approved, monkeypatch, point):
         == "unknown-init-run"
     )
     assert invoke(code=5)["diagnostics"][0]["code"] == "init-recovery-required"
-    ledger = root / (".factory-init-" + plan["sha256"])
+    ledger = root / plan["destination"] / (".factory-init-" + plan["sha256"])
     if point == "after-journal":
         partial = ledger / "stage-fixture-partial"
         partial.mkdir()
@@ -181,7 +177,7 @@ def test_cli_recovery(approved, monkeypatch, point):
         link.unlink()
     if point == "before-publish":
         target = root / plan["destination"]
-        target.mkdir()
+        assert target.is_dir()
         owner = target / "owner.txt"
         owner.write_text("owner")
         assert (
@@ -190,9 +186,9 @@ def test_cli_recovery(approved, monkeypatch, point):
         )
         assert owner.read_text() == "owner"
         owner.unlink()
-        target.rmdir()
+        assert ledger.is_dir()
     if point == "during-publish":
-        leaf = next(p for p in (root / plan["destination"]).rglob("*") if p.is_file())
+        leaf = next(p for p in (root / plan["destination"]).rglob("*") if p.is_file() and ledger not in p.parents)
         prepared = ledger / (
             "leaf-" + digest(leaf.relative_to(root / plan["destination"]).as_posix())
         )
@@ -256,7 +252,6 @@ def test_stale_write_set(approved):
     root, plan, invoke = approved
     approval = json.loads((root / "approval.json").read_bytes())
     approval["writeSet"].pop()
-    sign(approval)
     (root / "approval.json").write_bytes(encode(approval))
     assert invoke(code=2)["diagnostics"][0]["code"] == "init-approval-write-set"
     assert not (root / plan["destination"]).exists()
@@ -278,3 +273,74 @@ def test_customized_sample(approved):
     before = image(root / plan["destination"])
     assert invoke(code=5)["diagnostics"][0]["code"] == "init-drift"
     assert image(root / plan["destination"]) == before
+
+
+def test_empty_default_center_after_preview(approved):
+    root, plan, invoke = approved
+    center = root / plan["destination"]
+    center.mkdir(mode=0o700)
+    original = center.stat().st_ino
+    invoke()
+    assert center.stat().st_ino == original
+    assert not (center / ".git").exists()
+    assert_tree(center, plan)
+
+
+def test_owner_review(tmp_path, monkeypatch):
+    import io
+    import sys
+
+    from ai_factory.initialization.owner import approve
+
+    root, values, _ = reviewed_setup(tmp_path)
+    values.pop("destination")
+    monkeypatch.chdir(root)
+    diagnostics, plan = plan_init(values)
+    assert not diagnostics
+    envelope = dict(schemaVersion=1, command="init plan", exitCode=0, plan=plan)
+    (root / "plan.json").write_bytes(encode(envelope))
+    terminal = io.StringIO("approve\n")
+    monkeypatch.setattr(terminal, "isatty", lambda: True)
+    monkeypatch.setattr(sys, "stdin", terminal)
+    monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
+    assert not approve(dict(values, plan="plan.json", output="approval.json"))
+    result = run(
+        [
+            "init",
+            "apply",
+            "--plan",
+            "plan.json",
+            "--approval",
+            "approval.json",
+            "--json",
+        ],
+        root,
+    )
+    assert result.returncode == 0, result.stdout
+    assert_tree(root / plan["destination"], plan)
+
+
+def test_direct_init_archive(approved, monkeypatch):
+    root, plan, _ = approved
+    inputs = json.loads((root / "approval.json").read_bytes())["documents"]
+    args = ["init", "--json"]
+    sample = "behaviorSample" in plan["inputs"]
+    if sample or not all(Path(path).parent == root for path in inputs.values()):
+        for name, path in inputs.items():
+            args.extend(["--" + name, path])
+    if sample:
+        args.append("--behavior-sample")
+        monkeypatch.setenv("FACTORY_FIXTURE_INIT_INTERRUPT", "during-publish")
+        interrupted = run(args, root)
+        assert interrupted.returncode == 5, interrupted.stdout
+        monkeypatch.delenv("FACTORY_FIXTURE_INIT_INTERRUPT")
+        args.insert(1, "recover")
+        args.extend(["--run-id", json.loads(interrupted.stdout)["publication"]["runId"]])
+    result = run(args, root)
+    assert result.returncode == 0, result.stdout + result.stderr
+    archive = root / ".evidence-scout/factory/init"
+    for name, path in inputs.items():
+        filename = "reviewed" if name == "design" else name
+        assert (archive / f"{filename}.json").read_bytes() == Path(path).read_bytes()
+    assert json.loads((archive / "plan.json").read_bytes())["plan"] == plan
+    assert not (archive / "approval.json").exists()

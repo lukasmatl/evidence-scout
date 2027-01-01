@@ -1,4 +1,3 @@
-import hmac
 import json
 
 import pytest
@@ -13,8 +12,6 @@ from ..setup.test_design import image
 from .test_equip_plan import SITE_METADATA
 
 approved_fixture = test_init_publication.approved
-
-KEY = "ef" * 32
 
 
 @pytest.fixture
@@ -38,8 +35,6 @@ def installed(approved_fixture, monkeypatch):
     scope = ["--json", "--workspace", "center", "equip"]
     envelope = json.loads(run(scope + ["plan", "--profile", "site-ts"], root).stdout)
     plan = envelope["plan"]
-    key = "cd" * 32
-    monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", key)
     claims = dict(
         version=1,
         issuer="fixture-owner",
@@ -52,23 +47,12 @@ def installed(approved_fixture, monkeypatch):
         writeSet=plan["proposedWrites"],
     )
     (root / "equip.json").write_bytes(encode(envelope))
-    (root / "equip-approval.json").write_bytes(
-        encode(
-            dict(
-                claims,
-                signature=hmac.digest(
-                    bytes.fromhex(key), encode(claims), "sha256"
-                ).hex(),
-            )
-        )
-    )
+    (root / "equip-approval.json").write_bytes(encode(claims))
     result = run(
         scope + ["apply", "--plan", "equip.json", "--approval", "equip-approval.json"],
         root,
     )
     assert result.returncode == 0, result.stdout
-    monkeypatch.setenv("FACTORY_FIXTURE_REMOVE_KEY", KEY)
-    monkeypatch.setenv("FACTORY_FIXTURE_ROLLBACK_KEY", KEY)
     return root, plan
 
 
@@ -89,16 +73,7 @@ def seal(root, preview, operation, target):
         expiresAt=2**53 - 1,
     )
     (root / "maintenance.json").write_bytes(raw)
-    (root / "maintenance-approval.json").write_bytes(
-        encode(
-            dict(
-                claims,
-                signature=hmac.digest(
-                    bytes.fromhex(KEY), encode(claims), "sha256"
-                ).hex(),
-            )
-        )
-    )
+    (root / "maintenance-approval.json").write_bytes(encode(claims))
     return ["--apply", "maintenance.json", "--approval", "maintenance-approval.json"]
 
 

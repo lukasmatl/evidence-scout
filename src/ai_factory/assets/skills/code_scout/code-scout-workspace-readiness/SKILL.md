@@ -4,6 +4,9 @@ description: Check Scout index freshness or extraction coverage, or diagnose loc
 ---
 
 # Code Scout Workspace Readiness
+
+For Code Scout alone, check workspace status, run `code-scout init --workspace PATH` if configuration is missing, and verify status again. Skip Factory planning, approval and publication unless the user requests a Command Center. Code Scout needs no Factory key.
+
 Use this skill when users ask whether graph-indexed evidence is current or sufficient, expected
 evidence is missing, or users need to diagnose local setup/model-provider dependencies.
 `status` reports graph index readiness; `doctor` diagnoses configuration and local dependencies.

@@ -36,6 +36,10 @@ def test_init_baseline(tmp_path):
             saved["design"] = reviewed["design"]
             file["content"] = encode(saved).decode()
             file["sha256"] = digest(file["content"])
+    expected["git"] = {"files": [], "directories": []}
+    expected["writeSet"] = [
+        row for row in expected["writeSet"] if row["path"].split("/")[0] != ".git"
+    ]
     hashes = {f["path"]: f["sha256"] for f in expected["files"]}
     for row in expected["writeSet"]:
         if row["action"] == "create":
@@ -49,6 +53,11 @@ def test_init_baseline(tmp_path):
     assert plan == expected
     args = raw["init-plan"]["argv"]
     args = ["reviewed.json" if arg == "design.json" else arg for arg in args]
+    if "--destination" in args:
+        index = args.index("--destination")
+        del args[index:index + 2]
+    del values["destination"]
+    _, plan = plan_init(values)
     result = run(args, root)
     assert result.returncode == 0, result.stdout
     output = json.loads(result.stdout)

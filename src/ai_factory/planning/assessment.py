@@ -88,17 +88,20 @@ class Inspection:
         info = parent.entry(name)
         if info is None:
             return None
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > LIMIT:
+        limit = 8 * 1024 * 1024 if source == "package-lock.json" else LIMIT
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > limit:
             self.add(
                 source,
                 "unreadable-signal",
                 "Review the evidence file in the approved checkout.",
-                "File is linked, nonregular or over the inspection limit.",
+                f"File exceeds {limit} bytes."
+                if info.st_size > limit
+                else "File is linked or nonregular.",
                 confidence="unknown",
                 priority=1,
             )
             return None
-        data, actual = parent.read(name, LIMIT, single_link=True)
+        data, actual = parent.read(name, limit, single_link=True)
         if identity(actual) != identity(info) or actual.st_mtime_ns != info.st_mtime_ns:
             raise ScopeError(
                 "boundary-changed", "An evidence file changed during assessment.", 3
@@ -269,6 +272,22 @@ class Inspection:
             if not pruned((name,), self.exclusions):
                 data = self.read(self.root, name, name)
                 if data is not None:
+                    if name == "package-lock.json":
+                        try:
+                            lock = json.loads(data, parse_constant=reject_constant)
+                            if not isinstance(lock, dict):
+                                raise ValueError
+                        except (ValueError, RecursionError):
+                            self.add(
+                                name,
+                                "unreadable-signal",
+                                "Review package-lock.json.",
+                                "Malformed npm lockfile JSON.",
+                                confidence="unknown",
+                                priority=1,
+                                sha256=digest(data),
+                            )
+                            continue
                     self.add(
                         name,
                         code,
@@ -422,7 +441,8 @@ def assess(values):
     reason = None
     try:
         settings = resolve_config(
-            "factory", {"exclude": []},
+            "factory",
+            {"exclude": []},
             workspace=Path(values.get("workspace") or "."),
             flags={"exclude": values["exclude"]} if "exclude" in values else {},
         )

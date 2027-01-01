@@ -1,5 +1,4 @@
 import copy
-import hmac
 import time
 
 import pytest
@@ -8,8 +7,6 @@ from ai_factory.initialization.init_plan import file_record, write_manifest
 from ai_factory.lifecycle.setup_transaction import publish_init
 from ai_factory.utils.scope import ScopeError, digest, path_binding
 from ai_factory.utils.serialization import encode
-
-KEY = "ab" * 32
 
 
 @pytest.fixture
@@ -43,15 +40,7 @@ def transaction(tmp_path):
         expiresAt=int(time.time()) + 600,
         documents=dict(assessment="a", mapping="m", design="d"),
     )
-    sign(approval)
-    return root, envelope, approval, KEY, copy.deepcopy(plan)
-
-
-def sign(approval):
-    approval.pop("signature", None)
-    approval["signature"] = hmac.digest(
-        bytes.fromhex(KEY), encode(approval), "sha256"
-    ).hex()
+    return root, envelope, approval, copy.deepcopy(plan)
 
 
 def interrupt(point):
@@ -72,7 +61,7 @@ def interrupt(point):
     ],
 )
 def test_interrupt_and_recover(transaction, point):
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     with pytest.raises(RuntimeError, match="interrupted"):
         publish_init(*transaction, checkpoint=interrupt(point))
     with pytest.raises(ScopeError, match="Recover"):
@@ -105,16 +94,15 @@ def test_interrupt_and_recover(transaction, point):
     ],
 )
 def test_approval_claims(transaction, field, value):
-    root, _, approval, _, _ = transaction
+    root, _, approval, _ = transaction
     approval[field] = value
-    sign(approval)
     with pytest.raises(ScopeError):
         publish_init(*transaction)
     assert list(root.iterdir()) == []
 
 
 def test_changed_plan_and_unknown_run(transaction):
-    root, envelope, _, _, plan = transaction
+    root, envelope, _, plan = transaction
     with pytest.raises(ScopeError, match="No journal"):
         publish_init(*transaction, run_id=plan["sha256"])
     envelope["plan"]["inputs"] = {}
@@ -124,7 +112,7 @@ def test_changed_plan_and_unknown_run(transaction):
 
 
 def test_occupied_and_owner_edits(transaction):
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     target = root / "center"
     target.mkdir()
     with pytest.raises(ScopeError, match="occupied"):
@@ -141,7 +129,7 @@ def test_occupied_and_owner_edits(transaction):
 
 
 def test_completed_owner_edits(transaction):
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     publish_init(*transaction)
     file = root / "center/docs/a"
     file.write_text("customized")
@@ -151,7 +139,7 @@ def test_completed_owner_edits(transaction):
 
 
 def test_replaced_directory(transaction):
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     with pytest.raises(RuntimeError):
         publish_init(*transaction, checkpoint=interrupt("during-publish"))
     (root / "center").rename(root / "old")
@@ -176,7 +164,7 @@ def test_interrupted_link_receipt(transaction, monkeypatch):
         patch.setattr(setup_transaction, "_record", fail_receipt)
         with pytest.raises(RuntimeError, match="after link"):
             publish_init(*transaction)
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     file = root / "center/docs/a"
     assert file.stat().st_nlink == 2
     assert publish_init(*transaction, run_id=plan["sha256"]) == "already-published"
@@ -194,14 +182,14 @@ def test_ambiguous_missing_leaf(transaction, monkeypatch):
         patch.setattr(setup_transaction.os, "link", fail_link)
         with pytest.raises(RuntimeError, match="before link"):
             publish_init(*transaction)
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     with pytest.raises(ScopeError, match="missing"):
         publish_init(*transaction, run_id=plan["sha256"])
     assert not (root / "center/docs/a").exists()
 
 
 def test_fresh_plan_mismatch(transaction):
-    root, _, _, _, plan = transaction
+    root, _, _, plan = transaction
     plan["inputs"] = {"assessment": "changed"}
     with pytest.raises(ScopeError, match="Refresh"):
         publish_init(*transaction)

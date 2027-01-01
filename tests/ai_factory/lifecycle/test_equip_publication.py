@@ -1,5 +1,4 @@
 import base64
-import hmac
 import json
 import stat
 import time
@@ -12,8 +11,6 @@ from ai_factory.utils.scope import digest
 from ai_factory.utils.serialization import encode
 
 from .test_equip_plan import SITE_METADATA, with_metadata
-
-KEY = "ab" * 32
 
 
 @pytest.fixture
@@ -46,8 +43,6 @@ def approved(tmp_path, monkeypatch, capsys):
     owner = center / "owner.txt"
     owner.write_bytes(b"Owner notes\n")
     owner.chmod(0o640)
-    monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", KEY)
-    monkeypatch.setenv("FACTORY_FIXTURE_INIT_KEY", "cd" * 32)
     scope = ["--json", "--workspace", str(center), "equip"]
     assert main(scope + ["plan", "--profile", "site-ts"]) == 0
     envelope = json.loads(capsys.readouterr().out)
@@ -68,8 +63,7 @@ def approved(tmp_path, monkeypatch, capsys):
     )
 
     def seal():
-        signature = hmac.digest(bytes.fromhex(KEY), encode(approval), "sha256").hex()
-        approval_file.write_bytes(encode(dict(approval, signature=signature)))
+        approval_file.write_bytes(encode(approval))
 
     seal()
 
@@ -327,7 +321,6 @@ def test_repeat_equip_preserves_local_skill(approved):
 @pytest.mark.parametrize("layout", ["project", "embedded", "standalone"])
 def test_selected_application(tmp_path, monkeypatch, capsys, layout):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", KEY)
     root = tmp_path / layout
     root.mkdir()
     folder = root if layout == "standalone" else root / ".factory"
@@ -363,14 +356,7 @@ def test_selected_application(tmp_path, monkeypatch, capsys, layout):
         expiresAt=int(time.time()) + 600,
         writeSet=plan["proposedWrites"],
     )
-    approval.write_bytes(
-        encode(
-            dict(
-                body,
-                signature=hmac.digest(bytes.fromhex(KEY), encode(body), "sha256").hex(),
-            )
-        )
-    )
+    approval.write_bytes(encode(body))
     apply = ["apply", "--plan", str(file), "--approval", str(approval)]
     file.write_bytes(encode(dict(envelope, plan=dict(plan, proposedWrites=[]))))
     assert main(args + apply) == 2

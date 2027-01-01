@@ -8,6 +8,7 @@ from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
 SWITCHES = {
+    "force",
     "refresh",
     "evaluate",
     "all",
@@ -94,6 +95,18 @@ def accepts(command, values):
             len(values.keys() & {"pack", "skill", "path"}) <= 1
             and get("tier", "1") == "1"
         )
+    if command in {"init apply", "init recover"}:
+        inputs = values.keys() & {
+            "plan",
+            "approval",
+            "assessment",
+            "mapping",
+            "design",
+            "behavior-sample",
+        }
+        if "plan" in inputs:
+            return inputs == {"plan", "approval"}
+        return inputs - {"behavior-sample"} == {"assessment", "mapping", "design"}
     if command == "init plan":
         return bool(get("template")) != bool(get("assessment"))
     if command == "architecture render":
@@ -143,6 +156,12 @@ def parse_invocation(args):
         values, words = parsed
         if not words or not all(words):
             continue
+        if words == ["init"]:
+            words.append("apply")
+            if not values.keys() & {"plan", "approval"}:
+                values.setdefault("assessment", "assessment.json")
+                values.setdefault("mapping", "mapping.json")
+                values.setdefault("design", "reviewed.json")
         compound = any(name.startswith(words[0] + " ") for name in COMMANDS)
         count = 2 if compound else 1
         command = " ".join(words[:count])
@@ -275,6 +294,16 @@ def command_help(args):
         if rule.help_notes:
             lines.extend(["", *rule.help_notes])
         return "\n".join(lines)
+    if topic == "init":
+        return (
+            "Usage: factory init [--json] [--behavior-sample]\n"
+            "Apply assessment.json, mapping.json and reviewed.json from the current directory.\n"
+            "Override paths with --assessment, --mapping and --design.\n"
+            "Factory archives inputs and plan in .evidence-scout/factory/init/.\n\n"
+            "Commands\n" + "\n".join(
+                f"  {name:<17}{COMMANDS[name].description}" for name in names
+            )
+        )
     usage = f"{topic} <subcommand>" if topic else "<command>"
     return "\n".join(
         [

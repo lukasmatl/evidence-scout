@@ -104,17 +104,28 @@ does not initialize or scan an index. Missing, stale, partial or unavailable
 coverage produces a degraded report.
 
 Use `factory init plan --workspace . --assessment assessment.json --mapping
-mapping.json --design reviewed.json --destination center --json` to preview a
+mapping.json --design reviewed.json --json` to preview a
 new Command Center from a completed design. Init rechecks assessed evidence,
-reuse references and the reviewed design, and requires a separate unoccupied
-destination. The plan includes file contents, SHA-256 hashes, directory
+reuse references and the reviewed design, and publishes under `.evidence-scout/factory/` within the
+selected workspace. An existing empty private directory (mode 0700) is accepted.
+New centers have no nested Git repository. The plan includes file contents, SHA-256 hashes, directory
 creation and numeric permission modes. Its canonical digest binds the complete
 planned write set. The result envelope reports an empty actual write set.
 
-From the workspace used for the preview, use
+Run `factory init` from the workspace root with `assessment.json`, `mapping.json` and `reviewed.json` there. For custom paths use
+`factory init apply --assessment assessment.json --mapping mapping.json --design reviewed.json --json`.
+Factory validates the inputs under the workspace lock and automatically saves
+`assessment.json`, `mapping.json`, `reviewed.json` and `plan.json` in
+`.evidence-scout/factory/init/`. Direct setup requires no approval file or prompt.
+For interrupted runs use `factory init recover` with the same inputs and
+`--run-id <reported-run-id>`. Keep the original inputs until setup succeeds.
+
+For optional interactive review, the owner can issue a
+one-hour fixture approval in a terminal with `factory init approve --plan plan.json
+--assessment assessment.json --mapping mapping.json --design reviewed.json
+--output approval.json`. Use a new output file. Then run
 `factory init apply --plan plan.json --approval approval.json --json`.
-The local fixture issuer requires `FACTORY_FIXTURE_INIT_KEY`, a 64-character
-lowercase hexadecimal key. Its sealed approval binds the plan digest,
+Local approvals are unsigned. Anyone who can supply an approval file can claim owner approval. Keep reviewed files in a private directory. Factory checks the plan digest,
 workspace, destination, input documents, write set and expiry. Publication
 refreshes the private reviewed input documents under the workspace lock before
 creating any destination files.
@@ -130,7 +141,7 @@ newly created paths, including their numeric modes.
 To provision the optional synthetic behavior verification template, append
 `--behavior-sample` to the reviewed `factory init plan` command above.
 Review the added files under `behavior-sample/`, including the pinned asset
-manifest identity, before sealing the same init approval. Apply and recover
+manifest identity, before saving the same init approval. Apply and recover
 use the usual commands and re-render the selected sample as part of the
 approved write set. The example's README documents the workspace root,
 exact gate invocation, disposable repository setup, and baseline review
@@ -174,8 +185,7 @@ independent rules for units, rounding and tolerances. Generic start and test
 commands leave these review needs unknown. Each audit requires explicit
 invocation. Script declarations establish neither execution nor results.
 
-Equip apply accepts the reviewed preview and a fixture-owner HMAC approval
-signed with a distinct `FACTORY_FIXTURE_EQUIP_KEY`. The approval binds
+Equip apply accepts the reviewed preview and a local approval file. The approval binds
 `planSha256`, the workspace identity, workspace ID, expiry and
 `writeSet` (the preview's `proposedWrites`). The plan also binds directory
 creation and numeric modes. Use `factory equip apply --workspace center
@@ -188,7 +198,7 @@ disabled.
 
 Use `factory equip reverse --workspace center --run-id RUN_ID --plan
 equip-plan.json --approval reverse-approval.json --json` to undo a completed
-fixture installation. Seal a fresh approval for operation `equip reverse`,
+fixture installation. Create a fresh approval for operation `equip reverse`,
 using the original plan and its proposed file rows with action `delete`.
 Reversal verifies the original intent, destination claim, absence before
 publication, and every installed path's identity, bytes and mode. Any
@@ -214,9 +224,7 @@ hashes and numeric modes, required coverage changes and proposed directories.
 Its outer write set is empty.
 
 Use `factory update --workspace center --apply update.json --approval
-update-approval.json --json` with the exact saved preview bytes. The local
-fixture owner uses `FACTORY_FIXTURE_UPDATE_KEY` (64 lowercase hexadecimal
-characters) to seal a canonical approval containing version, issuer, operation,
+update-approval.json --json` with the exact saved preview bytes. Create a local approval containing version, issuer, operation,
 bundle, planSha256 and expiresAt. Apply refreshes the preview under locks and
 checks the managed init and maintenance receipts before publishing changes.
 An unchanged fresh preview reports no writes. The private maintenance journal
@@ -230,8 +238,8 @@ writes. Ambiguous filesystem effects require inspection. A completed run can
 be replayed without writes if its managed images still match.
 
 Use `factory rollback RUN_ID --workspace center --plan --json` to preview
-restoration of the latest update, including its receipt-confirmed effects if interrupted. Save the preview and seal a separate
-approval with `FACTORY_FIXTURE_ROLLBACK_KEY`, operation `rollback apply`, and
+restoration of the latest update, including its receipt-confirmed effects if interrupted. Save the preview and create a separate
+approval with operation `rollback apply`, and
 the original run ID as `target` in place of `bundle`. Apply with `--apply`
 and `--approval`, or resume an interrupted rollback with `--resume` and the
 rollback preview digest. Modified managed paths block restoration. The original

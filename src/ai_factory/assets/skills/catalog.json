@@ -681,8 +681,8 @@
       }
     },
     {
-      "name": "command-center-design",
-      "path": "assets/skills/factory/command-center-design/SKILL.md",
+      "name": "init-factory",
+      "path": "assets/skills/factory/init-factory/SKILL.md",
       "pack": "factory",
       "mode": "audit",
       "writes": [],

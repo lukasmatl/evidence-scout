@@ -140,31 +140,6 @@ def main(argv=None):
                     dry_run=values.get("dry-run", False),
                 )
             return setup_command(values)
-        storage_error = None
-        if invocation.command in {
-            "equip status",
-            "equip reassess",
-            "equip inspect",
-            "equip recommend",
-            "equip explain",
-            "equip resolve",
-            "equip select",
-            "assess",
-        } and not values.get("dry-run"):
-            from scout_core.storage import initialize_workspace_directory
-
-            from ..utils.scope import Boundaries, ScopeError
-
-            try:
-                with Boundaries() as stack:
-                    root = stack.open_workspace(
-                        values.get("workspace", "."), depth_limit=True
-                    )
-                    initialize_workspace_directory("factory", root.path)
-            except ScopeError as error:
-                storage_error = error.diagnostic
-            except (ValueError, OSError) as error:
-                storage_error = diagnostic("factory-storage", str(error), 2)
         if invocation.command in {"equip evaluate", "equip report"}:
             from ..equip.evaluate import evaluate
             from ..evaluation.storage import read_run
@@ -232,9 +207,6 @@ def main(argv=None):
                 result["evaluation"] = summary
             if comparison:
                 result["comparison"] = comparison
-        elif storage_error:
-            diagnostics = [storage_error]
-            result = command_result(invocation.command, invocation.phase, diagnostics)
         elif invocation.command in (
             "architecture generate",
             "architecture render",
@@ -307,6 +279,11 @@ def main(argv=None):
             result = command_result(invocation.command, invocation.phase, diagnostics)
             if plan is not None:
                 result["plan"] = plan
+        elif invocation.command == "init approve":
+            from ..initialization.owner import approve
+
+            diagnostics = approve(invocation.values)
+            result = command_result(invocation.command, invocation.phase, diagnostics)
         elif invocation.command in ("init apply", "init recover"):
             diagnostics, publication = init_publication(invocation.values)
             result = command_result(invocation.command, invocation.phase, diagnostics)
@@ -447,6 +424,9 @@ def main(argv=None):
                     message += "\n" + json.dumps(finding, ensure_ascii=False)
         if installation := result.get("installation"):
             action = "Would copy" if installation["dryRun"] else "Copied"
+            for name in installation.get("replacedSkills", []):
+                verb = "Would replace" if installation["dryRun"] else "Replaced"
+                message += f"\n{verb} differing skill: {name}"
             count = len(installation["skills"])
             message += f"\n{action} {count} skills to {installation['destination']}"
         if inspection := result.get("inspection"):

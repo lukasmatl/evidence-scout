@@ -29,6 +29,10 @@ def test_install_pack(tmp_path, monkeypatch, scope, pack, count, sample):
     local.write_text("custom")
     assert main(args) == 2
     assert local.read_text() == "custom"
+    assert main([*args, "--force", "--dry-run"]) == 0
+    assert local.read_text() == "custom"
+    assert main([*args, "--force"]) == 0
+    assert local.read_bytes() == verify_assets()[f"assets/skills/{pack}/{sample}/SKILL.md"]
 
 
 def test_install_refuses_linked_destination(tmp_path):
@@ -60,9 +64,9 @@ def test_global_factory_then_all(tmp_path, monkeypatch):
     assert main([*args, "factory"]) == 0
     assert {path.name for path in target.iterdir()} == {
         "ai-factory",
-        "command-center-design",
+        "init-factory",
     }
-    assert (target / "command-center-design/references/options.md").is_file()
+    assert (target / "init-factory/references/options.md").is_file()
     assert main([*args, "all"]) == 0
     assert len(list(target.glob("*/SKILL.md"))) == 102
     assert (target / "runner-story/SKILL.md").is_file()

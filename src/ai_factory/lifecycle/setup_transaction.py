@@ -1,7 +1,6 @@
 """Approved create-only setup publication and private recovery receipts."""
 
 import fcntl
-import hmac
 import os
 import re
 import stat
@@ -38,20 +37,11 @@ def check_expiry(approval):
         )
 
 
-def authorize_init(root, envelope, approval, key, current_plan):
-    """Authenticate the preview and independently refreshed plan before any writes."""
-    if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{64}", key):
-        reject("operation-gated", "Configure the fixture init issuer.", 3)
-    body = {k: v for k, v in approval.items() if k != "signature"}
-    expected = hmac.digest(bytes.fromhex(key), encode(body), "sha256").hex()
-    signature = approval.get("signature")
-    if (
-        not isinstance(signature, str)
-        or not re.fullmatch(r"[a-f0-9]{64}", signature)
-        or not hmac.compare_digest(signature, expected)
-        or body.get("issuer") != "fixture-owner"
-    ):
-        reject("untrusted-init-approval", "Use a sealed fixture approval.", 2)
+def authorize_init(root, envelope, approval, current_plan):
+    """Validate the preview and independently refreshed plan before any writes."""
+    body = approval
+    if body.get("issuer") != "fixture-owner":
+        reject("untrusted-init-approval", "Check the local approval issuer.", 2)
     plan = envelope.get("plan")
     if (
         envelope.get("schemaVersion") != 1
@@ -170,14 +160,20 @@ def _mkdir(stack, parent, name, mode):
     return result
 
 
+def _check_publication_expiry(approval):
+    if approval is not None:
+        check_expiry(approval)
+
+
 def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
-    operation = approval["operation"].split()[0]
+    plan_operation = approval["operation"] if approval else "init apply"
+    operation = plan_operation.split()[0]
     rows = plan["writeSet"]
     contents = plan["contents"]
     destination = plan["destination"]
     intent = dict(
         version=1,
-        operation=approval["operation"],
+        operation=plan_operation,
         runId=plan["sha256"],
         workspace=plan["workspace"],
         destination=destination,
@@ -196,15 +192,30 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
     if destination == DEFAULT_CENTER:
         root = stack.directory(root, ".evidence-scout")
         destination = "factory"
+    internal = ledger.parent.path == root.path / destination
     if not _matches(root, pointer, claim):
-        if not shared and root.entry(destination) is not None:
+        if (
+            operation == "init"
+            and plan["destination"] == DEFAULT_CENTER
+            and root.entry(destination) is not None
+        ):
+            empty = stack.directory(root, destination)
+            info = _verify(root, destination, rows[0])
+            if set(empty.list_names()) != ({ledger.path.name} if internal else set()) or identity(info) != identity(empty.stat):
+                reject(
+                    "init-destination-occupied",
+                    "Destination changed or contains files.",
+                    2,
+                )
+            _record(ledger, "receipt-" + digest("."), _receipt(rows[0], info))
+        elif not shared and root.entry(destination) is not None:
             reject(f"{operation}-destination-occupied", "Destination is occupied.", 2)
         _record(root, pointer, claim)
     for name in ledger.list_names():
         if name.startswith("stage-"):
             stack.directory(ledger, name)
     checkpoint("after-journal")
-    check_expiry(approval)
+    _check_publication_expiry(approval)
 
     existing_destination = root.entry(destination) is not None
     if (
@@ -222,6 +233,8 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
             children.setdefault(str(PurePosixPath(path).parent), set()).add(
                 PurePosixPath(path).name
             )
+    if internal:
+        children.setdefault(".", set()).add(ledger.path.name)
     for row in rows:
         path = row["path"]
         receipt = "receipt-" + digest(path)
@@ -265,6 +278,8 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
             directory = stack.directory(parent, name)
             handles[path] = directory
             if set(directory.list_names()) - children.get(path, set()):
+                if internal and path == "." and not _matches(ledger, "complete.json", intent):
+                    reject("init-destination-occupied", "Destination contains unexpected files.", 2)
                 reject("init-drift", "Destination contains unapproved paths.")
 
     complete = _matches(ledger, "complete.json", intent)
@@ -273,9 +288,9 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
             reject("init-drift", "Completed publication has missing paths.")
         return "already-published"
     checkpoint("before-publish")
-    check_expiry(approval)
+    _check_publication_expiry(approval)
     for row in missing:
-        check_expiry(approval)
+        _check_publication_expiry(approval)
         path = row["path"]
         parent = root if path == "." else handles[str(PurePosixPath(path).parent)]
         name = destination if path == "." else relative(path)[-1]
@@ -322,11 +337,11 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         if row["action"] == "mkdir":
             if set(handles[path].list_names()) != children.get(path, set()):
                 reject("init-drift", "Destination contains unapproved paths.")
-    check_expiry(approval)
+    _check_publication_expiry(approval)
     _record(ledger, "complete.json", intent)
     return (
         "already-published"
-        if existing_destination and operation == "init"
+        if existing_destination and operation == "init" and not internal
         else "published"
     )
 
@@ -335,7 +350,6 @@ def publish_init(
     workspace,
     envelope,
     approval,
-    key,
     current_plan,
     *,
     run_id=None,
@@ -349,7 +363,7 @@ def publish_init(
     """
 
     def prepare(root, stack):
-        plan = authorize_init(root, envelope, approval, key, current_plan)
+        plan = authorize_init(root, envelope, approval, current_plan)
         files = plan["files"] + plan["git"]["files"]
         return dict(
             plan, contents={row["path"]: row["content"].encode() for row in files}
@@ -392,25 +406,38 @@ def publish_setup(
                 _mkdir(stack, root, ".evidence-scout", 0o755)
             target_parent = stack.directory(root, ".evidence-scout")
             target = "factory"
-        exists = root.entry(name) is not None
+        writes = []
+        journal_parent = root
+        if operation == "init" and plan["destination"] == DEFAULT_CENTER and root.entry(name) is None:
+            if target_parent.entry(target) is None:
+                if run_id is not None:
+                    reject("unknown-init-run", "No journal exists for this run.", 3)
+                _mkdir(stack, target_parent, target, plan["writeSet"][0]["mode"])
+                writes.append(plan["writeSet"][0])
+            journal_parent = stack.directory(target_parent, target)
+        exists = journal_parent.entry(name) is not None
         if not exists:
             if run_id is not None:
                 reject(f"unknown-{operation}-run", "No journal exists for this run.", 3)
             if (
                 not (operation == "equip" and plan["destination"] == ".agents")
                 and target_parent.entry(target) is not None
+                and not (
+                    operation == "init"
+                    and plan["destination"] == DEFAULT_CENTER
+                    and not stack.directory(target_parent, target).list_names()
+                )
             ):
                 reject(
                     f"{operation}-destination-occupied", "Destination is occupied.", 2
                 )
-            _mkdir(stack, root, name, 0o700)
-        writes = []
+            _mkdir(stack, journal_parent, name, 0o700)
         if report is not None:
             report["publication"] = dict(
                 runId=expected, destination=plan["destination"], execution="disabled"
             )
             report["writeSet"] = writes
-        ledger = _private_ledger(stack, root, name)
+        ledger = _private_ledger(stack, journal_parent, name)
         if operation == "equip" and ledger.entry("reverse-intent.json") is not None:
             reject("equip-reversal-started", "The installation has entered reversal.")
         if exists and run_id is None and ledger.entry("complete.json") is None:

@@ -71,7 +71,7 @@ def test_staged_assets():
         if skill["pack"] == "code_scout" or skill["name"] in {
             "local-implementation", "local-evidence", "deployment-readiness",
             "ai-factory",
-            "command-center-design",
+            "init-factory",
         }:
             assert skill["notices"] == []
             assert skill["provenance"]["origin"] == "local"
@@ -324,8 +324,6 @@ def test_clean_wheel_install(tmp_path):
             "plan",
             "--workspace",
             str(root),
-            "--destination",
-            "center",
             "--assessment",
             values["assessment"],
             "--mapping",
