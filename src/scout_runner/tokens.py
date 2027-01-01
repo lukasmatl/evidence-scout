@@ -29,8 +29,6 @@ def counts(usage):
         result["input"],
         result["output"],
     ):
-        # Claude reports cache reads/writes separately. Codex cached_input_tokens
-        # is already included in input_tokens.
         result["total"] = result["input"] + result["output"]
         for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
             value = read((key,))

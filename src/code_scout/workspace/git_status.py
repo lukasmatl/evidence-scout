@@ -54,7 +54,7 @@ def read_git_status(root: Path) -> GitStatus:
             staged += record[2:3] != b"."
             unstaged += record[3:4] != b"."
             if kind == b"2":
-                next(records)  # Original path is a separate NUL field.
+                next(records)
         elif kind == b"u":
             conflicts += 1
         elif kind == b"?":

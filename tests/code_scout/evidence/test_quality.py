@@ -67,7 +67,7 @@ def test_quality_finding_rejects_unsupported_severity() -> None:
     with pytest.raises(ValueError, match="Unsupported quality severity"):
         QualityFinding(
             code="unknown",
-            severity="critical",  # type: ignore[arg-type]
+            severity="critical",
             entity_type="service",
             entity_id="service:workspace:api",
             message="Unsupported severity.",

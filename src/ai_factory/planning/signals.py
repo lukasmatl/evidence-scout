@@ -50,7 +50,6 @@ def normalize(repository, findings, intent=None):
         grouped[item["code"]].append(item)
 
     signals = []
-    # Emit optional review declarations only when observed in the manifest.
     reviews = {
         f"{name}-script-declared": "declared"
         for name in REVIEW_SCRIPTS.values()

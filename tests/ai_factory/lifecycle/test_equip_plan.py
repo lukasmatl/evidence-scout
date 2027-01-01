@@ -11,7 +11,6 @@ from ai_factory.utils.serialization import encode
 RAW = json.loads((Path(__file__).parents[1] / "fixtures/baseline/raw.json").read_text())
 
 
-# The legacy site-ts image predates the two engineering manifests.
 SITE_METADATA = {
     f"skills/assets/skills/engineering/{name}/skill.json": (
         ASSET_ROOT / "assets/skills/engineering" / name / "skill.json"

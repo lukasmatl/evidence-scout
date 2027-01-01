@@ -8,16 +8,18 @@ from ai_factory.utils.serialization import encode
 
 from ..cli.test_cli import RAW, run
 from ..cli.test_inspection import compare, inspect
+from ..setup import test_init_publication
 from ..setup.test_design import image
-from ..setup.test_init_publication import approved  # noqa: F401
 from .test_equip_plan import SITE_METADATA
+
+approved_fixture = test_init_publication.approved
 
 KEY = "ef" * 32
 
 
 @pytest.fixture
-def installed(approved, monkeypatch):  # noqa: F811
-    root, _, invoke = approved
+def installed(approved_fixture, monkeypatch):
+    root, _, invoke = approved_fixture
     invoke()
     center = root / "center"
     (center / "equip.site-ts.json").write_bytes(

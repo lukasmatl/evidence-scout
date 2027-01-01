@@ -65,7 +65,7 @@ def _target(**values: object) -> OpenAIModelTarget:
         "parameters": {"temperature": 0.1, "top_p": 0.9},
     }
     defaults.update(values)
-    return OpenAIModelTarget(**defaults)  # type: ignore[arg-type]
+    return OpenAIModelTarget(**defaults)
 
 
 def _response(*calls: OpenAIToolCall, content: str | None = None) -> OpenAIChatResponse:
@@ -635,8 +635,6 @@ def test_fast_assesses_only_identified_local_evidence(workspace, mapped):
         connection.commit()
     client = ScriptedClient(
         (
-            # Forged labels are rejected by the provider boundary; the retry supplies
-            # a valid prediction. Neither provider labels nor prose becomes evidence.
             _response(
                 _finish(
                     {

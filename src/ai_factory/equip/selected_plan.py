@@ -7,7 +7,7 @@ from ..planning.design import reject
 from ..utils.scope import digest, identity, path_binding
 from ..utils.serialization import encode
 from .equip_plan import CATALOG, catalog
-from .install_skills import bundle_images
+from .pack_images import bundle_images
 from .resolve import resolve_skills
 
 

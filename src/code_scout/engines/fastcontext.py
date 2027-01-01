@@ -210,7 +210,7 @@ class _GuardedFastContextTool:
     def __init__(self, tool: object, resolver: FastContextPathResolver) -> None:
         self._tool = tool
         self._resolver = resolver
-        self.name = str(tool.name)  # type: ignore[attr-defined]
+        self.name = str(tool.name)
         self.description = getattr(tool, "description", "")
         self.parameters = getattr(tool, "parameters", {})
 
@@ -218,9 +218,9 @@ class _GuardedFastContextTool:
         try:
             parsed = json.loads(parameters)
         except (TypeError, ValueError):
-            return await self._tool.call(parameters, **kwargs)  # type: ignore[attr-defined]
+            return await self._tool.call(parameters, **kwargs)
         if not isinstance(parsed, dict):
-            return await self._tool.call(parameters, **kwargs)  # type: ignore[attr-defined]
+            return await self._tool.call(parameters, **kwargs)
 
         tool_name = self.name.casefold()
         if "path" not in parsed and tool_name in _SEARCH_TOOLS:
@@ -233,10 +233,10 @@ class _GuardedFastContextTool:
                     f"{parsed['path']!r}."
                 )
             parsed["path"] = str(resolved)
-        return await self._tool.call(json.dumps(parsed), **kwargs)  # type: ignore[attr-defined]
+        return await self._tool.call(json.dumps(parsed), **kwargs)
 
     def schema(self) -> object:
-        return self._tool.schema()  # type: ignore[attr-defined]
+        return self._tool.schema()
 
 
 def guard_fastcontext_tools(
@@ -275,7 +275,7 @@ def guard_fastcontext_tools(
         name = str(getattr(tool, "name", key)).casefold()
         if name in _PATH_TOOLS:
             if name == "grep" and hasattr(tool, "_rg_path"):
-                tool._rg_path = shutil.which("rg") or "rg"  # type: ignore[attr-defined]
+                tool._rg_path = shutil.which("rg") or "rg"
             tools[key] = _GuardedFastContextTool(tool, resolver)
             guarded_names.add(name)
     if required and guarded_names != _PATH_TOOLS:

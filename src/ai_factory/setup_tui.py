@@ -549,7 +549,6 @@ class WorkspaceWizard(SetupWizard):
                     path.parent.name for path, digest in self.skill_inputs.items()
                     if digest is None
                 ]
-            # Render against real workspace inputs, keeping the reviewed digests.
             try:
                 fresh = self.session.preview()
             finally:

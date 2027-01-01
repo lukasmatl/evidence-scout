@@ -170,7 +170,6 @@ def test_snapshot_checkpoints_watch_modification_and_deletion_without_auto_snaps
     after_deletion = snapshot_workspace(str(tmp_path))
 
     with open_storage(tmp_path) as connection:
-        # The initial scan plus the two explicit checkpoints: watch does not publish.
         snapshots = list_snapshots(connection)
         assert len(snapshots) == 3
     assert any(item.id == after_modification.snapshot_id for item in snapshots)

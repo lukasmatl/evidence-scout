@@ -148,7 +148,6 @@ def _global_targets() -> tuple[
     EngineSelectionConfig,
     int,
 ]:
-    # Keep imports and non-model commands independent of global configuration.
     from code_scout.runtime.config import (
         EngineSelectionConfig,
         load_global_config,

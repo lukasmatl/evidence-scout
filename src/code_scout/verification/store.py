@@ -163,8 +163,6 @@ class RunArtifactWriter:
         self.write_bytes("manifest.json", manifest_bytes)
         manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
         self.write_bytes("manifest.sha256", manifest_digest.encode("ascii"))
-        # ``rename`` is atomic on one filesystem; an existing target is rejected
-        # above and never replaced by a subsequently-created receipt.
         try:
             os.rename(self._temporary, self._store._run_root(self.run_id))
             _fsync_directory(self._store.runs_root)

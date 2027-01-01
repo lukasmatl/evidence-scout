@@ -34,8 +34,7 @@ def _inventory(path: Path, locks: ExitStack | None = None) -> dict[Path, bytes]:
 
 
 def _snapshot(path: Path) -> None:
-    # Open only the verified private copy. SQLite replays committed WAL frames
-    # and rebuilds its transient shared memory without touching original evidence.
+    """Replay committed WAL frames only on a verified private copy."""
     path.with_name(DB + "-shm").unlink(missing_ok=True)
     with closing(sqlite3.connect(path)) as db:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
@@ -70,8 +69,7 @@ def _restore(root: Path, pending: Path) -> None:
 
 
 def _check_writer(old: Path, locks: ExitStack) -> None:
-    # SQLite RESERVED_BYTE and WAL_WRITE_LOCK. Repeat after reading files
-    # because closing any descriptor for the inode releases POSIX locks.
+    """Recheck after reads because closing a descriptor releases POSIX locks."""
     for name, offset in ((DB, 0x40000001), (DB + "-shm", 120)):
         path = old / name
         if path.is_file() and not path.is_symlink():

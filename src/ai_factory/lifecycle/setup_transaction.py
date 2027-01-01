@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 
 from ..initialization.init_plan import write_manifest
 from ..utils.scope import (
+    DEFAULT_CENTER,
     Boundaries,
     ScopeError,
     digest,
@@ -69,7 +70,10 @@ def authorize_init(root, envelope, approval, key, current_plan):
     destination = plan.get("destination")
     if (
         not isinstance(destination, str)
-        or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", destination)
+        or (
+            destination != DEFAULT_CENTER
+            and not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", destination)
+        )
         or body.get("operation") != "init apply"
         or body.get("planSha256") != plan["sha256"]
         or encode(plan.get("workspace")) != encode(binding)
@@ -189,6 +193,9 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         plan["sha256"] if shared else destination
     )
     claim = {"journal": ledger.path.name, "identity": _image(ledger.stat)}
+    if destination == DEFAULT_CENTER:
+        root = stack.directory(root, ".evidence-scout")
+        destination = "factory"
     if not _matches(root, pointer, claim):
         if not shared and root.entry(destination) is not None:
             reject(f"{operation}-destination-occupied", "Destination is occupied.", 2)
@@ -199,7 +206,6 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
     checkpoint("after-journal")
     check_expiry(approval)
 
-    # Preflight the entire existing tree before making additional effects.
     existing_destination = root.entry(destination) is not None
     if (
         existing_destination
@@ -303,7 +309,6 @@ def _publish(stack, root, ledger, plan, approval, checkpoint, recovery, writes):
         if row["action"] == "create":
             checkpoint("during-publish")
     checkpoint("after-publish")
-    # Recheck the whole tree and receipt identities before marking it complete.
     for row in rows:
         path = row["path"]
         parent = root if path == "." else handles[str(PurePosixPath(path).parent)]
@@ -380,13 +385,20 @@ def publish_setup(
                 f"unknown-{operation}-run", "Use the run ID belonging to the plan.", 3
             )
         name = f".factory-{operation}-" + expected
+        target_parent = root
+        target = plan["destination"]
+        if target == DEFAULT_CENTER:
+            if root.entry(".evidence-scout") is None:
+                _mkdir(stack, root, ".evidence-scout", 0o755)
+            target_parent = stack.directory(root, ".evidence-scout")
+            target = "factory"
         exists = root.entry(name) is not None
         if not exists:
             if run_id is not None:
                 reject(f"unknown-{operation}-run", "No journal exists for this run.", 3)
             if (
                 not (operation == "equip" and plan["destination"] == ".agents")
-                and root.entry(plan["destination"]) is not None
+                and target_parent.entry(target) is not None
             ):
                 reject(
                     f"{operation}-destination-occupied", "Destination is occupied.", 2

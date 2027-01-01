@@ -44,7 +44,7 @@ class Decision:
 class Turn:
     providers: tuple[str, ...]
     max_turns: int
-    launches: int  # Includes failed starts and investigations.
+    launches: int
     time_remaining: bool
     applicability: Applicability
     preflight: Checks
@@ -63,7 +63,7 @@ class Turn:
     reproducible: bool = False
     normalized_diagnostics: str = ""
     previous_failure: Failure | None = None
-    receipt_current: bool | None = None  # None until finish is attempted.
+    receipt_current: bool | None = None
 
 
 def decide(turn: Turn) -> Decision:

@@ -130,7 +130,6 @@ def preview_tickets(path):
         strings(story.get("dependsOn"))
         strings(story.get("criteria"))
     by_id = keyed(stories, lambda story: story["id"])
-    # Iterative depth-first traversal also handles long dependency chains.
     ready = set()
     visiting = set()
     for story in stories:
@@ -251,7 +250,6 @@ def export_tickets(plan, approval_path, output):
                 os.fsync(directory.fd)
                 os.fsync(parent.fd)
             except (OSError, ValueError):
-                # Remove only effects whose identity is still demonstrable.
                 directory.check()
                 require_input(
                     set(directory.list_names()) == written.keys(),

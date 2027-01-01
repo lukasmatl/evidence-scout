@@ -29,7 +29,6 @@ CAPABILITY_IDS = frozenset(
 
 
 def canonical_id(capability: str) -> str:
-    # Section 4's example manifest predates the separate evidence domain.
     if capability == "verification.evidence":
         return "evidence.collection"
     return capability

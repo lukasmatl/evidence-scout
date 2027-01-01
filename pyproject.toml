@@ -45,7 +45,7 @@ review-scout = "review_scout.commands.cli:main"
 scout-runner = "scout_runner.commands.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.9", "code-scout[tui]"]
+dev = ["pytest>=8", "ruff>=0.9", "evidence-scout[tui]"]
 
 [tool.uv]
 package = true

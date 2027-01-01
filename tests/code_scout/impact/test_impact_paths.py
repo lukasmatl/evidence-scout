@@ -269,7 +269,6 @@ def test_traces_direct_and_transitive_callers_in_reverse_direction_and_stops_cyc
             "symbol:outer",
             path="src/changed.py",
         ),
-        # This outgoing edge proves direction: a callee of changed is not affected.
         _edge(
             "wrong-way",
             "symbol",

@@ -7,6 +7,7 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from dataclasses import asdict
+from importlib import import_module
 from pathlib import Path
 
 from scout_core.storage import initialize_workspace_directory
@@ -444,9 +445,8 @@ def execute_plan(args, parser):
                     and sys.stdout.isatty()
                 ):
                     try:
-                        import textual  # noqa: F401
-
-                        from scout_runner.tui.app import QueueApp  # noqa: F401
+                        import_module("textual")
+                        import_module("scout_runner.tui.app")
                     except ModuleNotFoundError as exc:
                         if exc.name != "textual":
                             raise
@@ -815,7 +815,6 @@ def dispatch(queues, workers, budget=None, *, announce=False, started=None):
         pairs = tuple(zip(journals, queues, strict=True))
         if len(pairs) == 1:
             return worker(pairs[0])
-        # Hold every workspace fence while the pool bounds active writers.
         with ThreadPoolExecutor(max_workers=workers) as pool:
             try:
                 results = list(pool.map(worker, pairs))
@@ -957,7 +956,6 @@ def _drive(journal, plan, config, policy, accepted, offset, stop, stack):
                 session, attempt = admit(journal, config, plan)
             scope = dict(policy.stories)[story.id]
             for index in range(len(history), policy.max_turns):
-                # A repair has its own resumable checkpoint before the next launch.
                 if index > len(history):
                     state = pause_control(journal, "boundary")
                     if state != "active":

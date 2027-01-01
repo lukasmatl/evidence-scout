@@ -120,8 +120,6 @@ def execute_frozen_profile(
                 stopped = True
         if result.outcome is GateOutcome.CANCELLED:
             stopped = True
-    # A final capture is deliberately separate from the after-gate checks: it
-    # closes the small interval between the final receipt and publication.
     if integrity_check is not None:
         integrity_checks.append(integrity_check())
     return ProfileExecution(

@@ -68,7 +68,7 @@ def mine_candidates(inventory, scope=(".",)):
         try:
             parse_rules(dict(version=1, rules=[document]))
         except ValueError:
-            continue  # Some Python filenames cannot form policy symbols.
+            continue
         callers = {}
         for site in operation_sites(inventory, rule):
             verdict, _, _ = evaluate(

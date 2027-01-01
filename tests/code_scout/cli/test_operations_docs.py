@@ -533,7 +533,6 @@ def test_documented_change_lifecycle_runs_in_disposable_fixture_through_both_ada
     failed_run = json.loads(output)
     assert failed_run["outcome"] == "FAILED"
 
-    # Inspection succeeds for a failed historical run; its exit status is not a pass.
     code, output, error = invoke(
         typer_app,
         [
@@ -579,7 +578,6 @@ def test_documented_change_lifecycle_runs_in_disposable_fixture_through_both_ada
     (workspace / "client/src/state.txt").write_text(
         "client=1\ndirty-before-session=yes\ncontract=ready\n", encoding="utf-8"
     )
-    # Resume retains A's original baseline rather than creating a replacement attempt.
     code, output, error = invoke(
         typer_app,
         [
@@ -687,7 +685,6 @@ def test_documented_change_lifecycle_runs_in_disposable_fixture_through_both_ada
     )
     assert previous_run["current_applicability"]["status"] == "different"
 
-    # A changed admitted policy rejects a new lifecycle baseline instead of adopting it.
     (workspace / "verification.toml").write_text(
         (workspace / "verification.toml").read_text(encoding="utf-8") + "\n# changed\n",
         encoding="utf-8",

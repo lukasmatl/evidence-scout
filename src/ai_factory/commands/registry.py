@@ -137,7 +137,7 @@ COMMANDS = {
             "design",
             "behavior-sample",
         ),
-        required=("destination", "mapping"),
+        required=("mapping",),
         help_required=("assessment", "design"),
         compatibility_options=("template",),
         help_notes=(
@@ -199,9 +199,25 @@ COMMANDS = {
     "equip recommend": Command("Recommend skills", allowed=("goal", "agent")),
     "equip inspect": Command("Inspect project and global skills"),
     "equip catalog": Command("List bundled skills and metadata"),
+    "equip evaluate": Command(
+        "Evaluate project skills at Tier 1",
+        allowed=("pack", "skill", "path", "tier", "refresh"),
+        help_notes=("Defaults to all project skills. --skill matches an exact project ID. --path selects a directory relative to cwd or absolute. --refresh bypasses verified Tier 1 reuse.",
+                "Use uv tool install --python 3.13 skillevaluator==1.5.0",
+                "Add skillspector 2.13.7 and gitleaks 8.30.0 to PATH.",
+                "Check coverage in --json. Pass/warn succeed, block/incomplete deny.",
+                "Static checks cannot prove effectiveness or guarantee network isolation.",
+                "Example: factory equip evaluate --workspace . --pack engineering",
+        ),
+    ),
+    "equip report": Command(
+        "Read or compare skill evaluation reports",
+        allowed=("run-id", "compare"),
+        help_notes=("Reads the latest finalized workspace run including failures, or --run-id ID for a specific run. Use --compare OLD_ID to compare assessed findings against that run. Missing coverage is unassessed.",),
+    ),
     "equip install": Command(
         "Copy a skill pack or all packs to project or user agent skills",
-        allowed=("pack", "scope", "dry-run"),
+        allowed=("pack", "scope", "dry-run", "evaluate"),
         required=("pack", "scope"),
         help_notes=(
             "Packs: factory, code_scout, commercial, engineering, product, specialists, "
@@ -209,6 +225,8 @@ COMMANDS = {
             "Ralph Beads conversion requires bd (Go) or br (Rust). JSON needs neither.",
             "Use --scope project --workspace PATH or --scope global. "
             "Preview with --dry-run.",
+            "--evaluate requires project scope and writes fresh evaluation evidence even during --dry-run.",
+            "Recheck evaluated files and modes before each rename.",
         ),
     ),
     "equip plan": Command(

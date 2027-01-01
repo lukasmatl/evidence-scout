@@ -66,8 +66,6 @@ try:
 except InvalidObservation as error:
     sys.exit(str(error))
 """)
-    # The base environment must have no Playwright. The optional worker uses
-    # its own pinned interpreter and package-local Chromium installation.
     if not installed:
         subprocess.run(
             [
@@ -128,7 +126,6 @@ print(json.dumps({{'observations': [{{'scenario_id': 'price',
         assert checkpoints[-1]["dom"]["#price"][0]["text"] == "125"
     else:
         collect(page, expected=1)
-        # A reviewed baseline exists even on a host missing the collector.
         healthy = b'{"checkpoints":[{"id":"previously-reviewed"}]}'
     candidate.write_bytes(healthy)
     definition = load_behavior(workspace, profile="demo")

@@ -59,7 +59,7 @@ def inspect_snapshot(
         if snapshot.content_sha256 is None:
             return result
         payload = get_snapshot_payload(connection, snapshot.content_sha256)
-        if payload is None:  # pragma: no cover - incompatible databases are rejected
+        if payload is None:
             raise StorageError(
                 f"Snapshot payload is unavailable: {snapshot.content_sha256}.",
                 "Run `code-scout scan --workspace PATH` to create a new snapshot.",
@@ -176,7 +176,7 @@ def inspect_evidence(
                 f"Retained source integrity check failed for revision: {revision_id}.",
                 "The retained source bytes no longer match their content digest.",
             ) from error
-        if blob is None:  # pragma: no cover - source revision foreign key prevents this
+        if blob is None:
             raise StorageError(
                 f"Retained source bytes are unavailable for revision: {revision_id}.",
                 "Run `code-scout scan --workspace PATH` to capture new "
@@ -434,7 +434,6 @@ def _bounded(items: list[Any], limit: int, *, key: str) -> dict[str, Any]:
         f"{key}_total": len(items),
         f"{key}_returned": min(len(items), limit),
         f"{key}_truncated": len(items) > limit,
-        # List uses generic keys for a concise stable contract.
         **(
             {
                 "total": len(items),

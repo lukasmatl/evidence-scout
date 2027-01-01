@@ -7,6 +7,7 @@ from ..planning.design import document, indexed, logical, reject, resolve, versi
 from ..resources.asset_store import MANIFEST_SHA256, AssetError, verify_assets
 from ..utils.diagnostics import command_result
 from ..utils.scope import (
+    DEFAULT_CENTER,
     Boundaries,
     ScopeError,
     digest,
@@ -17,7 +18,6 @@ from ..utils.scope import (
 )
 from ..utils.serialization import encode, parse_json
 
-# Original manifest identity authenticated by the staged asset verifier.
 FOUNDATION_LOCK = "562763a852090bb3e843efaea1409d5a7e053ccd8fe3832d60da867d46df00b1"
 SECTIONS = {
     "Entry points": (
@@ -172,7 +172,6 @@ def validate_delivery(design):
             ):
                 reject("invalid-scaffold", "Invalid task identity or check reference.")
             tasks[key] = task
-    # Resolve dependencies in topological order, rejecting missing IDs and cycles.
     pending = dict(tasks)
     completed = set()
     while pending:
@@ -203,8 +202,8 @@ def render(values, diagnostics, *, publication=False):
             "Provide a scoped assessment and its reviewed design for init preview.",
             3,
         )
-    destination = values["destination"]
-    if not logical(destination):
+    destination = values.get("destination", DEFAULT_CENTER)
+    if destination != DEFAULT_CENTER and not logical(destination):
         reject(
             "unsafe-destination",
             "Use a logical sibling directory name for the Command Center.",
@@ -239,8 +238,16 @@ def render(values, diagnostics, *, publication=False):
                 3,
             )
         mapped = indexed(mapping[0], "mapping")
+
+        def occupied():
+            if destination != DEFAULT_CENTER:
+                return root.entry(destination) is not None
+            if root.entry(".evidence-scout") is None:
+                return False
+            return stack.directory(root, ".evidence-scout").entry("factory") is not None
+
         validate_destination(destination, [row["path"] for row in mapped.values()])
-        if not publication and root.entry(destination) is not None:
+        if not publication and occupied():
             reject(
                 "init-destination-occupied",
                 f'The destination "{destination}" is occupied.',
@@ -329,7 +336,9 @@ def render(values, diagnostics, *, publication=False):
                     version=1,
                     workspaceId=workspace_id,
                     profile="local-existing-workspace",
-                    pathBase="command-center-parent",
+                    pathBase="command-center-grandparent"
+                    if destination == DEFAULT_CENTER
+                    else "command-center-parent",
                     repositories=list(mapped.values()),
                 )
             ).decode(),
@@ -393,7 +402,7 @@ write, execution, dispatch or approval authority.
             writeSet=write_manifest(files + git["files"], git["directories"]),
         )
         root.check()
-        if not publication and root.entry(destination) is not None:
+        if not publication and occupied():
             reject(
                 "init-destination-occupied",
                 f'The destination "{destination}" is occupied.',

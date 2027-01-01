@@ -103,7 +103,6 @@ def _compare_pixels(page, baseline, observed, masks):
         )
     ):
         raise _invalid("Invalid mask rectangle")
-    # Use Chromium's PNG codec in a blank page, isolated from the fixture.
     codec = page.context.new_page()
     try:
         result = codec.evaluate(

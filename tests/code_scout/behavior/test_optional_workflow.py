@@ -16,9 +16,6 @@ from code_scout.verification.behavior import load_behavior
 from .test_behavior_browser import HTML, WORKFLOW
 from .test_behavior_gate import FIXTURE
 from .test_behavior_http import REQUEST
-from .test_behavior_http import endpoint as http_endpoint
-
-endpoint = http_endpoint
 
 
 def sha(raw):
@@ -99,7 +96,7 @@ def test_base_only(tmp_path, monkeypatch):
     assert not (tmp_path / "factory-called").exists()
 
 
-def test_optional_center(tmp_path, monkeypatch, endpoint):  # noqa: F811
+def test_optional_center(tmp_path, monkeypatch, endpoint):
     browser_python = os.environ.get("SCOUT_BROWSER_PYTHON")
     if not browser_python:
         pytest.skip("Set SCOUT_BROWSER_PYTHON to the separate browser environment")
@@ -283,7 +280,6 @@ print(json.dumps({{"observations": [
     mode.write_text("commit")
     shell(center, "change", "finish", change, "--run", run["run_id"])
 
-    # Apply the reviewed ordinary policy in a fresh session and remove observers.
     profile.unlink()
     policy.unlink()
     observer.unlink()

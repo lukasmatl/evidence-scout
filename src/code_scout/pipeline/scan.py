@@ -312,7 +312,7 @@ def _delete_replaced_active_facts(connection, selected_extractors) -> None:
     replaced = replacement_extractors_for_selection(selected_extractors)
     placeholders = ", ".join("?" for _item in replaced)
     connection.execute(
-        f"DELETE FROM facts WHERE extractor IN ({placeholders})",  # noqa: S608
+        f"DELETE FROM facts WHERE extractor IN ({placeholders})",
         replaced,
     )
 
@@ -371,8 +371,6 @@ def _replace_refreshed_selected_buckets(
             repository_id=repository_id,
             facts=facts_by_bucket[(repository_id, extractor_name, source_file)],
         )
-    # Workspace-level facts do not have a repository-qualified source bucket,
-    # but are rebuilt on every scan and are required before current graph rows.
     upsert_active_facts(
         connection,
         (fact for fact in refreshed_active_facts if _fact_bucket(fact) is None),

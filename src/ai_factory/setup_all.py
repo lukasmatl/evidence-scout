@@ -238,6 +238,8 @@ def apply_setup(workspace, selected, plan, *, dry_run=False):
     """Return selected actions. Failures expose completed tools on the exception."""
     root = workspace.resolve(strict=True)
     actions = {tool: list(plan[tool]["actions"]) for tool in selected}
+    if actions.get("factory") == ["preserve-center"]:
+        del actions["factory"]
     for tool in actions:
         _check(root, tool, plan[tool])
     if dry_run:
@@ -328,6 +330,10 @@ def setup_command(values):
         session.edit("prd", values.get("prd"))
         session.edit("runner-draft", draft)
         plan = session.preview()
+        if "center" in values:
+            center = Path(values["center"])
+            if center != root / ".evidence-scout/factory" and center.is_dir():
+                plan["factory"].update(path=center, actions=["preserve-center"])
         for tool, item in plan.items():
             rows.append(
                 dict(
@@ -358,10 +364,22 @@ def setup_command(values):
     result = dict(workspace=str(root), dry_run=preview, tools=rows, success=not failed)
     if failed:
         result["error"] = "Check setup inputs, storage conflicts and write permissions."
+    if preview and not failed:
+        from ai_factory.commands.centers import setup_offer
+
+        result["recommendation"] = setup_offer(root)
     if values.get("json"):
+        result["repositoryScope"] = str(root)
         print(json.dumps(result))
     else:
-        print("Workspace", root, "Preview" if preview else "Apply")
+        print("Repository scope", root, "Preview" if preview else "Apply")
+        if "recommendation" in result:
+            offer = result["recommendation"]
+            print("Recommended center", offer["center"] or "Select a root manually")
+            for checkout in offer["checkouts"]:
+                print("Selected" if checkout in offer["selected"] else "Optional", checkout)
+            for diagnostic in offer["diagnostics"]:
+                print("Discovery", diagnostic)
         for row in rows:
             print(
                 row["tool"],

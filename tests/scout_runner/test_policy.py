@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from pricing_config import SAMPLE
 
 from scout_runner.policy import read_policy
 
@@ -35,39 +36,6 @@ def test_invalid(tmp_path: Path, old: str, new: str, field: str) -> None:
     config.write_text(SAMPLE.replace(old, new, 1))
     with pytest.raises(ValueError, match=field):
         read_policy(tmp_path, Path(config.name))
-
-
-SAMPLE = """
-version = 1
-provider = "codex"
-workers = 1
-max_turns = 3
-timeout_seconds = 1200
-run_timeout_seconds = 5400
-skills = ["runner-story"]
-
-[verification]
-policy = "verification.toml"
-profile = "backend"
-review = "advisory"
-
-[repositories]
-app = "."
-
-[providers.codex]
-executable = "codex"
-
-[providers.claude]
-executable = "claude"
-
-[providers.dsh]
-executable = "dsh"
-
-[stories.US-001]
-editable = ["src/pricing/", "tests/pricing/"]
-providers = ["codex", "dsh", "claude"]
-criteria = [["pricing-regression"], ["typecheck"]]
-"""
 
 
 def test_entry(tmp_path, monkeypatch, pricing):
@@ -109,44 +77,6 @@ def test_entry(tmp_path, monkeypatch, pricing):
     monkeypatch.setattr(QueueApp, "run", attach)
     assert cli.main(args) == 0
     assert seen == [[]]
-
-
-@pytest.fixture
-def pricing(tmp_path):
-    import json
-
-    (tmp_path / "runner.toml").write_text(SAMPLE)
-    (tmp_path / "verification.toml").write_text("""
-schema_version = 1
-[profiles.backend.repositories.app]
-[[profiles.backend.steps]]
-id = "pricing-regression"
-scope = "repository"
-repository = "app"
-argv = ["pytest"]
-[[profiles.backend.steps]]
-id = "typecheck"
-scope = "repository"
-repository = "app"
-argv = ["mypy"]
-""")
-    (tmp_path / "prd.json").write_text(
-        json.dumps(
-            dict(
-                name="App",
-                userStories=[
-                    dict(
-                        id="US-001",
-                        title="Pricing",
-                        description="Check prices",
-                        priority=1,
-                        passes=True,
-                        acceptanceCriteria=["Prices", "Types"],
-                    )
-                ],
-            )
-        )
-    )
 
 
 def test_coverage(tmp_path: Path, monkeypatch, capsys) -> None:

@@ -145,7 +145,7 @@ def test_guard_replaces_provider_hardcoded_ripgrep_path(
     tmp_path: Path,
 ) -> None:
     grep = RecordingTool("Grep")
-    grep._rg_path = "/usr/bin/rg"  # type: ignore[attr-defined]
+    grep._rg_path = "/usr/bin/rg"
     agent = _agent_with_tools(grep)
     monkeypatch.setattr(
         "code_scout.engines.fastcontext.shutil.which",
@@ -158,7 +158,7 @@ def test_guard_replaces_provider_hardcoded_ripgrep_path(
         required=False,
     )
 
-    assert grep._rg_path == "/opt/homebrew/bin/rg"  # type: ignore[attr-defined]
+    assert grep._rg_path == "/opt/homebrew/bin/rg"
 
 
 def test_engine_records_path_corrections_and_rejections_in_metadata(

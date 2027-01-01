@@ -28,7 +28,6 @@ class HTTPObservation:
 
 
 def _encode(value):
-    # Preserve the exact decimal values used by the JSON comparator.
     if isinstance(value, Decimal):
         return str(value)
     if isinstance(value, dict):
@@ -128,8 +127,6 @@ def observe_http(
     if reset_disposable is not None:
         reset_disposable()
     try:
-        # A process deadline also bounds slow-drip headers/body, unlike a socket
-        # inactivity timeout. No proxy lookup, redirect handler or retries.
         result = subprocess.run(
             [sys.executable, "-m", __name__],
             input=json.dumps(config).encode(),
@@ -164,7 +161,6 @@ def observe_http(
             "body": {field: value[field] for field in response_fields},
         }
     ).encode()
-    # Avoid accidental retention of echoed authorization values.
     if authorization and any(
         token and json.dumps(token)[1:-1].encode() in document
         for token in (authorization, authorization.split()[-1])

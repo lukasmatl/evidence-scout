@@ -84,7 +84,6 @@ def load_rules(root: Path, path: Path | None) -> tuple[str | None, list[dict]]:
 
 
 def _matches(path, glob):
-    # Track reachable component offsets. A recursive wildcard consumes any suffix.
     parts = path.split("/")
     offsets = {0}
     for pattern in glob.split("/"):

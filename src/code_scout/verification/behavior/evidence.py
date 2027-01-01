@@ -91,7 +91,6 @@ def retain_report(
             }
         )
     report = comparison_report(definition, bundle, observer_hash, expected, actual)
-    # The complete canonical CLI stream is the protocol, including its newline.
     canonical = json.dumps(report, sort_keys=True, default=str).encode() + b"\n"
     if stdout != canonical or exit_code != (0 if report["passed"] else 1):
         raise RunEvidenceError("invalid or contradictory behavior report")

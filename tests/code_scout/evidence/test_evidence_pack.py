@@ -364,7 +364,7 @@ def test_pack_preserves_provider_assessments_and_serialization(
     )
     assert relation.confidence == edge.confidence
     assert relation.provenance == ("graphify", "typescript")
-    assert len(relation.supporting_evidence) == 2  # Includes the unavailable source.
+    assert len(relation.supporting_evidence) == 2
     assert len(relation.source_provenance) == 1
     assert {r["extractor_name"] for r in relation.supporting_evidence} == {
         "graphify",

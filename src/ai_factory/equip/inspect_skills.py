@@ -7,7 +7,7 @@ from ..resources.asset_store import AssetError, verify_assets
 from ..utils.diagnostics import diagnostic
 from ..utils.scope import Boundaries, ScopeError
 from .equip_plan import catalog
-from .install_skills import bundle_images
+from .pack_images import bundle_images
 from .skill_metadata import validate_skill_metadata
 
 
@@ -21,7 +21,7 @@ def matches(stack, bundle, files):
     return True
 
 
-def scan(stack, root, scope, images, catalog_rows, shadowed):
+def scan(stack, root, scope, images, catalog_rows, shadowed, *, documents_only=False):
     directory = stack.open_workspace(root)
     for part in (".agents", "skills"):
         if directory.entry(part) is None:
@@ -40,11 +40,16 @@ def scan(stack, root, scope, images, catalog_rows, shadowed):
         )
         try:
             if not S_ISDIR(directory.entry(name).st_mode):
-                yield row
+                if not documents_only:
+                    yield row
                 continue
             bundle = stack.directory(directory, name)
             names = bundle.list_names(512)
             if "SKILL.md" not in names or not S_ISREG(bundle.entry("SKILL.md").st_mode):
+                if not documents_only:
+                    yield row
+                continue
+            if documents_only:
                 yield row
                 continue
             document, _ = bundle.read("SKILL.md", 128 * 1024, single_link=True)
@@ -92,13 +97,19 @@ def scan(stack, root, scope, images, catalog_rows, shadowed):
         yield row
 
 
+def scan_project(stack, workspace, images=None, rows=None):
+    return scan(
+        stack, workspace, "project", images, rows, set(), documents_only=images is None
+    )
+
+
 def inspect_skills(workspace):
     try:
         assets = verify_assets()
         rows = catalog(assets)
         images = bundle_images(assets, rows, rows)
         with Boundaries() as stack:
-            project = list(scan(stack, workspace, "project", images, rows, set()))
+            project = list(scan_project(stack, workspace, images, rows))
             ids = {item["id"] for item in project}
             return [], project + list(
                 scan(stack, Path.home(), "global", images, rows, ids)

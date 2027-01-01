@@ -24,7 +24,10 @@ VERIFIER_MODULES = (
     "ai_factory.resources.asset_store",
     "ai_factory.asset_store",
 )
-ROOT_PYTHON = {"__init__.py", "asset_store.py", "skill_tools.py"}
+ROOT_PYTHON = {
+    "__init__.py", "asset_store.py", "skill_tools.py",
+    "setup_all.py", "setup_state.py", "setup_tui.py",
+}
 AGENT = "assets/agents/site-worker/agent.json"
 
 

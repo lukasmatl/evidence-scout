@@ -339,7 +339,6 @@ def test_retained_citation_validates_historical_bytes_and_live_freshness(
         "verified", "fresh", ("source-current",)
     )
 
-    # Same number of lines is still stale when the exact bytes differ.
     source.write_bytes(b"cafe\r\nsecond\r\n")
     stale = validate_citations(tmp_path, (citation,))
 
@@ -460,8 +459,6 @@ def test_index_binding_uses_the_request_observed_source_revision(
             path="source.py",
             source_bytes=observed,
         )
-        # Simulate a concurrent rescan after the terminal saw A but before the
-        # fast engine emits its final localization.
         source.write_text("new\nvalue\n", encoding="utf-8")
         store_source_revision(
             connection,

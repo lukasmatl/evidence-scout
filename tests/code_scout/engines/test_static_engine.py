@@ -328,7 +328,7 @@ def test_static_preserves_per_match_assessments(tmp_path, metadata, expected):
     payload = json.loads(render_scout_result(result, "json"))
     assert payload["evidence"][0]["assessment"]["labels"] == expected
     assert payload["likely_starting_points"][0]["evidence_id"] == "raw:route"
-    assert "assessment" not in payload  # No answer-wide promotion.
+    assert "assessment" not in payload
     assert ", ".join(expected) in render_scout_result(result)
 
 

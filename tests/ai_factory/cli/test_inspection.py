@@ -6,9 +6,11 @@ import pytest
 
 from ai_factory.utils.serialization import encode
 
+from ..setup import test_init_publication
 from ..setup.test_design import image
-from ..setup.test_init_publication import approved  # noqa: F401
 from .test_cli import run
+
+approved_fixture = test_init_publication.approved
 
 BASELINE = json.loads(
     (Path(__file__).parents[1] / "fixtures/baseline/normalized.json").read_text()
@@ -16,7 +18,7 @@ BASELINE = json.loads(
 
 
 def inspect(root, command="status"):
-    args = ["--json", "--workspace", "center", command]
+    args = ["--json", "--workspace", ".evidence-scout/factory", command]
     if command == "doctor":
         args += ["--offline"]
     before = image(root)
@@ -37,19 +39,19 @@ def compare(result, name):
 
 
 @pytest.mark.parametrize("point", ["after-journal", "during-publish", "after-publish"])
-def test_pending_init(approved, monkeypatch, point):  # noqa: F811
-    root, _, invoke = approved
+def test_pending_init(approved_fixture, monkeypatch, point):
+    root, _, invoke = approved_fixture
     monkeypatch.setenv("FACTORY_FIXTURE_INIT_INTERRUPT", point)
     invoke(code=5)
     compare(inspect(root), "init-pending-status")
     assert inspect(root, "doctor")["exitCode"] == 5
 
 
-def test_status_and_doctor(approved, monkeypatch):  # noqa: F811
-    root, _, invoke = approved
+def test_status_and_doctor(approved_fixture, monkeypatch):
+    root, _, invoke = approved_fixture
     invoke()
     compare(inspect(root, "doctor"), "doctor-clean")
-    center = root / "center"
+    center = root / ".evidence-scout/factory"
     inventory = dict(
         version=1,
         workspaceId="fixture",
@@ -60,8 +62,13 @@ def test_status_and_doctor(approved, monkeypatch):  # noqa: F811
         },
     )
     (center / "equip.site-ts.json").write_bytes(encode(inventory))
-    scope = ["--json", "--workspace", "center", "equip"]
+    scope = ["--json", "--workspace", ".evidence-scout/factory", "equip"]
     envelope = json.loads(run(scope + ["plan", "--profile", "site-ts"], root).stdout)
+    workspace = json.loads((center / "workspace.json").read_bytes())
+    if len(workspace["repositories"]) > 1:
+        assert envelope["diagnostics"][0]["code"] == "equip-scope"
+        assert inspect(root)["inspection"]["ownership"]["center"] == "journaled"
+        return
     plan = envelope["plan"]
     key = "cd" * 32
     monkeypatch.setenv("FACTORY_FIXTURE_EQUIP_KEY", key)
@@ -108,10 +115,10 @@ def test_status_and_doctor(approved, monkeypatch):  # noqa: F811
     ]
 
 
-def test_unknown_journal(approved):  # noqa: F811
-    root, _, invoke = approved
+def test_unknown_journal(approved_fixture):
+    root, _, invoke = approved_fixture
     invoke()
-    journal = root / "center" / (".factory-equip-" + "0" * 64)
+    journal = root / ".evidence-scout/factory" / (".factory-equip-" + "0" * 64)
     journal.mkdir(mode=0o700)
     for command in ("status", "doctor"):
         result = inspect(root, command)
@@ -121,13 +128,13 @@ def test_unknown_journal(approved):  # noqa: F811
         ]
 
 
-def test_verification_pending_and_invalid_evidence(approved):  # noqa: F811
+def test_verification_pending_and_invalid_evidence(approved_fixture):
     from ai_factory.utils.scope import digest
 
-    root, _, invoke = approved
+    root, _, invoke = approved_fixture
     invoke()
-    center = root / "center"
-    state = root / (".factory-freeze-" + digest(str(center)))
+    center = root / ".evidence-scout/factory"
+    state = center.parent / (".factory-freeze-" + digest(str(center)))
     state.mkdir(mode=0o700)
     run_id = "12345678-1234-1234-1234-123456789abc"
     attempt = state / ("verify-" + run_id + "-" + run_id)

@@ -39,7 +39,6 @@ def _walk(graph, site, argument, predicates, resolve=None, readonly=()):
     chains = {}
     support = set()
     result = Evidence("unreachable")
-    # Keep alternatives separate through joins to retain a concrete bypass.
     for _ in range(10000):
         if not pending:
             return (

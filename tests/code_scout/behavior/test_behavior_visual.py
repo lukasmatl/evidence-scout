@@ -80,7 +80,6 @@ def test_visual_browser_controls(tmp_path, monkeypatch):
         masks={"initial": [[0, 0, 40, 24]], "confirmed": [[0, 0, 40, 24]]},
         baseline=run("baseline", 0),
     )
-    # Leave exactly 1,000,000 pixels unmasked, so one pixel is exactly one ppm.
     config["masks"] = {name: [[0, 200, 120, 200]] for name in config["masks"]}
     digest = pin()
     assert run("exact", 0, digest)["passed"]

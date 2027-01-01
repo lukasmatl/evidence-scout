@@ -1,6 +1,5 @@
 """Lifecycle orchestration and read-only inspection for verification receipts."""
 
-# ruff: noqa: E501
 
 from __future__ import annotations
 
@@ -194,9 +193,6 @@ def verify(
                 }
             )
         except BaseException as error:
-            # A captured candidate must leave an explicit failed receipt when an
-            # external interruption arrives during gates, impact, or publication.
-            # The original interruption still propagates to the CLI caller.
             try:
                 writer.publish(
                     {
@@ -302,7 +298,6 @@ def finish_attempt(
             raise VerificationServiceError(
                 "completed task attempt is bound to a different verification run"
             )
-        # Retained evidence remains essential even for an idempotent retry.
         inspected = inspect_run(
             workspace_root=workspace,
             run_id=receipt.run_id,
@@ -320,7 +315,6 @@ def finish_attempt(
     )
     with _session_locks(workspace, session.members, verification_dir=verification_dir):
         _recheck_members(session.members)
-        # Inspect before capture so corruption is never converted into a finish.
         inspected = _inspect_run_evidence(
             workspace, run_id, verification_dir=verification_dir
         )
@@ -343,8 +337,6 @@ def finish_attempt(
             raise VerificationServiceError(
                 "live workspace no longer matches the verified task candidate"
             )
-        # ``check_session_integrity`` includes the frozen policy, protected
-        # inputs, reference members, all candidate members, and stable capture.
         payload["attempt"] = _attempt_json(
             replace(attempt, lifecycle=AttemptLifecycle.COMPLETED)
         )

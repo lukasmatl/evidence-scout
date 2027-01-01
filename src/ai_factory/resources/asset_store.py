@@ -11,7 +11,7 @@ from ..utils.scope import Boundaries, ScopeError, relative
 
 ASSET_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assets/manifest.json"
-MANIFEST_SHA256 = "ec680241701fde6a7cd0288f9bc232ff7f9259da3d0bfc640a059f08a356d852"
+MANIFEST_SHA256 = "6e13e35427e6c6cb68376f96e0de83f2107957b91d67490f14c6e3810ce0c96b"
 ASSET_PATH = re.compile(
     r"assets/(?:skills|agents|prompts|templates|profiles|schemas|licenses|references)"
     r"/[a-z0-9][a-z0-9_-]*(?:/[a-zA-Z0-9_-]+)*(?:\.[a-z0-9_-]+)*\.[a-z]+"
@@ -35,7 +35,6 @@ class AssetError(ValueError):
 def _read_file(root: Path, path: str) -> bytes:
     parts = relative(path)
     try:
-        # The source asset reader canonicalizes its installation root.
         with Boundaries() as stack:
             parent = stack.descend(stack.open_workspace(root.resolve()), parts[:-1])
             return parent.read(parts[-1], MAX_BYTES, single_link=True)[0]

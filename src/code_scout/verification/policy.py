@@ -351,7 +351,6 @@ def _known_ids(value: object, known: set[str], name: str) -> tuple[str, ...]:
 def _workspace_pattern_has_single_owner(
     pattern: str, roots: list[Path], workspace: Path
 ) -> None:
-    # Broad globs can include member content even before files exist; reject them.
     first = PurePosixPath(pattern).parts[0] if PurePosixPath(pattern).parts else ""
     if first in {"*", "**", "?"} or any(char in first for char in "*?"):
         raise _error(f"workspace input {pattern!r} has ambiguous repository ownership")

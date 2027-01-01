@@ -61,15 +61,23 @@ def live(center, path):
 
 def history(stack, center, pending=()):
     parent = center.parent
-    claim = private_document(parent, ".factory-publication-" + digest(center.path.name))
+    destination = center.path.name
+    ledger_root = parent
+    if destination == "factory" and parent.path.name == ".evidence-scout":
+        destination = ".evidence-scout/factory"
+        ledger_root = parent.parent
+
+    claim = private_document(parent, ".factory-publication-" + digest(destination))
     name = claim["journal"]
     if not re.fullmatch(r"\.factory-init-[a-f0-9]{64}", name):
         reject("missing-update-ownership", "Provide a journaled Command Center.", 3)
-    ledger = _private_ledger(stack, parent, name)
+    ledger = _private_ledger(stack, ledger_root, name)
     intent = private_document(ledger, "intent.json")
-    rows = validate_intent(intent, parent, "init", name.removeprefix(".factory-init-"))
+    rows = validate_intent(
+        intent, ledger_root, "init", name.removeprefix(".factory-init-")
+    )
     if (
-        intent["destination"] != center.path.name
+        intent["destination"] != destination
         or claim["identity"] != _image(ledger.stat)
         or not _matches(ledger, "complete.json", intent)
     ):

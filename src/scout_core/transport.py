@@ -59,5 +59,5 @@ def _chat_completions_url(base_url: str) -> str:
 
 
 def _default_transport(request: Request, timeout: float) -> bytes:
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310
+    with urlopen(request, timeout=timeout) as response:
         return response.read()

@@ -92,7 +92,6 @@ def equip_publication(values, *, reverse=False):
             )
             rows.append(dict(row, path=path))
             if row["action"] == "create":
-                # Upstream bundles share one authenticated license in the wheel.
                 if path.startswith("assets/skills/") and path.endswith("/LICENSE.txt"):
                     contents[path] = assets[LICENSE]
                 else:

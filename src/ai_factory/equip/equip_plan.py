@@ -41,7 +41,13 @@ def require_committed_center(stack, root):
     parent = root.parent
     if parent is None:
         return
-    pointer = ".factory-publication-" + digest(root.path.name)
+    destination = root.path.name
+    ledger_root = parent
+    if destination == "factory" and parent.path.name == ".evidence-scout":
+        destination = ".evidence-scout/factory"
+        ledger_root = parent.parent
+
+    pointer = ".factory-publication-" + digest(destination)
     if parent.entry(pointer) is None:
         return
     try:
@@ -49,13 +55,13 @@ def require_committed_center(stack, root):
         name = claim["journal"]
         if not re.fullmatch(r"\.factory-init-[a-f0-9]{64}", name):
             raise ValueError()
-        ledger = stack.directory(parent, name)
+        ledger = stack.directory(ledger_root, name)
         expected = [str(n) for n in identity(ledger.stat)]
         intent = local_document(ledger, "intent.json")
         receipt = local_document(ledger, "receipt-" + digest("."))
         if (
             claim["identity"] == expected
-            and intent["destination"] == root.path.name
+            and intent["destination"] == destination
             and local_document(ledger, "complete.json") == intent
             and receipt["identity"] == [str(n) for n in identity(root.stat)]
             and stat.S_IMODE(ledger.stat.st_mode) == 0o700

@@ -388,9 +388,6 @@ def _impact_adjacency(
         elif relation in _FORWARD_IMPACT_RELATIONS:
             pending.setdefault(source, []).append((edge, target))
         elif relation in _CONSUMER_CONTRACT_RELATIONS:
-            # Extractors persist consumer -> contract. Keep the forward path so a
-            # changed consumer can still reveal the contract it uses, and add the
-            # reverse dependency path so a changed contract reaches its consumer.
             pending.setdefault(source, []).append((edge, target))
             pending.setdefault(target, []).append((edge, source))
         elif relation in _SERVICE_CONTRACT_RELATIONS:

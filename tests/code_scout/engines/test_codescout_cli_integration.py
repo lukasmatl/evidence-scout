@@ -281,7 +281,7 @@ def test_installed_codescout_cli_preserves_end_to_end_boundaries(
     assert len(requests) == 2
     observations = [
         message
-        for message in requests[1]["messages"]  # type: ignore[index]
+        for message in requests[1]["messages"]
         if message["role"] == "tool"
     ]
     assert [message["tool_call_id"] for message in observations] == [

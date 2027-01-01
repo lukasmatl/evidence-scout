@@ -25,9 +25,31 @@ uv run --locked factory --help
 uv run --locked code-scout --help
 uv run --locked pytest tests/ai_factory
 uv run --locked ruff check src/ai_factory tests/ai_factory
+.venv/bin/python scripts/check_evidence_scout_comments.py
 ```
 
-Both commands use the root project and lockfile.
+From implementation/evidence-scout, run `.venv/bin/python scripts/check_evidence_scout_comments.py`
+offline. CI requires zero Python comment tokens under `src/` and
+`tests/` across all four CLIs and shared libraries, including suppressions. Diagnostics use one-based lines and
+columns. Hashes in strings and docstrings are allowed.
+
+### Maintenance notes
+
+- Setup checks the existing tree before writing and rechecks receipt identities
+  before completion. Rollback removes only effects it can still identify.
+  The UI renders live workspace inputs with the reviewed digests.
+- Evaluator snapshots account for temporary directory probes inside the source.
+  Keep the process leader unreaped until group signaling to prevent PID reuse.
+  Descendants can retain pipes after the direct child exits. Version output
+  alone cannot establish rule or configuration identity.
+- Resolve manifest dependencies in topological order. Ticket traversal uses an
+  iterative depth-first walk for long chains. Score reusable installations first.
+  Legacy manifests can predate the evidence domain and engineering manifests.
+  Upstream bundles share one authenticated license in the wheel.
+- Compatibility exports load canonical helpers lazily, including private names.
+  Demo observations record UI state, simulated writes and an extra condition.
+  Coexistence tests reconstruct tracked and uncommitted inputs without ignored
+  environments and retain the original dirty state for comparison.
 
 See [Migration manifest](MIGRATION.md) for source provenance and scope.
 
@@ -407,5 +429,110 @@ below. Use arrows or type a choice number, Enter to continue, Esc to go back
 and Ctrl+C to quit. Start in the current directory with native tool defaults
 (deterministic Review, remote access off). Review planned changes before Apply.
 
+The setup dry run uses Code Scout Git discovery. Review the JSON
+`recommendation` before applying. A root checkout takes precedence over nested
+checkouts. A folder containing one checkout suggests that checkout, while several
+suggest a shared center. Empty or incomplete scans may require manual selection.
+The tools plan still targets the requested workspace. To accept a different root,
+repeat the preview with `--workspace` pointing to that root. Specify existing
+sibling centers explicitly. Automatic parent center selection requires a matching
+repository in workspace.json.
+
 For unattended use run `factory setup --all --dry-run --json`, then remove
 `--dry-run` to apply. JSON and Runner draft input require `--all`.
+
+### Evaluator contract probe
+
+Run `.venv/bin/python scripts/capture_evaluator.py` with uv and network access.
+Keep the printed temporary directory private. The isolated tool's --version
+printed `skillevaluator, version 1.5.0` (exit 0). Each Tier 1 run wrote
+`skillevaluator-output-<20 digits>-<12 hex>.json`. Factory accepts one regular report up to 8 MiB per invocation. The valid example passed
+with warnings (0). Missing frontmatter failed (1) with frontmatter_format.
+Treat launch failures and missing reports as unavailable. Exit alone cannot
+identify findings. Fixtures retain check names and required checks from the
+reports alongside process exits. No optional audit flags were supplied.
+
+Both reports recorded skillspector 2.13.7 and gitleaks 8.30.0.
+The probe inherits PATH, so these versions describe the provisioned host.
+
+Run `.venv/bin/python scripts/capture_evaluator.py --integration` separately
+after syncing the project. Provide uv, curl, tar and network access. The harness
+installs the evaluator in a private HOME and supplies missing scanners, checking
+both versions above. Exit 75 indicates unavailable prerequisites or evidence.
+A verified engineering pack can include blocks. Keep the printed directory private.
+Only target counts, block counts and exit codes belong in shared results.
+
+For CI, select **Actions → Factory Tier One → Run workflow** on a trusted
+revision. The manual workflow runs locked Scout checks on Python 3.11 and
+provisions the evaluator on Python 3.13 and SkillSpector on Python 3.12. It runs
+`scripts/capture_evaluator.py --integration --tools DIR` with DIR pointing to
+the provisioned bin directory inside a Linux network namespace without egress.
+This mode skips installation and prints only counts and exit codes. The job
+fails on exit 75, deletes temporary evidence and uploads no reports.
+
+### Operating optional Tier 1 checks
+
+Use a dedicated environment with uv and the verified versions below. Install
+Gitleaks 8.30.0 from its platform release after checking its published checksum.
+Put all three executables on PATH in the shell running Factory.
+
+```bash
+uv tool install --python 3.13 skillevaluator==1.5.0
+uv tool install --python 3.12 skillspector==2.13.7
+export PATH="$(uv tool dir --bin):$PATH"
+skillevaluator --version
+skillspector --version
+gitleaks version
+```
+
+Evaluate and report default to the current directory. Resolve relative arguments
+from that directory. Choose one selector or omit it for installed project skills.
+An external directory needs SKILL.md. Replace ID placeholders with generated IDs.
+
+```bash
+factory equip evaluate --workspace .
+factory equip evaluate --workspace . --pack code_scout
+factory equip evaluate --workspace . --skill code-scout-change-verification
+factory equip evaluate --workspace . --path ../external-skill --tier 1 --json
+factory equip evaluate --workspace . --pack engineering --refresh
+factory equip report --workspace .
+factory equip report --workspace . --run-id RUN_ID --json
+factory equip report --workspace . --run-id NEW_ID --compare OLD_ID
+factory equip install --scope project --workspace . --pack engineering --evaluate
+```
+
+Exit 0 permits pass and warn. Block takes precedence over incomplete even
+when some required checks were skipped. Evaluation returns 2 for block and 4 for incomplete. Both deny installation (4). Inspect
+--json for completed checks and blockers. Usage errors return 64.
+Project installation requires explicit --workspace and --scope project.
+--evaluate scans every candidate fresh even with --dry-run, which records
+history but skips installation writes. Back up and reconcile local edits before retrying.
+
+Exclude `.evidence-scout/factory/evaluations/` in each target's .gitignore.
+Keep index.json and runs/<uuid>/ private because raw reports can contain secrets.
+Report reads the latest finalized attempt including failures without tools
+(0 on retrieval, 2 for missing history). Compare with an earlier UUID.
+Missing targets and skipped checks are unassessed. Review coverage and version changes.
+Restore damaged history from a trusted backup or run evaluate --refresh for new evidence.
+Refresh bypasses reuse and keeps earlier runs. Changes to skill content, modes,
+identity, tool versions, rules, settings, schema or policy invalidate reuse.
+Incomplete or unverifiable evidence requires fresh checks.
+
+For incomplete runs check PATH and restore the pinned versions above. Check
+scanner availability and resource limits after timeouts (10 seconds for probes,
+180 seconds per validation), then retry with --refresh. Static checks cannot
+establish effectiveness or guarantee network isolation. Use external network
+controls. The manual CI job requires provisioned tools and fails on unavailable
+prerequisites (75). Wizard evaluation and Tiers 2 and 3 remain disabled for future work.
+
+### Running Factory from a package
+
+Run `factory setup --all --dry-run --json` at the root and again inside a
+package. Compare repositoryScope and the factory tool path. Then try
+`factory status`, `factory doctor --offline` and `factory equip plan --profile engineering`.
+Initialization and installation still require reviewed plans and approvals.
+
+- Standalone Git checkout without a sibling center uses .evidence-scout/factory under the checkout.
+- In a multi-repo workspace initialize one shared .evidence-scout/factory above the checkouts.
+- Keep an existing sibling center in place. Select it explicitly with
+  `factory status --workspace ../center` or pass its path to doctor, setup or equip plan.

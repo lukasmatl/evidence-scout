@@ -322,8 +322,6 @@ def _bounded_context(payload: dict[str, Any], max_characters: int) -> tuple[str,
         return rendered, False
 
     bounded = {**payload, "context_truncated": True}
-    # Relationship map entries duplicate the full relationships below. Prefer
-    # retaining their provider evidence within the existing character budget.
     bounded["repository_map"] = list(bounded["repository_map"])
     for entry in reversed(tuple(bounded["repository_map"])):
         if entry["kind"] == "relationship":
@@ -563,7 +561,6 @@ def _load_raw_evidence(
         ids,
     ).fetchall()
     result = {str(row["id"]): dict(row) for row in rows}
-    # Read the existing graph projection; raw observations keep their identities.
     tables = {
         "service": "services",
         "contract": "contracts",

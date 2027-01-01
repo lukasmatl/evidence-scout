@@ -126,7 +126,7 @@ class SerenaMCPTransport:
             headers=headers,
             method="POST",
         )
-        with urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with urlopen(request, timeout=timeout) as response:
             body = response.read()
             if not body and accept_empty:
                 decoded: object = {}
@@ -286,8 +286,6 @@ class SerenaSymbolNavigator:
         requested: str,
         locations: Sequence[Mapping[str, object]],
     ) -> tuple[list[NavigationCandidate], tuple[dict[str, str], ...]]:
-        # Import at use time: importing ``code_scout.engines`` initializes its
-        # public registry, which includes the verify engine that owns these tools.
         from code_scout.engines.citations import validate_citations
         from code_scout.engines.contracts import Citation
 
@@ -525,7 +523,6 @@ def _location(item: Mapping[str, object]) -> tuple[str, int, int, str, str]:
         raise ValueError("Serena start line is invalid")
     if isinstance(end_value, bool) or not isinstance(end_value, int):
         raise ValueError("Serena end line is invalid")
-    # Serena's body_location uses zero-based inclusive lines.
     start, end = start_value + 1, end_value + 1
     name = item.get("name_path", item.get("name", ""))
     kind = item.get("kind", "symbol")

@@ -80,7 +80,7 @@ def test_adapter_translates_model_workspace_query_bounds_and_trajectory(
 
     def run(coroutine: object, timeout: float) -> str:
         runner_timeouts.append(timeout)
-        return asyncio.run(coroutine)  # type: ignore[arg-type]
+        return asyncio.run(coroutine)
 
     engine = FastContextEngine(
         _target(),
@@ -132,7 +132,7 @@ def test_adapter_uses_stricter_global_model_limits(tmp_path: Path) -> None:
 
     def run(coroutine: object, timeout: float) -> str:
         timeouts.append(timeout)
-        return asyncio.run(coroutine)  # type: ignore[arg-type]
+        return asyncio.run(coroutine)
 
     engine = FastContextEngine(
         _target(timeout_seconds=4, max_tokens=600),
@@ -228,7 +228,7 @@ def test_adapter_supports_unauthenticated_local_endpoint(tmp_path: Path) -> None
 
 def test_adapter_translates_timeout_and_provider_errors(tmp_path: Path) -> None:
     def timeout(coroutine: object, _seconds: float) -> str:
-        coroutine.close()  # type: ignore[attr-defined]
+        coroutine.close()
         raise TimeoutError
 
     timed_out = FastContextEngine(

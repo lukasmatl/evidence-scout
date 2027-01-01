@@ -1,14 +1,14 @@
 from pathlib import Path
 
 import pytest
-from test_policy import SAMPLE, pricing  # noqa: F401
+from pricing_config import SAMPLE
 
 from scout_core import config
 from scout_runner.commands import cli
 
 
 @pytest.mark.parametrize("command", ["plan", "run"])
-def test_job_snapshot(command, tmp_path, pricing, monkeypatch):  # noqa: F811
+def test_job_snapshot(command, tmp_path, pricing, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SCOUT_RUNNER_HOME", str(tmp_path))
     global_file = tmp_path / "config.toml"
@@ -46,7 +46,7 @@ def test_job_snapshot(command, tmp_path, pricing, monkeypatch):  # noqa: F811
 
 
 @pytest.mark.parametrize("command", ["plan", "run"])
-def test_discovery(command, tmp_path, pricing, monkeypatch, capsys):  # noqa: F811
+def test_discovery(command, tmp_path, pricing, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     root = Path.cwd()
     prd = Path("prd.json")

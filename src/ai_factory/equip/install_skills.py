@@ -1,82 +1,95 @@
 """Install verified skill bundles in an agent discovery directory."""
 
+import json
+from contextlib import ExitStack
+from dataclasses import replace
 from pathlib import Path
 from shutil import rmtree
 from tempfile import TemporaryDirectory
 
-from ..resources.asset_store import AssetError, verify_assets
+from ..resources.asset_store import AssetError
 from ..utils.diagnostics import diagnostic
-from .equip_plan import LICENSE, catalog, closure
+from .pack_images import FILE_MODE, resolve_pack
 
 
-def install_skills(options):
+def install_skills(options, evaluation=None):
+    diagnostics = []
+    if options.get("evaluate") and options.get("scope") != "project":
+        return [
+            diagnostic("evaluation-scope", "Evaluation requires project scope.", 2)
+        ], None
     root = Path(options["workspace"]) if "workspace" in options else Path.home()
     destination = root / ".agents" / "skills"
     created = []
     try:
         if not root.is_dir():
             raise ValueError(f"Missing workspace: {root}")
-        for folder in (destination.parent, destination):
-            if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
-                raise ValueError(f"Expected a real directory: {folder}")
+        check_destination(destination)
+        bundles = resolve_pack(options["pack"])
+        pending = pending_skills(destination, bundles)
+        with ExitStack() as stack:
+            images = {}
+            if options.get("evaluate"):
+                from ..evaluation.snapshot import stage, verify
+                from .evaluate import bundle_targets, evaluate_staged
 
-        assets = verify_assets()
-        rows = catalog(assets)
-        pack = options["pack"]
-        seeds = [name for name, row in rows.items() if pack in ("all", row["pack"])]
-        if not seeds:
-            available = sorted({row["pack"] for row in rows.values()} | {"all"})
-            raise ValueError(
-                f"Unknown pack {pack}. Choose from {', '.join(available)}."
-            )
-        bundles = bundle_images(assets, rows, closure(rows, seeds))
-        pending = []
-        for name, files in bundles.items():
-            target = destination / name
-            if target.is_symlink():
-                raise ValueError(f"Existing symlink: {target}")
-            if not target.exists():
-                pending.append(name)
-                continue
-            if (
-                not target.is_dir()
-                or any(
-                    path.is_symlink()
-                    or (
-                        path.is_file()
-                        and not (
-                            path.relative_to(target) == Path("agents/openai.yaml")
-                            and "agents/openai.yaml" not in files
-                        )
-                        and files.get(str(path.relative_to(target)))
-                        != path.read_bytes()
+                try:
+                    candidates = [
+                        stack.enter_context(stage(target, root))
+                        for target in bundle_targets(bundles)
+                    ]
+                    run = evaluate_staged(
+                        root, candidates, refresh=True, evaluated_install=True
                     )
-                    for path in target.rglob("*")
-                )
-                or any(not (target / path).is_file() for path in files)
-            ):
-                raise ValueError(f"Existing skill differs: {target}")
+                    intact = all(verify(item) for item in candidates)
+                    summary = json.loads((run / "summary.json").read_bytes())
+                    findings = json.loads((run / "findings.json").read_bytes())[
+                        "targets"
+                    ]
+                    for target in summary["targets"]:
+                        target["findings"] = findings[target["targetId"]]
+                        decision = target["decision"]
+                        if decision != "pass":
+                            kind = target["failureKind"] or decision
+                            code = {"warn": 0, "block": 2}.get(decision, 4)
+                            diagnostics.append(
+                                diagnostic(kind, f"{target['origin']}: {kind}", code)
+                            )
+                    if evaluation is not None:
+                        evaluation.update(summary)
+                    if not intact:
+                        return [
+                            diagnostic(
+                                "evaluation-drift", "Evaluated skill changed.", 4
+                            )
+                        ], None
+                    if summary["decision"] not in ("pass", "warn") or not all(
+                        target["installationAllowed"] for target in summary["targets"]
+                    ):
+                        return diagnostics or [
+                            diagnostic("evaluation-denied", "Installation denied.", 4)
+                        ], None
+                    images = {item.skill.name: item for item in candidates}
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+                    return [
+                        diagnostic(
+                            "evaluation-error",
+                            "Cannot complete installation evaluation.",
+                            4,
+                        )
+                    ], None
 
-        if options.get("scope") == "project" and not options.get("dry-run"):
-            from scout_core.storage import initialize_workspace_directory
+                check_destination(destination)
+                if pending_skills(destination, bundles, strict=True) != pending:
+                    raise ValueError("Installation plan changed during evaluation")
 
-            initialize_workspace_directory("factory", root)
-        if pending and not options.get("dry-run"):
-            destination.mkdir(parents=True, exist_ok=True)
-            with TemporaryDirectory(dir=destination) as staging:
-                for name in pending:
-                    bundle = Path(staging) / name
-                    for relative, content in bundles[name].items():
-                        path = bundle / relative
-                        path.parent.mkdir(parents=True, exist_ok=True)
-                        path.write_bytes(content)
-                for name in pending:
-                    target = destination / name
-                    if target.exists() or target.is_symlink():
-                        raise FileExistsError(str(target))
-                    (Path(staging) / name).rename(target)
-                    created.append(target)
-        return [], dict(
+            if options.get("scope") == "project" and not options.get("dry-run"):
+                from scout_core.storage import initialize_workspace_directory
+
+                initialize_workspace_directory("factory", root)
+            if pending and not options.get("dry-run"):
+                publish(destination, bundles, pending, images, created)
+        return diagnostics, dict(
             destination=str(destination),
             skills=pending,
             bundleNames=list(bundles),
@@ -88,44 +101,85 @@ def install_skills(options):
         return [diagnostic("skill-install-failed", str(error))], None
 
 
-def bundle_images(assets, rows, names):
-    bundles = {}
-    for name in names:
-        row = rows[name]
-        prefix = row["path"].removesuffix("SKILL.md")
-        bundles[name] = {
-            path.removeprefix(prefix): content
-            for path, content in assets.items()
-            if path.startswith(prefix)
-        }
+def check_destination(destination):
+    for folder in (destination.parent, destination):
+        if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+            raise ValueError(f"Expected a real directory: {folder}")
 
-        files = bundles[name]
-        for notice in row["notices"]:
-            relative = (
-                "LICENSE.txt"
-                if notice == LICENSE
-                else notice.removeprefix("assets/")
-            )
-            files[relative] = assets[notice]
-        for resource in row["resources"]:
-            if resource.startswith("assets/"):
-                files[resource.removeprefix("assets/")] = assets[resource]
-        if row["resources"]:
-            files["SKILL.md"] = files["SKILL.md"].replace(
-                b"../../../references/", b"references/"
-            )
-            helpers = "references/skill-helpers.md"
-            if helpers in files:
-                files[helpers] = (
-                    files[helpers]
-                    .replace(
-                        b"../skills/engineering/factory-tickets/LICENSE.txt",
-                        b"../LICENSE.txt",
+
+def pending_skills(destination, bundles, strict=False):
+    pending = []
+    for name, files in bundles.items():
+        target = destination / name
+        if target.is_symlink():
+            raise ValueError(f"Existing symlink: {target}")
+        if not target.exists():
+            pending.append(name)
+            continue
+        if (
+            not target.is_dir()
+            or any(
+                path.is_symlink()
+                or (
+                    path.is_file()
+                    and not (
+                        path.relative_to(target) == Path("agents/openai.yaml")
+                        and "agents/openai.yaml" not in files
                     )
-                    .replace(
-                        b"../skills/engineering/factory-verify/LICENSE.txt",
-                        b"../LICENSE.txt",
+                    and (
+                        files.get(str(path.relative_to(target))) != path.read_bytes()
+                        or (strict and path.stat().st_mode & 0o777 != FILE_MODE)
                     )
                 )
+                for path in target.rglob("*")
+            )
+            or any(not (target / path).is_file() for path in files)
+        ):
+            raise ValueError(f"Existing skill differs: {target}")
 
-    return bundles
+    return pending
+
+
+def publish(destination, bundles, pending, images, created):
+    def check_plan():
+        if not images:
+            return
+        check_destination(destination)
+        if (
+            pending_skills(destination, bundles, strict=bool(images))
+            != pending[len(created) :]
+        ):
+            raise ValueError("Installation plan changed during publication")
+
+    check_plan()
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination) as staging:
+        for name in pending:
+            bundle = Path(staging) / name
+            if images:
+                from ..evaluation.snapshot import verify
+
+                if not verify(images[name]):
+                    raise ValueError("Evaluated skill changed before copying")
+            for relative, content in bundles[name].items():
+                path = bundle / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if images:
+                    content = (images[name].skill / relative).read_bytes()
+                with path.open("xb") as stream:
+                    stream.write(content)
+                path.chmod(FILE_MODE)
+        for name in pending:
+            source = Path(staging) / name
+            target = destination / name
+            check_plan()
+            if images:
+                image = images[name]
+                if not verify(image) or not verify(
+                    replace(image, skill=Path(staging).resolve() / name)
+                ):
+                    raise ValueError("Evaluated skill changed before publication")
+            if target.exists() or target.is_symlink():
+                raise FileExistsError(str(target))
+            source.rename(target)
+            created.append(target)

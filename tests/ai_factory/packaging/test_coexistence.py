@@ -57,7 +57,6 @@ def install(tmp, name, project, wheel):
         "GIT_AUTHOR_DATE": "2025-01-01T00:00:00Z",
         "GIT_COMMITTER_DATE": "2025-01-01T00:00:00Z",
     }
-    # Keep uv's cache available during installation only.
     run(
         [
             "uv",
@@ -190,7 +189,6 @@ def verification(root, env):
     finish = successful("finish", change, "--run", run_id)
     assert finish["current_applicability"]["status"] == "matches"
     shown = successful("show", change)
-    # Compare stable public observations, retaining the exact dirty before image.
     members = [m["comparison"] for m in shown["comparisons"]["recorded_head"]]
     deletion = next(
         d
@@ -374,8 +372,6 @@ def setup_recovery(root, python, env):
 
 
 def combined_wheel(tmp_path):
-    # Reconstruct a fresh checkout from the current reviewable file inventory.
-    # This includes uncommitted changes, but excludes ignored local environments.
     checkout = tmp_path / "checkout"
     paths = run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],

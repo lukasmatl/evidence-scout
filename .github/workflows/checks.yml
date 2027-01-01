@@ -15,5 +15,6 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --locked
       - run: uv build --wheel --out-dir "$RUNNER_TEMP/scout-wheel"
+      - run: .venv/bin/python scripts/check_evidence_scout_comments.py
       - run: uv run --locked ruff check src tests scripts
       - run: uv run --locked pytest

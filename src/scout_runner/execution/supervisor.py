@@ -55,20 +55,17 @@ async def _feed(stream, prompt):
 
 
 async def _stop_group(child, tasks):
-    # Stop protocol callbacks before switching stdout to raw draining.
     reader = tasks[1]
     reader.cancel()
     await asyncio.gather(reader, return_exceptions=True)
     tasks.append(asyncio.create_task(_discard(child.stdout)))
 
-    # Only the fresh session created by this invocation owns this group.
     group = child.pid
     if group <= 1 or group == os.getpgrp():
         raise RuntimeError("ambiguous process group")
     try:
         leader_group = os.getpgid(group)
     except ProcessLookupError:
-        # The leader can exit while descendants still hold the group.
         leader_group = None
     if leader_group is not None and (
         child.returncode is not None or leader_group != group
@@ -99,8 +96,6 @@ def _reserved_snapshot(root: Path, journal: Path | None = None):
                 path = Path(directory) / name
                 stat = path.lstat()
                 if journal and path in (journal, journal.parent):
-                    # Dispatch and telemetry update the live database and create
-                    # transient rollback files. Still detect replacement/chmod.
                     snapshot[path] = (stat.st_dev, stat.st_ino, stat.st_mode)
                 elif not journal or path != journal.with_name(
                     journal.name + "-journal"

@@ -429,7 +429,7 @@ def _terminate(processes: list[subprocess.Popen[bytes]]) -> None:
 
 
 def _read_bounded(file: object, limit: int) -> tuple[str, bool]:
-    file.seek(0)  # type: ignore[attr-defined]
-    content = file.read(limit + 1)  # type: ignore[attr-defined]
+    file.seek(0)
+    content = file.read(limit + 1)
     truncated = len(content) > limit
     return content[:limit].decode("utf-8", errors="replace"), truncated

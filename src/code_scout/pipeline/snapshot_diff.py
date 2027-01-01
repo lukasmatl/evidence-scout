@@ -50,10 +50,6 @@ def compare_snapshot_payloads(
         _unchanged, earlier_remaining, later_remaining = _match_unchanged(
             earlier, later
         )
-        # Exact matches are deliberately discarded: they have no delta.  Pair a
-        # changed observation only when its provider/source identity identifies a
-        # single residual on each side.  List position is not evidence of a
-        # relationship.
         changed_pairs, earlier_remaining, later_remaining, ambiguity = (
             _match_changed_by_provider_source(earlier_remaining, later_remaining)
         )
@@ -117,8 +113,6 @@ def compare_snapshot_payloads(
     }
 
 
-# A short alias reads naturally at the storage/command boundary in the next
-# story, while keeping the implementation independently testable here.
 compare_snapshots = compare_snapshot_payloads
 
 
@@ -346,7 +340,6 @@ def _durable_identity(
             ),
             "extractor": fact.get("extractor"),
         }
-    # Legacy payloads without the durable shape cannot safely be paired by ID.
     return {"kind": "unpaired_legacy_fact", "id": fact.get("id")}
 
 
@@ -367,7 +360,7 @@ def _durable_reference(
 def _source_repository(
     fact: Mapping[str, Any], revisions: Mapping[str, Mapping[str, Any]]
 ) -> str | None:
-    for evidence in fact.get("evidence", ()):  # facts may retain several observations
+    for evidence in fact.get("evidence", ()):
         if not isinstance(evidence, Mapping):
             continue
         metadata = evidence.get("metadata", {})

@@ -306,7 +306,6 @@ class ResolvedConfig:
     provenance: dict[str, str]
 
 
-# Only keys listed here may be declared by an untrusted checkout.
 _FOLDER_KEYS = {
     "code-scout": {"profile", "engines.fast.max_turns"},
     "review-scout": {"timeout_seconds", "profile", "max_characters"},

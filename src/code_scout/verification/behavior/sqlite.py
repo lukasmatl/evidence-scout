@@ -84,8 +84,6 @@ def _snapshot(connection: sqlite3.Connection) -> bytes:
 
 
 def _observe_side(seed, action, mode: str) -> tuple[bytes, bytes]:
-    # Each side owns a fresh private in-memory database. No filename or URI
-    # is accepted, and closing destroys all state even on interruption.
     with closing(sqlite3.connect(":memory:")) as connection:
         connection.execute(_SCHEMA)
         connection.executemany("INSERT INTO items VALUES (:id, :value)", seed)

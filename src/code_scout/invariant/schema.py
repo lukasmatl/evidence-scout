@@ -71,7 +71,6 @@ def parse_rules(data: dict) -> tuple[Rule, ...]:
             except ValueError as exc:
                 raise ValueError(f"{at}.scope[{i}]: {exc}") from exc
         sink = _call(item["sink"], f"{at}.sink")
-        # Every predicate must hold at the sink.
         requires = tuple(
             _call(predicate, f"{at}.requires[{i}]")
             for i, predicate in enumerate(item["requires"])

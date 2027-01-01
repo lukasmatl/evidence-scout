@@ -93,5 +93,5 @@ def _find_executable(
 
 def _default_endpoint_probe(base_url: str, timeout: float) -> None:
     request = Request(base_url, method="GET")
-    with urlopen(request, timeout=timeout):  # noqa: S310
+    with urlopen(request, timeout=timeout):
         return

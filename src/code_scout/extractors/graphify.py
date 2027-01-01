@@ -1006,7 +1006,7 @@ def _graph_endpoint(
             _raise_schema_error(
                 f"`{path}.{prefix}_type` must be a supported node type."
             )
-        return endpoint_type, endpoint_id  # type: ignore[return-value]
+        return endpoint_type, endpoint_id
 
     repository_id = (
         _optional_string(item, "repository_id", f"{path}.repository_id") or "workspace"

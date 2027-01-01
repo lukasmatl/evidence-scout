@@ -8,15 +8,17 @@ from ai_factory.utils.scope import digest
 from ai_factory.utils.serialization import encode
 
 from ..cli.test_cli import run
+from ..setup import test_init_publication
 from ..setup.test_design import image
-from ..setup.test_init_publication import approved  # noqa: F401
+
+approved_fixture = test_init_publication.approved
 
 KEY = "ef" * 32
 
 
 @pytest.fixture
-def setup_update(approved, monkeypatch):  # noqa: F811
-    root, _, invoke = approved
+def setup_update(approved_fixture, monkeypatch):
+    root, _, invoke = approved_fixture
     invoke()
     monkeypatch.setenv("FACTORY_FIXTURE_UPDATE_KEY", KEY)
     (root / "bundle.json").write_bytes(

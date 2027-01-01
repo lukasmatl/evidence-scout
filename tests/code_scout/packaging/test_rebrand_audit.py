@@ -7,10 +7,6 @@ from tests.code_scout.identity_boundaries import RETIRED_PROJECT_TOKEN
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-# These are the shipped Scout surfaces: package source, tests and their
-# owned fixtures, scripts, documentation, IDE/CI configuration, and packaging
-# metadata. Runtime environments, caches, orchestration state, and task inputs
-# are outside this allowlist because they are not shipped repository surfaces.
 SHIPPED_DIRECTORIES = (
     Path(".github"),
     Path("docs"),
@@ -33,10 +29,6 @@ SHIPPED_FILES = (
     Path("uv.lock"),
 )
 
-# This vendor-authored API document is immutable extractor input. It is the
-# audit's only immutable Scout input exclusion. Factory owns its own source,
-# documentation and fixture identities. Version-control internals are outside the
-# shipped allowlist and therefore cannot be traversed.
 EXCLUDED_INPUTS = {
     Path(
         "tests/code_scout/fixtures/okf-export-gaps/external/openapi/vendor-flight-plan.json"

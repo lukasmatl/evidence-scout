@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_factory.commands.options import parse_invocation
+from ai_factory.commands.options import CENTER_HELP, parse_invocation
 from ai_factory.utils.diagnostics import command_result, diagnostic
 from scout_core.storage_help import STORAGE_HELP
 
@@ -32,9 +32,9 @@ def test_help(name, tmp_path):
     assert result.returncode == 0
     assert (
         result.stdout.replace(STORAGE_HELP + "\n", "")
-        .replace("  [--dry-run]\n", "").replace(
-            "  [--behavior-sample]\n", ""
-        )
+        .replace(CENTER_HELP + "\n", "")
+        .replace("  [--dry-run]\n", "")
+        .replace("  [--behavior-sample]\n", "")
         == RAW[name]["stdout"]
     )
     assert result.stderr == ""
@@ -57,7 +57,10 @@ def test_diagnostics(name, tmp_path):
     fixture = RAW[name]
     result = run(fixture["argv"], tmp_path)
     assert result.returncode == fixture["exit"]
-    assert result.stderr.replace(STORAGE_HELP + "\n", "") == fixture["stderr"]
+    assert (
+        result.stderr.replace(STORAGE_HELP + "\n", "").replace(CENTER_HELP + "\n", "")
+        == fixture["stderr"]
+    )
     if fixture["stdout"]:
         assert json.loads(result.stdout) == json.loads(fixture["stdout"])
     else:
@@ -70,7 +73,7 @@ def test_diagnostics(name, tmp_path):
         ["assess", "--repo=", "--repo", "a"],
         ["assess", "--workspace", ".", "--workspace", "."],
         ["assess", "--json=true"],
-        ["status"],
+        ["status", "--offline"],
         ["doctor", "--workspace", "."],
         ["init", "apply", "--workspace", ".", "--plan", "p", "--approval", "a"],
         ["update", "--workspace", ".", "--plan"],

@@ -234,7 +234,17 @@ class Boundaries:
         }
 
 
+DEFAULT_CENTER = ".evidence-scout/factory"
+
+
 def validate_destination(destination: str, repositories: list[str]) -> None:
+    if destination == DEFAULT_CENTER:
+        for repository in repositories:
+            if under(relative(repository), relative(DEFAULT_CENTER)):
+                raise ScopeError(
+                    "destination-overlaps-scope", "Repository inside managed storage."
+                )
+        return
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", destination):
         raise ScopeError("unsafe-destination", "Use a logical sibling directory name.")
     for path in repositories:

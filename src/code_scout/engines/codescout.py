@@ -547,10 +547,6 @@ def _execute_terminal_call(
             or security_risk.upper() not in _SECURITY_RISKS
         ):
             raise ValueError("terminal security_risk is missing or invalid.")
-        # Released checkpoints may emit OpenHands terminal-session metadata even for
-        # ordinary one-shot searches. This adapter has no persistent shell, so the
-        # hints are intentionally ignored; ConfinedTerminal still validates every
-        # command against the read-only repository policy.
         observation = terminal.execute(command)
     except (CodeScoutError, TypeError, ValueError, json.JSONDecodeError) as error:
         return {"error": str(error)}

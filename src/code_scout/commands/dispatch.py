@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-# ruff: noqa: E501
 import json
 from collections.abc import Sequence
 from pathlib import Path
@@ -186,7 +185,11 @@ def execute_command(command: CommandSpec, options: CommandOptions) -> str:
                 },
                 sort_keys=True,
             )
-        return f"Baseline proposal: {published.path}\nSHA-256: {published.sha256}\nCoverage: {', '.join(published.coverage)}"
+        return (
+            f"Baseline proposal: {published.path}"
+            f"\nSHA-256: {published.sha256}"
+            f"\nCoverage: {', '.join(published.coverage)}"
+        )
     if command.path == ("change", "begin"):
         if options.session_id is None or options.task_label is None:
             from code_scout.core.errors import CommandUsageError
@@ -547,7 +550,9 @@ def _verification_output(
             else (2 if manifest["outcome"] == "ERROR" else 1),
         )
     return CommandOutput(
-        f"{manifest['outcome']} — declared gates passed: {result['required_gate_pass_count']} / {result['required_gate_count']}\nRun: {manifest['run_id']}",
+        f"{manifest['outcome']} — declared gates passed: "
+        f"{result['required_gate_pass_count']} / {result['required_gate_count']}"
+        f"\nRun: {manifest['run_id']}",
         exit_code=0
         if manifest["outcome"] == "VERIFIED"
         else (2 if manifest["outcome"] == "ERROR" else 1),
@@ -582,7 +587,8 @@ def _behavior_diff_output(result: dict[str, Any], output_format: str | None) -> 
                 expected = json.dumps(difference["expected"], sort_keys=True)
                 actual = json.dumps(difference["actual"], sort_keys=True)
                 lines.append(
-                    f"    {difference['path'] or '<root>'}: expected {expected}; actual {actual}"
+                    f"    {difference['path'] or '<root>'}: expected {expected}"
+                    f"; actual {actual}"
                 )
             if check["truncated"]:
                 lines.append("    Additional differences were truncated.")

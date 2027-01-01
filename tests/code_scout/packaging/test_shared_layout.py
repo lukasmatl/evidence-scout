@@ -25,7 +25,6 @@ def test_only_authoritative_source_trees():
         if not (ROOT / path).is_file() or path.suffix != ".py":
             continue
         parts = path.parts[:-1]
-        # The authoritative source roots and both test packages are permitted.
         if len(parts) >= 2 and parts[0] in {"src", "tests"} and parts[1] in PACKAGES:
             parts = parts[2:]
         if PACKAGES.intersection(parts):

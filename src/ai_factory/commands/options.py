@@ -8,6 +8,8 @@ from .registry import COMMANDS
 
 GLOBAL = {"json", "workspace"}
 SWITCHES = {
+    "refresh",
+    "evaluate",
     "all",
     "tui",
     "save",
@@ -84,6 +86,14 @@ def tokenize(args, plan_switch):
 
 def accepts(command, values):
     get = values.get
+    if command in {"equip evaluate", "equip report", "equip install"}:
+        if any(isinstance(v, str) and not v.strip() for v in values.values()):
+            return False
+    if command == "equip evaluate":
+        return (
+            len(values.keys() & {"pack", "skill", "path"}) <= 1
+            and get("tier", "1") == "1"
+        )
     if command == "init plan":
         return bool(get("template")) != bool(get("assessment"))
     if command == "architecture render":
@@ -110,6 +120,8 @@ def accepts(command, values):
     if command == "equip plan":
         return bool(values.get("profile")) != bool(values.get("from-selection"))
     if command == "equip install":
+        if get("evaluate") and get("scope") != "project":
+            return False
         return bool(get("pack")) and (
             (get("scope") == "project" and bool(get("workspace")))
             or (get("scope") == "global" and "workspace" not in values)
@@ -142,11 +154,55 @@ def parse_invocation(args):
             len(words) != count + bool(rule.target)
             or values.keys() - GLOBAL - set(rule.allowed) - extra
             or any(not values.get(name) for name in rule.required)
-            or (rule.scope == "center" and not values.get("workspace"))
+            or (
+                rule.scope == "center"
+                and command
+                not in {
+                    "status",
+                    "doctor",
+                    "equip plan",
+                    "equip apply",
+                    "equip recover",
+                    "equip reverse",
+                }
+                and not values.get("workspace")
+            )
             or (rule.scope in {"plan", "standalone"} and values.get("workspace"))
             or not accepts(command, values)
         ):
             continue
+        if command in {
+            "setup",
+            "status",
+            "doctor",
+            "equip plan",
+            "equip apply",
+            "equip recover",
+            "equip reverse",
+            "equip status",
+            "equip inspect",
+            "equip recommend",
+            "equip select",
+            "equip reassess",
+            "equip explain",
+            "equip resolve",
+        }:
+            from .centers import project_paths
+
+            project, center = project_paths(values.get("workspace"))
+            if command == "setup":
+                values["workspace"] = str(project)
+                values["center"] = str(center)
+            elif rule.scope == "center" and (
+                "workspace" not in values or center.exists()
+            ):
+                values["workspace"] = str(center)
+            elif "workspace" not in values:
+                values["workspace"] = str(project)
+        if command in {"equip evaluate", "equip report"}:
+            values.setdefault("workspace", ".")
+        if command == "equip evaluate":
+            values.setdefault("tier", "1")
         repos = values.get("repo", [])
         if "" in repos:
             if command != "assess" or repos != [""]:
@@ -161,8 +217,6 @@ def parse_invocation(args):
             )
         return Invocation(command, phase, values, words[-1] if rule.target else None)
     return None
-
-
 
 
 def command_help(args):
@@ -194,6 +248,15 @@ def command_help(args):
                 else "[--workspace <path>]"
             )
         for name in rule.allowed:
+            if topic == "equip evaluate":
+                if name == "pack":
+                    options.append("[--pack NAME | --skill ID | --path DIR]")
+                    continue
+                if name in {"skill", "path"}:
+                    continue
+                if name == "tier":
+                    options.append("[--tier 1]")
+                    continue
             if topic == "equip plan" and name == "profile":
                 options.append("--profile <profile> | --from-selection")
                 continue
@@ -223,8 +286,15 @@ def command_help(args):
             "Options",
             "  --json           Print a structured result",
             STORAGE_HELP,
+            CENTER_HELP,
             "  -h, --help       Show help for a command",
             "",
             f"Example: factory {names[0] if topic else 'equip plan'} --help",
         ]
     )
+
+
+CENTER_HELP = (
+    "Standalone checkout or shared multi-repo root: .evidence-scout/factory\n"
+    "Run from packages or select a sibling center with --workspace PATH."
+)

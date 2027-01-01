@@ -67,7 +67,6 @@ def rank(
             )
         )
     matches = coverage(needs, providers)
-    # Evaluate installations first so only reusable skills affect later scores.
     claimed = set()
     for row in sorted(rows, key=lambda row: row["skillId"] not in installed):
         name = row["skillId"]

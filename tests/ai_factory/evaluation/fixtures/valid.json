@@ -1,0 +1,264 @@
+{
+  "version": "1.5.0",
+  "overall_status": "passed",
+  "overall_passed": true,
+  "incomplete_scans": [],
+  "results": [
+    {
+      "validator": "Schema & Repository Governance",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": [
+        {
+          "check_name": "folder_hierarchy",
+          "severity": "medium"
+        },
+        {
+          "check_name": "body_recommended_section",
+          "severity": "medium"
+        },
+        {
+          "check_name": "body_recommended_section",
+          "severity": "medium"
+        },
+        {
+          "check_name": "author_missing",
+          "severity": "low"
+        }
+      ]
+    },
+    {
+      "validator": "Semantic Version Validation",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Security Scan",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "PII Scan",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "License Compliance",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Code Risk Analysis",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Secrets Detection",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Code Integrity & Hygiene",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Unicode Smuggling Detection",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "QUALITY",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": [
+        {
+          "check_name": "quality_correctness",
+          "severity": "medium"
+        },
+        {
+          "check_name": "quality_correctness",
+          "severity": "low"
+        },
+        {
+          "check_name": "quality_correctness",
+          "severity": "medium"
+        },
+        {
+          "check_name": "quality_correctness",
+          "severity": "medium"
+        },
+        {
+          "check_name": "quality_discoverability",
+          "severity": "low"
+        },
+        {
+          "check_name": "quality_reliability",
+          "severity": "low"
+        },
+        {
+          "check_name": "quality_reliability",
+          "severity": "low"
+        },
+        {
+          "check_name": "quality_reliability",
+          "severity": "low"
+        },
+        {
+          "check_name": "quality_reliability",
+          "severity": "low"
+        }
+      ]
+    },
+    {
+      "validator": "SCRIPT_LINT",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": []
+    },
+    {
+      "validator": "Harness Compatibility",
+      "status": "passed",
+      "tier1_required_checks": [
+        "code-integrity",
+        "license",
+        "lint",
+        "pii",
+        "quality",
+        "schema",
+        "security",
+        "unicode",
+        "version"
+      ],
+      "findings": [
+        {
+          "check_name": "CP-RELOAD",
+          "severity": "info"
+        },
+        {
+          "check_name": "OC-RELOAD",
+          "severity": "info"
+        }
+      ]
+    }
+  ],
+  "exit": 0
+}

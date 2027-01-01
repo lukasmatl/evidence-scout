@@ -237,7 +237,6 @@ def _sources(workspace: Path, run_id: str) -> list[Path]:
 
 
 def _fence(stack: ExitStack, workspace: Path) -> None:
-    # Independent opens also fence reentry within this process.
     for member in (*reversed(workspace.parents), workspace):
         fence = os.open(member, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         stack.callback(os.close, fence)
@@ -294,8 +293,6 @@ def _connect(
             _fence(stack, workspace)
             local = storage_path("scout-runner", workspace=workspace, create=True)
             marker = local / "active-run"
-            # The directory fence serializes startup. Discard crash residue
-            # before probes can observe a busy writer with an old run ID.
             marker.unlink(missing_ok=True)
             flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
             lock = os.open(local / "writer.lock", flags, 0o600)

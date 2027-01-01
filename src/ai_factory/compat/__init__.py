@@ -5,8 +5,6 @@ from importlib import import_module
 from importlib.abc import Loader, MetaPathFinder
 from importlib.util import spec_from_loader
 
-# Preserve the original export surface, including historically exported private
-# helpers. Only resolve a canonical implementation when its legacy path is used.
 _EXPORTS = {
     "ai_factory.assessment": (
         "ai_factory.planning.assessment",

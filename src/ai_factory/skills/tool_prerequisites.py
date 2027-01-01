@@ -62,7 +62,6 @@ def run_tool(argv, *, cwd, timeout=30, env=None, output_limit=OUTPUT_LIMIT):
                 bytes(streams[process.stderr]),
             )
         finally:
-            # Descendants may retain the pipes even after the direct child exits.
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
@@ -99,8 +98,6 @@ def prerequisite(tool, operation):
     if tool != "dependency-cruiser":
         return []
 
-    # The optional Node tool runs in a disposable directory with only normalized
-    # PATH and local temporary configuration, matching the baseline version probe.
     with tempfile.TemporaryDirectory(prefix="factory-dependency-cruiser-") as cwd:
         cwd = os.path.realpath(cwd)
         env = {

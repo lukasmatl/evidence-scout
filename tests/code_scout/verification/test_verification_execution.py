@@ -273,8 +273,6 @@ def test_native_workspace_gate_boundary(
     workspace = tmp_path / "workspace"
     subprocess.run(["sh", str(fixture / "bootstrap.sh"), str(workspace)], check=True)
 
-    # Extend only the disposable policy before admission. The result is a
-    # generated workspace-root output, outside the declared integration inputs.
     policy = workspace / "verification.toml"
     policy.write_text(
         policy.read_text().replace(

@@ -100,8 +100,6 @@ def compare_behavior(workspace: Path, *, profile: str) -> dict:
     )
     observer = workspace / definition.observer_path
 
-    # The protected Python observer reports its actual health and document bytes.
-    # A successful process alone cannot establish a passing observation.
     with tempfile.TemporaryFile() as output:
         try:
             process = subprocess.run(
@@ -124,7 +122,6 @@ def compare_behavior(workspace: Path, *, profile: str) -> dict:
         )
     if not isinstance(observed, dict) or observed.keys() != {"observations"}:
         raise BaselineError("Invalid observer result")
-    # Revalidate the baseline fixture identities after the observer finishes.
     _observations(raw["observations"], definition, workspace)
     actual = _observations(observed["observations"], definition, workspace)
     if _digest(_read(observer, MAX_BUNDLE_BYTES)) != observer_hash:

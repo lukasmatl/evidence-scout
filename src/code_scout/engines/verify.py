@@ -307,8 +307,6 @@ class RLMCLIAdapter:
             "other_backends": ["openai"],
             "other_backend_kwargs": [sub_kwargs],
             "custom_system_prompt": _rlm_system_prompt(),
-            # Newer rawwerks/rlm versions accept these limits; the pinned version
-            # does not, so signature filtering preserves revision compatibility.
             "max_timeout": request.budgets.timeout_seconds,
             "max_tokens": request.budgets.max_total_tokens,
         }
@@ -419,7 +417,6 @@ class RLMCLIAdapter:
         return factory
 
 
-# Backwards-compatible public name used by earlier code-scout integrations.
 OfficialRLMAdapter = RLMCLIAdapter
 
 
@@ -431,8 +428,6 @@ class VerifyEngine:
     metadata = EngineMetadata(
         name="verify",
         provider="rawwerks/rlm-cli adapter",
-        # An evidence-free unresolved answer is a valid verification outcome.
-        # Defensible claims are citation-validated inside this engine.
         requires_evidence=False,
     )
 
@@ -895,9 +890,6 @@ def _evidence_catalog(pack: EvidencePack) -> dict[str, _EvidenceRecord]:
             assessment=assess_legacy_evidence({"assessment": item.assessment}),
         )
     for item in pack.repository_map:
-        # Relationship map entries intentionally reuse the packed relationship ID.
-        # Preserve the relationship's exact source provenance instead of replacing
-        # it with the map-only summary, which may have no source range.
         if item.id in catalog:
             continue
         sources = item.source_provenance
@@ -1093,7 +1085,7 @@ def _run_with_timeout(
             cancel()
         raise TimeoutError from error
     if not succeeded:
-        raise value  # type: ignore[misc]
+        raise value
     if not isinstance(value, RLMResponse):
         raise VerifyError(
             "The RLM boundary returned an invalid response.",
@@ -1110,8 +1102,6 @@ def _rlm_backend_kwargs(route: RLMModelRoute) -> dict[str, object]:
             "model_name": route.target.model,
         }
     )
-    # The OpenAI Python client requires a non-empty credential even when an
-    # OpenAI-compatible local endpoint such as Ollama ignores authentication.
     kwargs["api_key"] = route.api_key or _UNAUTHENTICATED_API_KEY
     return kwargs
 
@@ -1120,7 +1110,7 @@ def _filter_callable_kwargs(
     cls: Callable[..., object], kwargs: Mapping[str, object]
 ) -> dict[str, object]:
     try:
-        signature = inspect.signature(cls.__init__)  # type: ignore[attr-defined]
+        signature = inspect.signature(cls.__init__)
     except (AttributeError, TypeError, ValueError):
         return dict(kwargs)
     if any(

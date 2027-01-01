@@ -58,7 +58,7 @@ def store_source_blob(
         (digest, source_bytes, len(source_bytes)),
     )
     blob = get_source_blob(connection, digest)
-    if blob is None:  # pragma: no cover - defensive guard for broken connections
+    if blob is None:
         raise RuntimeError("Stored source blob could not be read")
     if blob.bytes != source_bytes:
         raise ValueError("Existing source blob bytes do not match content_sha256")
@@ -99,7 +99,7 @@ def store_source_revision(
         revision = get_source_revision(connection, expected_id)
         if (
             revision is None
-        ):  # pragma: no cover - defensive guard for broken connections
+        ):
             raise RuntimeError("Stored source revision could not be read")
         if revision != SourceRevision(
             id=expected_id,

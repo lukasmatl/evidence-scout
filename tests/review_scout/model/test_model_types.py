@@ -22,7 +22,7 @@ def test_target_and_request():
     request = OpenAIChatRequest.from_target(target, [OpenAIChatMessage("user", "hi")])
     for mapping in (target.parameters, request.parameters):
         with pytest.raises(TypeError):
-            mapping["temperature"] = 1  # type: ignore[index]
+            mapping["temperature"] = 1
     assert request.to_payload() == {
         "model": "m", "max_tokens": 4096, "temperature": 0,
         "messages": [{"role": "user", "content": "hi"}],

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-# ruff: noqa: E501
 import argparse
 import json
 import sys
@@ -618,11 +617,14 @@ def _check(snapshot, rules, workspace, output_format, baseline=None):
             print(f"Snapshot {snapshot}")
         for summary in data.get("summaries", []):
             print(
-                f"{summary['rule_id']} total={summary['total']} {summary['counts']} incomplete={summary['incomplete']} excluded={summary['excluded']}"
+                f"{summary['rule_id']} total={summary['total']} {summary['counts']}"
+                f" incomplete={summary['incomplete']}"
+                f" excluded={summary['excluded']}"
             )
         for record in data.get("records", []):
             print(
-                f"{record['rule_id']} {record['caller']} {record['sink']} {record['verdict']} {record['reason']}"
+                f"{record['rule_id']} {record['caller']} {record['sink']}"
+                f" {record['verdict']} {record['reason']}"
             )
     summaries = data.get("target", data)["summaries"]
     if any(s["counts"]["bypass"] for s in summaries):
@@ -725,7 +727,8 @@ def _repos(args: Sequence[str], show: bool = False, history: bool = False) -> in
                 parser.error("Cannot read local Git history")
             report["selector"] = row.selector
             report["next"] = (
-                "code-scout impact --workspace . --base BASE (from checkout, compares to HEAD)"
+                "code-scout impact --workspace . --base BASE"
+                " (from checkout, compares to HEAD)"
             )
             if options.format == "json":
                 print(json.dumps(report, sort_keys=True))
@@ -1341,17 +1344,19 @@ if typer is not None:
             ),
         )
 
+    repositories_option = typer.Option([], "--repo", help="Editable ID=PATH.")
+
+    reference_repositories_option = typer.Option(
+        [], "--reference-repo", help="Reference ID=PATH."
+    )
+
     @change_session_app.command(
         "begin", help=_commands.command(("change", "session", "begin")).help
     )
     def change_session_begin(
         workspace: str = _workspace_option(),
-        repositories: list[str] = typer.Option(  # noqa: B008
-            [], "--repo", help="Editable ID=PATH."
-        ),
-        reference_repositories: list[str] = typer.Option(  # noqa: B008
-            [], "--reference-repo", help="Reference ID=PATH."
-        ),
+        repositories: list[str] = repositories_option,
+        reference_repositories: list[str] = reference_repositories_option,
         policy_path: str = typer.Option(..., "--policy", help="Policy TOML file."),
         profile: str = typer.Option(..., "--profile", help="Policy profile ID."),
         output_format: str = typer.Option(

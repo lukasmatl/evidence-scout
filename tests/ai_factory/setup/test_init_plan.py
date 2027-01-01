@@ -88,3 +88,47 @@ def test_init_rejects_evidence_drift(tmp_path):
     diagnostics, plan = plan_init(values)
     assert plan is None
     assert diagnostics[0]["code"] == "assessment-evidence-changed"
+
+
+def test_default_center(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    root, values, _ = reviewed_setup(tmp_path)
+    del values["destination"]
+    diagnostics, plan = plan_init(values)
+    assert not diagnostics
+    assert plan["destination"] == ".evidence-scout/factory"
+    (root / ".evidence-scout").symlink_to(root)
+    assert plan_init(values)[1] is None
+
+
+def test_checkout_mapping_and_freshness(tmp_path, monkeypatch):
+    from ai_factory.planning.design import plan_design
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    workspace, values, envelope = setup(tmp_path)
+    root = workspace / "checkout"
+    values["workspace"] = str(root)
+    mapping = workspace / "mapping.json"
+    data = json.loads(mapping.read_bytes())
+    data["repositories"][0]["path"] = "."
+    mapping.write_bytes(encode(data))
+    diagnostics, design = plan_design(values)
+    assert not diagnostics
+    reviewed = workspace / "reviewed.json"
+    envelope.update(design)
+    reviewed.write_bytes(encode(envelope))
+    values["design"] = str(reviewed)
+    managed = root / ".evidence-scout/factory"
+    assert plan_init(values)[1]["destination"] == ".evidence-scout/factory"
+    values["destination"] = "center"
+    values["workspace"] = str(workspace)
+    data["repositories"][0]["path"] = "checkout"
+    mapping.write_bytes(encode(data))
+    _, design = plan_design(values)
+    envelope.update(design)
+    reviewed.write_bytes(encode(envelope))
+    managed.mkdir(parents=True)
+    (managed / "README.md").write_text("private")
+    assert not plan_init(values)[0]
+    (root / "README.md").write_text("changed")
+    assert plan_init(values)[0][0]["code"] == "assessment-evidence-changed"

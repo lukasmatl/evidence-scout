@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from test_policy import SAMPLE, pricing  # noqa: F401
+from pricing_config import SAMPLE
 
 from scout_runner import wizard
 from scout_runner.commands import cli
@@ -26,7 +26,7 @@ from scout_runner.commands import cli
         "yes",
     ],
 )
-def test_route(mode, pricing, tmp_path, monkeypatch):  # noqa: F811
+def test_route(mode, pricing, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     Path("runner.toml").unlink()
     monkeypatch.setattr(sys.stdin, "isatty", lambda: mode != "stdin")

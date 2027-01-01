@@ -22,7 +22,6 @@ def exercise(workspace, caller):
             "--format",
             "json",
         ]
-        # The simulated agent invokes the public executable using a tool-like argv.
         command = ["sh", "-c", shlex.join(argv)] if caller == "shell" else argv
         result = subprocess.run(command, cwd=workspace, capture_output=True, text=True)
         print(f"{caller}: {shlex.join(argv)} -> {result.returncode}")

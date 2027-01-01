@@ -77,8 +77,6 @@ class ChangedFileSeed:
     indexed_path: str | None
     indexed_content_hash: str | None
     provenance: tuple[Evidence, ...] = ()
-    # Checkpoint comparisons retain these identities even when neither side was
-    # ever a Git object.  Git callers leave them unset for compatibility.
     old_content_sha256: str | None = None
     new_content_sha256: str | None = None
 
@@ -253,9 +251,6 @@ def map_checkpoint_ranges_to_symbols(
         if graph is not None
         else {}
     )
-    # A member may have been scanned as the default one-repository workspace.
-    # This fallback is safe only for that one persisted repository and is never
-    # used to combine evidence from two members.
     graph_ids = {file.repository_id for file in graph.files} if graph else set()
     scan_id = (
         repository.id
@@ -495,7 +490,6 @@ def _map_symbols(
 ) -> tuple[ChangedSymbolSeed, ...]:
     ordered = sorted(
         symbols,
-        # Nested/overlapping symbols are all retained, most specific first.
         key=lambda symbol: (
             (symbol.end_line or 0) - (symbol.start_line or 0),
             symbol.start_line or 0,

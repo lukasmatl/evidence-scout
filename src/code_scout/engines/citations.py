@@ -126,9 +126,6 @@ def bind_citations_to_index(
             ):
                 bound.append(citation)
                 continue
-            # A source must have been observed by this request.  Looking up a
-            # range in raw evidence is deliberately insufficient: its revision
-            # may predate the provider's live-file observation.
             matching_digests = [
                 digest for path, digest in observed_digests if path == citation.path
             ]
@@ -254,8 +251,6 @@ def _retained_source(
     if not any(fields):
         return None, None
     if not all(isinstance(value, str) and value for value in fields):
-        # Partial source metadata is not a trustworthy binding, but preserves
-        # legacy location validation and reports revision-unknown below.
         return None, None
 
     path = database_path(workspace)

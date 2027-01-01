@@ -4,7 +4,6 @@ import pytest
 
 from ai_factory.equip import recommend
 
-# Each synthetic provider requires an observable repository signal.
 PROVIDERS = {
     "integration-tests": ("test-script-declared", ["verification.integration"]),
     "release-check": (

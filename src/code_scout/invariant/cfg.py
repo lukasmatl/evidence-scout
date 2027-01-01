@@ -8,7 +8,7 @@ Span = tuple[int, int, int, int]
 
 @dataclass(frozen=True)
 class Edge:
-    target: Span | None  # None denotes normal fallthrough out of the function.
+    target: Span | None
     truth: bool | None = None
 
 
@@ -31,7 +31,6 @@ def build_cfg(function: ast.FunctionDef | ast.AsyncFunctionDef) -> Graph:
     nodes = {}
 
     def block(body, successor):
-        # Wire both arms to the same continuation, retaining disconnected tails.
         for statement in reversed(body):
             key = (
                 statement.lineno,

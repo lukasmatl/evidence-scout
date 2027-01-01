@@ -65,8 +65,6 @@ def test_direct_comparison(tmp_path, case, exit_code):
     elif case == "observer":
         observer.write_text("print('unreviewed')")
     elif case in {"failed-health", "duplicate", "contradictory", "missing-result"}:
-        # Explicitly review a synthetic observer and bind its identity in the
-        # baseline, so the structured-result checks are reached.
         bundle = json.loads(baseline.read_bytes())
         observation = bundle["observations"][0]
         if case == "failed-health":

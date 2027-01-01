@@ -105,9 +105,6 @@ def load_behavior(workspace: Path, *, profile: str) -> BehaviorProfile:
         ):
             raise ConfigError("Candidate output overlaps a reviewed input")
 
-    # The reviewed source is bound byte-for-byte by native workspace protection.
-    # The semantic definition excludes the promotion pointer so a captured bundle
-    # can name its scenario definition before its own digest is known.
     definition = {key: value for key, value in raw.items() if key != "baseline"}
     canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"))
     return BehaviorProfile(

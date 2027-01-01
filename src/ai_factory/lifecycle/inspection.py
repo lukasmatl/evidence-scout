@@ -124,7 +124,10 @@ def validate_intent(intent, root, operation, run_id):
         or intent["before"] is not None
         or intent["workspace"]
         != dict(pathSha256=path_binding(root.path), directory=list(identity(root.stat)))
-        or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", destination)
+        or (
+            destination != ".evidence-scout/factory"
+            and not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", destination)
+        )
         or (operation == "equip" and destination != "skills")
     ):
         raise ValueError("Invalid intent")
@@ -224,6 +227,8 @@ def inspect_journal(inspection, root, target, operation, name):
         ledger = _private_ledger(stack, root, name)
         intent = private_document(ledger, "intent.json")
         rows = validate_intent(intent, root, operation, run_id)
+        if operation == "init" and target == ".evidence-scout/factory":
+            root = stack.directory(root, ".evidence-scout")
         if intent["destination"] != target:
             pointer = ".factory-publication-" + digest(target)
             if root.entry(pointer) is not None and (
@@ -234,6 +239,7 @@ def inspect_journal(inspection, root, target, operation, name):
         claim = dict(journal=name, identity=_image(ledger.stat))
         pointer = ".factory-publication-" + digest(target)
         claimed = _matches(root, pointer, claim)
+        target = target.split("/")[-1]
         complete = _matches(ledger, "complete.json", intent)
         reversal = dict(intent, operation="equip reverse")
         started = _matches(ledger, "reverse-intent.json", reversal)
@@ -363,7 +369,11 @@ def inspect_ownership(inspection, root, target, operation):
                 f"Run {name} has an unreadable or conflicting journal.",
             )
     pointer = ".factory-publication-" + digest(target)
-    if root.entry(pointer) is not None:
+    with Boundaries() as stack:
+        if target == ".evidence-scout/factory":
+            root = stack.directory(root, ".evidence-scout")
+        if root.entry(pointer) is None:
+            return owned
         try:
             if private_document(root, pointer)["journal"] not in known:
                 raise ValueError("Missing journal")
@@ -402,7 +412,6 @@ def inspect_verification(inspection, parent, center):
                         f"Verification attempt {run_id} is unfinished.",
                     )
                 else:
-                    # A terminal record is only evidence of publication here.
                     evidence = document(attempt, "evidence.json")
                     body = parse_json(evidence["body"])
                     original = document(attempt, "attempt.json")
@@ -544,7 +553,12 @@ def inspect_status(workspace, *, doctor=False):
             parent = stack.open_workspace(path.parent, depth_limit=True)
             if not inspection.lock(parent):
                 return inspection.diagnostics, inspection.view
-            owned = inspect_ownership(inspection, parent, path.name, "init")
+            if path.name == "factory" and parent.path.name == ".evidence-scout":
+                owned = inspect_ownership(
+                    inspection, parent.parent, ".evidence-scout/factory", "init"
+                )
+            else:
+                owned = inspect_ownership(inspection, parent, path.name, "init")
             if any(row["exitCode"] == 5 for row in inspection.diagnostics):
                 return inspection.diagnostics, inspection.view
             if parent.entry(path.name) is None:

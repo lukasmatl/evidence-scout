@@ -93,8 +93,8 @@ def test_snapshot_diff_is_noop_for_same_persisted_observation() -> None:
     result = _diff(payload, later)
 
     assert result["counts"] == {"added": 0, "removed": 0, "modified": 0}
-    assert result["before_snapshot"]["content_sha256"] == "a" * 64  # type: ignore[index]
-    assert result["after_snapshot"]["id"] == "snapshot:after"  # type: ignore[index]
+    assert result["before_snapshot"]["content_sha256"] == "a" * 64
+    assert result["after_snapshot"]["id"] == "snapshot:after"
 
 
 def test_snapshot_diff_preserves_domain_timestamp_properties_and_metadata() -> None:
@@ -107,17 +107,17 @@ def test_snapshot_diff_preserves_domain_timestamp_properties_and_metadata() -> N
         )
     )
     after = deepcopy(before)
-    before_fact = before["active_facts"][0]  # type: ignore[index]
-    after_fact = after["active_facts"][0]  # type: ignore[index]
-    before_fact["evidence"][0]["metadata"].update(  # type: ignore[index]
+    before_fact = before["active_facts"][0]
+    after_fact = after["active_facts"][0]
+    before_fact["evidence"][0]["metadata"].update(
         {
             "timestamp": "evidence-before",
             "nested": {"scanned_at": "evidence-nested-before"},
         }
     )
-    after_fact["properties"]["timestamp"] = "domain-after"  # type: ignore[index]
-    after_fact["properties"]["nested"]["created_at"] = "domain-created-after"  # type: ignore[index]
-    after_fact["evidence"][0]["metadata"].update(  # type: ignore[index]
+    after_fact["properties"]["timestamp"] = "domain-after"
+    after_fact["properties"]["nested"]["created_at"] = "domain-created-after"
+    after_fact["evidence"][0]["metadata"].update(
         {
             "timestamp": "evidence-after",
             "nested": {"scanned_at": "evidence-nested-after"},
@@ -127,7 +127,7 @@ def test_snapshot_diff_preserves_domain_timestamp_properties_and_metadata() -> N
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 0, "removed": 0, "modified": 1}
-    changes = result["modified"][0]["changes"]  # type: ignore[index]
+    changes = result["modified"][0]["changes"]
     assert changes["properties"]["timestamp"] == {
         "before": "domain-before",
         "after": "domain-after",
@@ -136,7 +136,7 @@ def test_snapshot_diff_preserves_domain_timestamp_properties_and_metadata() -> N
         "before": {"created_at": "domain-created-before"},
         "after": {"created_at": "domain-created-after"},
     }
-    assert changes["evidence"]["before"][0]["metadata"] == {  # type: ignore[index]
+    assert changes["evidence"]["before"][0]["metadata"] == {
         "repository_id": "repo-a",
         "source_revision_id": "source-revision:repo-a:catalog.py:a",
         "content_sha256": "a",
@@ -150,7 +150,7 @@ def test_snapshot_diff_preserves_domain_timestamp_properties_and_metadata() -> N
         "timestamp": "evidence-before",
         "nested": {"scanned_at": "evidence-nested-before"},
     }
-    assert changes["evidence"]["after"][0]["metadata"]["timestamp"] == "evidence-after"  # type: ignore[index]
+    assert changes["evidence"]["after"][0]["metadata"]["timestamp"] == "evidence-after"
 
 
 def test_snapshot_diff_reports_add_remove_properties_and_evidence_only_changes() -> (
@@ -169,10 +169,10 @@ def test_snapshot_diff_reports_add_remove_properties_and_evidence_only_changes()
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 1, "removed": 1, "modified": 1}
-    removed = result["removed"][0]  # type: ignore[index]
+    removed = result["removed"][0]
     assert removed["status"] == "absent_from_later_snapshot"
     assert "not proof" in removed["interpretation"]
-    changes = result["modified"][0]["changes"]  # type: ignore[index]
+    changes = result["modified"][0]["changes"]
     assert changes["properties"]["name"] == {"before": "catalog", "after": "catalog-v2"}
     assert changes["confidence"] == {"before": 0.8, "after": 0.9}
     assert changes["source_revisions"][0]["before"]["source_revision_id"].endswith(":a")
@@ -196,10 +196,10 @@ def test_snapshot_diff_reports_persisted_conflict_assessment_transitions() -> No
     introduced = _diff(before, after)
     resolved = _diff(after, before)
 
-    transition = introduced["modified"][0]["changes"]["assessment_transitions"][0]  # type: ignore[index]
+    transition = introduced["modified"][0]["changes"]["assessment_transitions"][0]
     assert transition["before"]["conflicted"] is False
     assert transition["after"]["conflicted"] is True
-    assert resolved["modified"][0]["changes"]["assessment_transitions"]  # type: ignore[index]
+    assert resolved["modified"][0]["changes"]["assessment_transitions"]
 
 
 def test_snapshot_diff_qualifies_same_path_and_entity_by_repository() -> None:
@@ -215,7 +215,7 @@ def test_snapshot_diff_qualifies_same_path_and_entity_by_repository() -> None:
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 0, "removed": 0, "modified": 2}
-    assert [item["identity"]["repository_id"] for item in result["modified"]] == [  # type: ignore[index]
+    assert [item["identity"]["repository_id"] for item in result["modified"]] == [
         "repo-a",
         "repo-b",
     ]
@@ -232,7 +232,7 @@ def test_snapshot_diff_adding_first_observation_keeps_existing_evidence_unchange
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 1, "removed": 0, "modified": 0}
-    assert result["added"][0]["after"]["source_file"] == "a.py"  # type: ignore[index]
+    assert result["added"][0]["after"]["source_file"] == "a.py"
 
 
 def test_snapshot_diff_removing_first_observation_reports_the_removed_source() -> None:
@@ -244,7 +244,7 @@ def test_snapshot_diff_removing_first_observation_reports_the_removed_source() -
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 0, "removed": 1, "modified": 0}
-    assert result["removed"][0]["before"]["source_file"] == "a.py"  # type: ignore[index]
+    assert result["removed"][0]["before"]["source_file"] == "a.py"
 
 
 def test_snapshot_diff_matches_duplicate_observations_by_multiplicity() -> None:
@@ -255,7 +255,7 @@ def test_snapshot_diff_matches_duplicate_observations_by_multiplicity() -> None:
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 1, "removed": 0, "modified": 0}
-    assert result["added"][0]["after"]["source_file"] == "same.py"  # type: ignore[index]
+    assert result["added"][0]["after"]["source_file"] == "same.py"
 
 
 def test_snapshot_diff_pairs_real_change_only_with_its_stable_source() -> None:
@@ -268,8 +268,8 @@ def test_snapshot_diff_pairs_real_change_only_with_its_stable_source() -> None:
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 0, "removed": 0, "modified": 1}
-    assert result["modified"][0]["before"]["source_file"] == "a.py"  # type: ignore[index]
-    assert result["modified"][0]["after"]["source_file"] == "a.py"  # type: ignore[index]
+    assert result["modified"][0]["before"]["source_file"] == "a.py"
+    assert result["modified"][0]["after"]["source_file"] == "a.py"
 
 
 def test_snapshot_diff_does_not_cross_pair_same_paths_from_repositories() -> None:
@@ -296,7 +296,7 @@ def test_snapshot_diff_does_not_cross_pair_same_paths_from_repositories() -> Non
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 0, "removed": 0, "modified": 1}
-    assert result["modified"][0]["identity"]["repository_id"] == "repo-a"  # type: ignore[index]
+    assert result["modified"][0]["identity"]["repository_id"] == "repo-a"
 
 
 def test_snapshot_diff_leaves_ambiguous_residuals_unpaired() -> None:
@@ -312,7 +312,7 @@ def test_snapshot_diff_leaves_ambiguous_residuals_unpaired() -> None:
     result = _diff(before, after)
 
     assert result["counts"] == {"added": 2, "removed": 2, "modified": 0}
-    assert result["uncertainties"][0]["kind"] == "ambiguous_observation_pairing"  # type: ignore[index]
+    assert result["uncertainties"][0]["kind"] == "ambiguous_observation_pairing"
 
 
 def test_snapshot_diff_pairs_relations_by_repository_qualified_endpoints() -> None:
@@ -338,7 +338,7 @@ def test_snapshot_diff_pairs_relations_by_repository_qualified_endpoints() -> No
 
     result = _diff(before, after)
 
-    identity = result["modified"][0]["identity"]  # type: ignore[index]
+    identity = result["modified"][0]["identity"]
     assert identity["subject"]["repository_id"] == "repo-a"
     assert identity["object"]["repository_id"] == "repo-b"
 
@@ -351,7 +351,7 @@ def test_snapshot_diff_marks_scope_and_unknown_coverage_as_uncertain() -> None:
 
     assert result["scope_difference"]
     assert result["coverage_difference"] is None
-    assert {item["kind"] for item in result["uncertainties"]} == {  # type: ignore[index]
+    assert {item["kind"] for item in result["uncertainties"]} == {
         "coverage_unknown",
         "scope_changed",
     }

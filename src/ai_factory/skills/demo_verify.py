@@ -8,7 +8,6 @@ from .commercial import unique_object
 from .demo import validate_demo
 from .skill_input import read_bytes
 
-# UI state, total simulated writes, additional observed condition
 CASES = {
     "complete-request": ("awaiting-review", 1, "stable_request"),
     "missing-date": ("ask-date", 0, "answers_preserved"),

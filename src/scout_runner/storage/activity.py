@@ -108,8 +108,6 @@ class Activity:
                     escape = "start"
                 elif byte >= 32 or byte in (9, 10):
                     clean.append(byte)
-            # A prompt is one complete, bounded stdin packet. Keep UTF-8 and
-            # credential matches intact without consuming the output budget.
             size = max(1, len(clean)) if name == "prompt" else 1024
             for i in range(0, len(clean), size):
                 raw = redactor.feed(bytes(clean[i : i + size]))
@@ -158,7 +156,6 @@ class Activity:
                     [(*item, self.generation) for item in batch],
                 )
                 for launch in {item[0] for item in batch if item[1] == "provider"}:
-                    # Keep following live output even after a noisy tool call.
                     db.execute(
                         "DELETE FROM fragments WHERE launch=? AND stream='provider' "
                         "AND sequence < (SELECT sequence FROM fragments WHERE "

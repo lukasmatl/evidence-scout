@@ -49,7 +49,6 @@ class SessionUsage:
                 return self.usage
             with self.path.open("rb") as stream:
                 stream.seek(self.offset)
-                # Skip long tool records without buffering their full contents.
                 while line := stream.readline(65536):
                     if not line.endswith(b"\n"):
                         if len(line) < 65536:
@@ -71,6 +70,5 @@ class SessionUsage:
                     except (KeyError, TypeError, ValueError):
                         continue
         except (OSError, KeyError, TypeError, ValueError, RuntimeError, AttributeError):
-            # Usage is optional, including when session persistence is disabled.
             pass
         return self.usage

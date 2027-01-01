@@ -114,7 +114,7 @@ def test_three_feature_workflow_retains_revisions_and_compares_snapshots(
     create_workspace_config(tmp_path)
     manifest = tmp_path / "package.json"
     version_a = '{"name":"version-a"}\n'
-    version_b = '{"name":"version-b"}\n'  # Deliberately the same line count.
+    version_b = '{"name":"version-b"}\n'
     manifest.write_text(version_a, encoding="utf-8")
 
     scan_workspace(str(tmp_path), extractor="package_metadata")
@@ -127,7 +127,6 @@ def test_three_feature_workflow_retains_revisions_and_compares_snapshots(
     )
     revision_a = static_a.citations[0].source_revision_id
     assert revision_a is not None
-    # A file-only finish did not observe a source identity during this request.
     assert fast_a.citations[0].source_revision_id is None
 
     manifest.write_text(version_b, encoding="utf-8")
@@ -141,22 +140,17 @@ def test_three_feature_workflow_retains_revisions_and_compares_snapshots(
     )
     revision_b = static_b.citations[0].source_revision_id
 
-    # A's stored byte identity never changes, even though live B has identical lines.
     stale_a = validate_result_citations(static_a, tmp_path).citations[0]
     assert stale_a.source_revision_id == revision_a
     assert stale_a.source_assessment.historical == "verified"
     assert stale_a.source_assessment.freshness == "stale"
     assert revision_b is not None and revision_b != revision_a
     assert static_b.citations[0].content_sha256 != static_a.citations[0].content_sha256
-    # File-only fast localization has no uniquely indexed observation after A/B.
     assert fast_b.citations[0].source_revision_id is None
     assert fast_b.citations[0].source_assessment.freshness == "unknown"
 
-    # The mock verify provider can bind only the exact revision in its frozen B pack.
     pack_b = compile_evidence_pack(tmp_path, question="version-b package manifest")
     assert pack_b.evidence[0].source_revision_id == revision_b
-    # package_metadata has no source range; the scripted provider receives the
-    # same stored B identity with its explicit one-line citation coordinate.
     pack_b = replace(
         pack_b,
         evidence=(replace(pack_b.evidence[0], start_line=1, end_line=1),),
@@ -167,7 +161,6 @@ def test_three_feature_workflow_retains_revisions_and_compares_snapshots(
     assert verify_b.citations[0].source_revision_id == revision_b
     assert verify_b.citations[0].source_assessment.freshness == "fresh"
 
-    # A path/line citation without the complete stored tuple remains honestly unknown.
     unbound = validate_citations(tmp_path, (Citation("package.json", 1),)).citations[0]
     assert unbound.source_assessment.historical == "unknown"
     assert unbound.source_assessment.freshness == "unknown"
@@ -209,7 +202,6 @@ def test_file_only_fast_finish_cannot_borrow_a_stale_index_revision(
     scan_workspace(str(tmp_path), extractor="package_metadata")
     indexed = StaticEngine().execute(CodeScoutRequest("package", tmp_path, "static"))
 
-    # Same coordinate, different bytes, and intentionally no intervening scan.
     manifest.write_text('{"name":"version-b"}\n', encoding="utf-8")
     fast = _fast_engine().execute(CodeScoutRequest("locate package", tmp_path, "fast"))
 

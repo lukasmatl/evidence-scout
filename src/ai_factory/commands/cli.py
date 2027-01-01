@@ -165,7 +165,74 @@ def main(argv=None):
                 storage_error = error.diagnostic
             except (ValueError, OSError) as error:
                 storage_error = diagnostic("factory-storage", str(error), 2)
-        if storage_error:
+        if invocation.command in {"equip evaluate", "equip report"}:
+            from ..equip.evaluate import evaluate
+            from ..evaluation.storage import read_run
+
+            reading = invocation.command == "equip report"
+            diagnostics = []
+            comparison = None
+            summary = None
+            try:
+                root = Path(values.get("workspace", ".")).resolve()
+                if reading:
+                    run = read_run(root, values.get("run-id"))
+                else:
+                    run = evaluate(
+                        root,
+                        skill=values.get("skill"),
+                        pack=values.get("pack"),
+                        path=values.get("path"),
+                        tier=int(values.get("tier", 1)),
+                        refresh=values.get("refresh", False),
+                    )
+                data = json.loads((run / "summary.json").read_bytes())
+                findings = json.loads((run / "findings.json").read_bytes())["targets"]
+                for target in data["targets"]:
+                    target["findings"] = findings[target["targetId"]]
+                    decision = target["decision"]
+                    if decision != "pass":
+                        kind = target["failureKind"] or decision
+                        code = (
+                            0
+                            if reading or decision == "warn"
+                            else (4 if decision == "incomplete" else 2)
+                        )
+                        diagnostics.append(
+                            diagnostic(kind, f"{target['origin']}: {kind}", code)
+                        )
+                if reading and values.get("compare"):
+                    from ..evaluation.compare import compare, load_report
+
+                    old = read_run(root, values["compare"])
+                    comparison = compare(load_report(old), load_report(run))
+                summary = data
+            except FileNotFoundError:
+                diagnostics = [
+                    diagnostic(
+                        "missing-run",
+                        "Evaluation run or history missing. Run equip evaluate first."
+                        if reading
+                        else "Check the selected skill directory.",
+                        2,
+                    )
+                ]
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+                diagnostics = [
+                    diagnostic(
+                        "evaluation-error",
+                        "Check the generated run ID and stored report."
+                        if reading
+                        else "Check workspace, targets and storage.",
+                        2 if reading else 4,
+                    )
+                ]
+            result = command_result(invocation.command, invocation.phase, diagnostics)
+            if summary:
+                result["evaluation"] = summary
+            if comparison:
+                result["comparison"] = comparison
+        elif storage_error:
             diagnostics = [storage_error]
             result = command_result(invocation.command, invocation.phase, diagnostics)
         elif invocation.command in (
@@ -217,8 +284,11 @@ def main(argv=None):
             if skills:
                 result["catalog"] = skills
         elif invocation.command == "equip install":
-            diagnostics, installation = install_skills(invocation.values)
+            summary = {}
+            diagnostics, installation = install_skills(invocation.values, summary)
             result = command_result(invocation.command, invocation.phase, diagnostics)
+            if summary:
+                result["evaluation"] = summary
             if installation:
                 result["installation"] = installation
         elif invocation.command == "assess":
@@ -353,10 +423,32 @@ def main(argv=None):
                 f"{item['id']} ({item['pack']}) {json.dumps(item['metadata'])}"
                 for item in skills
             )
+        if diff := result.get("comparison"):
+            message += f"\nOld {diff['oldRunId']} · New {diff['newRunId']}"
+            message += "\n" + ", ".join(f"{k} {v}" for k, v in diff["counts"].items())
+            for flag in diff["changes"]:
+                message += f"\nChanged {flag}"
+            for row in diff["findings"]:
+                message += (
+                    f"\n{row['status']} {row['side']} {row['origin']} "
+                    f"{row['skillId']} {row['scope']} {row['check']} "
+                    f"{row['fingerprint']} ×{row['count']}"
+                )
+        if summary := result.get("evaluation"):
+            message += f"\nRun {summary['runId']} · {summary['decision']}"
+            for target in summary["targets"]:
+                coverage = target["coverage"]
+                message += (
+                    f"\n{target['scope']} {target['origin']} ({target['skillId']}) "
+                    f"· {target['decision']}"
+                    f" · coverage {coverage['completed']}/{coverage['required']}"
+                )
+                for finding in target["findings"]:
+                    message += "\n" + json.dumps(finding, ensure_ascii=False)
         if installation := result.get("installation"):
             action = "Would copy" if installation["dryRun"] else "Copied"
             count = len(installation["skills"])
-            message = f"{action} {count} skills to {installation['destination']}"
+            message += f"\n{action} {count} skills to {installation['destination']}"
         if inspection := result.get("inspection"):
             message += "\n" + "\n".join(
                 f"{row['operation']} {row['runId']} · {row['state']}"

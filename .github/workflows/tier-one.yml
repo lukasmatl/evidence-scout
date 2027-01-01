@@ -1,0 +1,39 @@
+name: Factory Tier One
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Verify offline Scout
+        run: |
+          uv sync --locked --python 3.11
+          .venv/bin/python -c 'import ai_factory'
+          .venv/bin/python -m pytest -q tests/ai_factory/evaluation
+      - name: Provision isolated tools
+        run: |
+          umask 077
+          tools="$RUNNER_TEMP/tools"
+          mkdir "$tools"
+          export UV_TOOL_DIR="$tools/envs" UV_TOOL_BIN_DIR="$tools/bin"
+          uv tool install --python 3.13 skillevaluator==1.5.0
+          uv tool install --python 3.12 skillspector==2.13.7
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz |
+            tar -xz -C "$tools/bin" gitleaks
+      - name: Verify Tier One without network
+        run: |
+          umask 077
+          private=$(mktemp -d)
+          trap 'rm -rf "$private"' EXIT
+          cd "$private"
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
+            env -i HOME="$private" TMPDIR="$private" PATH=/usr/bin:/bin \
+            "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/scripts/capture_evaluator.py" \
+            --integration --tools "$RUNNER_TEMP/tools/bin" 2>diagnostics

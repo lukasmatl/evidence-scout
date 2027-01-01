@@ -46,7 +46,7 @@ def _target(**overrides: object) -> OpenAIModelTarget:
         "max_tokens": 1000,
     }
     values.update(overrides)
-    return OpenAIModelTarget(**values)  # type: ignore[arg-type]
+    return OpenAIModelTarget(**values)
 
 
 def _invoke(app: RootFallbackApp, args: list[str]) -> tuple[int, str, str]:

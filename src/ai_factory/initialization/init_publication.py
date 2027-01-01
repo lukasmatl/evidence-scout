@@ -25,7 +25,6 @@ def init_publication(values):
         )
         diagnostics.extend(problems)
         if current is None or any(problem["exitCode"] for problem in problems):
-            # Preserve the specific static evidence diagnostics.
             raise ScopeError("stale-init-plan", "Refresh the reviewed plan.", 3)
         return current
 
